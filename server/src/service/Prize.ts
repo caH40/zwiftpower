@@ -119,13 +119,12 @@ export class PrizeService {
 
     await this.checkSourceOwnership(source, organizerId);
 
-    const existingPrize = await PrizeModel.findOne({ 'source.key': source.key }, { _id: true }).lean<{
-      _id: Types.ObjectId;
-    }>();
+    // Сквозная нумерация розыгрышей организатора: номер не переиспользуется после удаления.
+    const lastPrize = await PrizeModel.findOne({ organizer: organizerId }, { number: true })
+      .sort({ number: -1 })
+      .lean<{ number: number }>();
 
-    if (existingPrize) {
-      throw new Error(`Розыгрыш для источника "${source.name}" уже создан`);
-    }
+    const number = (lastPrize?.number || 0) + 1;
 
     const createdPrize = await PrizeModel.create({
       prizeName,
@@ -135,6 +134,8 @@ export class PrizeService {
       organizer: organizerId,
       createdBy: new Types.ObjectId(userId),
       status: 'pending',
+      number,
+      attempt: 0,
     });
 
     return createdPrize.toObject() as unknown as TPrize;

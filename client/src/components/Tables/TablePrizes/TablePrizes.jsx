@@ -28,6 +28,7 @@ function TablePrizes({ draws, onEdit, onDelete }) {
         {draws.map((elm) => {
           return (
             <tr className={styles.hover} key={elm.id}>
+              <td className={styles.centerTd}>{elm.number}</td>
               <td>
                 <TdImage url={elm.imageUrl} width={100} height={65} />
               </td>

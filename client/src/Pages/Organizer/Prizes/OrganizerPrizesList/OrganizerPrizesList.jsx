@@ -47,6 +47,7 @@ export default function OrganizerPrizesList() {
 
   const rows = prizes.map((prize) => ({
     id: prize._id,
+    number: prize.number,
     imageUrl: prize.source.imageUrl,
     name: prize.source.name,
     sourceLabel: sourceLabels[prize.source.type],

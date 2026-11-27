@@ -22,6 +22,8 @@ const PrizeSchema = new Schema<PrizeDocument>(
     organizer: { type: mongoose.Schema.Types.ObjectId, ref: 'Organizer', required: true },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     status: { type: String, enum: PRIZE_STATUSES, default: 'pending', required: true },
+    number: { type: Number, required: true, min: 1 }, // Сквозной номер розыгрыша у организатора.
+    attempt: { type: Number, default: 0, min: 0 }, // Сколько раз запускали розыгрыш.
 
     excluded: { type: [PrizeExcludedSchema], default: [] }, // Исключённые до запуска участники.
 
@@ -33,10 +35,12 @@ const PrizeSchema = new Schema<PrizeDocument>(
   { timestamps: true }
 );
 
-// Один розыгрыш на источник: заезд, этап серии или генеральную классификацию.
-PrizeSchema.index({ 'source.key': 1 }, { unique: true });
+// Несколько розыгрышей на один источник допускается, ключ источника — только для поиска.
+PrizeSchema.index({ 'source.key': 1 });
 // Список розыгрышей организатора.
 PrizeSchema.index({ organizer: 1, createdAt: -1 });
+// Сквозная нумерация: поиск последнего номера розыгрыша организатора.
+PrizeSchema.index({ organizer: 1, number: -1 });
 // Поиск розыгрышей по источнику.
 PrizeSchema.index({ 'source.zwiftEventId': 1 });
 PrizeSchema.index({ 'source.seriesId': 1, 'source.stageOrder': 1 });

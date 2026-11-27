@@ -102,6 +102,8 @@ export type TPrize = {
   organizer: Types.ObjectId; // ref 'Organizer'.
   createdBy: Types.ObjectId; // ref 'User'.
   status: TPrizeStatus;
+  number: number; // Сквозной номер розыгрыша у организатора.
+  attempt: number; // Номер попытки запуска розыгрыша (сколько раз нажимали «рандомайзер»).
 
   // До запуска.
   excluded: TPrizeExcluded[];
