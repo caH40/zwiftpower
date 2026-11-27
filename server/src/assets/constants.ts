@@ -212,3 +212,13 @@ export const RACE_CUSTOM_TYPES = [
 export const GROUP_PROTOCOL_EVENT_TYPES = ['classicGroup', 'newbies'];
 
 export const EXTERNAL_SERVICES = ['strava', 'garmin'] as const;
+
+/**
+ * Виды источника участников розыгрыша призов.
+ */
+export const PRIZE_SOURCE_TYPES = ['event', 'stage', 'gc'] as const;
+
+/**
+ * Статусы розыгрыша призов.
+ */
+export const PRIZE_STATUSES = ['pending', 'ready', 'drawn'] as const;
