@@ -36,6 +36,7 @@ import { serviceMessageRouter } from './routes/service-message.js';
 import { setupWebSocketWithAuth } from './ws-server.js';
 import { pollRouter } from './routes/poll.js';
 import { assetsRouter } from './routes/assets.js';
+import { prizeRouter } from './routes/prize.js';
 
 const __dirname = path.resolve();
 const PORT = serverPort || 5000;
@@ -81,6 +82,7 @@ app.use('/api/md-documents', markdownDocumentsRouter);
 app.use('/api/service-messages', serviceMessageRouter);
 app.use('/api/poll', pollRouter);
 app.use('/api/assets', assetsRouter);
+app.use('/api/prizes', prizeRouter);
 
 // Каталог собранного клиента — тот же, что используется ниже.
 const clientBuildDir = path.resolve(__dirname, '..', '..', 'client', 'build');
