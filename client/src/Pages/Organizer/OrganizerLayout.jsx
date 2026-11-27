@@ -15,6 +15,7 @@ const items = [
   { to: '/organizer/clubs', title: 'Клубы', icon: IconUsers },
   { to: '/organizer/bots', title: 'Бот', icon: IconUsers },
   { to: '/organizer/series/list', title: 'Серии заездов', icon: IconCupRank },
+  { to: '/organizer/prizes/list', title: 'Призы', icon: IconCupRank },
 ];
 
 /**

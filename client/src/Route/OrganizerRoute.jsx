@@ -20,6 +20,18 @@ const OrganizerSeriesEdit = lazy(() =>
 const OrganizerSeriesCurrentEdit = lazy(() =>
   import('../Pages/Organizer/Series/OrganizerSeriesEdit/OrganizerSeriesCurrentEdit')
 );
+const OrganizerPrizesLayout = lazy(() =>
+  import('../Pages/Organizer/Prizes/OrganizerPrizesLayout')
+);
+const OrganizerPrizesList = lazy(() =>
+  import('../Pages/Organizer/Prizes/OrganizerPrizesList/OrganizerPrizesList')
+);
+const OrganizerPrizesCreate = lazy(() =>
+  import('../Pages/Organizer/Prizes/OrganizerPrizesCreate/OrganizerPrizesCreate')
+);
+const OrganizerPrizesEdit = lazy(() =>
+  import('../Pages/Organizer/Prizes/OrganizerPrizesEdit/OrganizerPrizesEdit')
+);
 
 export function OrganizerRoute(organizerId) {
   return (
@@ -39,6 +51,13 @@ export function OrganizerRoute(organizerId) {
             />
             <Route path="edit" element={<OrganizerSeriesEdit organizerId={organizerId} />} />
             <Route path="edit/:seriesId" element={<OrganizerSeriesCurrentEdit />} />
+          </Route>
+
+          {/* Управление Призами */}
+          <Route path="prizes" element={<OrganizerPrizesLayout />}>
+            <Route path="list" element={<OrganizerPrizesList />} />
+            <Route path="create" element={<OrganizerPrizesCreate />} />
+            <Route path="edit" element={<OrganizerPrizesEdit />} />
           </Route>
         </Route>
       )}

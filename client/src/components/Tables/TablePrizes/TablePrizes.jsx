@@ -1,0 +1,80 @@
+import { Link } from 'react-router-dom';
+import classnames from 'classnames/bind';
+
+import TdImage from '../Td/TdImage/TdImage';
+import IconEdit from '../../icons/IconEdit';
+import IconDelete from '../../icons/IconDelete';
+
+import styles from '../Table.module.css';
+
+import Thead from './Thead';
+
+const cx = classnames.bind(styles);
+
+/**
+ * Таблица со списком розыгрышей призов организатора.
+ *
+ * @param {Object} props - Пропсы компонента.
+ * @param {Array<Object>} props.draws - Список розыгрышей.
+ * @param {(id: string) => void} props.onEdit - Обработчик редактирования розыгрыша.
+ * @param {(id: string, name: string) => void} props.onDelete - Обработчик удаления розыгрыша.
+ */
+function TablePrizes({ draws, onEdit, onDelete }) {
+  return (
+    <table className={cx('table')}>
+      <caption className={styles.caption}>Розыгрыши призов</caption>
+      <Thead />
+      <tbody>
+        {draws.map((elm) => {
+          return (
+            <tr className={styles.hover} key={elm.id}>
+              <td>
+                <TdImage url={elm.imageUrl} width={100} height={65} />
+              </td>
+              <td>
+                <Link className={cx('link', 'name')} to={elm.sourceUrl}>
+                  {elm.name}
+                </Link>
+                <span className={styles.small}>{elm.sourceLabel}</span>
+              </td>
+              <td>
+                <a
+                  className={styles.link}
+                  href={elm.prizeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {elm.prizeName}
+                </a>
+              </td>
+              <td className={styles.centerTd}>{elm.prizeQuantity}</td>
+              <td>
+                <Link className={styles.link} to={elm.drawUrl}>
+                  открыть
+                </Link>
+              </td>
+              <td>
+                <IconEdit
+                  tooltip={'Редактирование розыгрыша'}
+                  getClick={() => onEdit(elm.id)}
+                  squareSize={20}
+                />
+              </td>
+              <td>
+                <div className={cx('centerBlock')}>
+                  <IconDelete
+                    tooltip="Удаление розыгрыша"
+                    getClick={() => onDelete(elm.id, elm.prizeName)}
+                    squareSize={20}
+                  />
+                </div>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+export default TablePrizes;

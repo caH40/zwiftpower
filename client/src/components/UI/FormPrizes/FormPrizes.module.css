@@ -1,0 +1,15 @@
+.wrapper__fields {
+  margin-bottom: 1rem;
+}
+.wrapper__input {
+  padding: 10px;
+  border-radius: 15px;
+  transition: all 0.2s ease;
+}
+.wrapper__input:focus-within {
+  background-color: var(--focus-within);
+}
+.box__btn {
+  width: 100%;
+  text-align: right;
+}
