@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 
 import { fetchPrizeSource } from '../../../redux/features/api/prizes/fetchPrizeSource';
+import { fetchPrizePost } from '../../../redux/features/api/prizes/fetchPrizePost';
+import { fetchPrizeUpdate } from '../../../redux/features/api/prizes/fetchPrizeUpdate';
 import { resetPrizeSource } from '../../../redux/features/api/prizes/prizeSlice';
 import { parsePrizeSourceLink } from '../../../utils/prizeSource';
 import Button from '../Button/Button';
@@ -45,9 +48,11 @@ const getSourceId = (source) => {
  * @param {Object} props - Пропсы компонента.
  * @param {boolean} props.isCreating - Форма создания (true) или редактирования (false).
  * @param {Object} [props.draw] - Данные редактируемого розыгрыша.
+ * @param {string} [props.prizeId] - _id редактируемого розыгрыша.
  */
-export default function FormPrizes({ isCreating, draw }) {
+export default function FormPrizes({ isCreating, draw, prizeId }) {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { source: sourceParsed, error: sourceError, status: sourceStatus } = useSelector(
     (state) => state.prize
   );
@@ -95,8 +100,26 @@ export default function FormPrizes({ isCreating, draw }) {
     return () => dispatch(resetPrizeSource());
   }, [dispatch]);
 
-  const onSubmit = () => {
-    // Отправка данных на сервер будет добавлена вместе с API создания розыгрыша.
+  const onSubmit = async (data) => {
+    const payload = {
+      prizeName: data.prizeName,
+      prizeUrl: data.prizeUrl || null,
+      quantity: data.prizeQuantity,
+    };
+
+    try {
+      if (isCreating) {
+        await dispatch(
+          fetchPrizePost({ link: data.sourceLink.trim(), ...payload })
+        ).unwrap();
+      } else {
+        await dispatch(fetchPrizeUpdate({ prizeId, ...payload })).unwrap();
+      }
+
+      navigate('/organizer/prizes/list');
+    } catch {
+      // Текст ошибки уже показан в алерте из thunk.
+    }
   };
 
   const sourceId = getSourceId(source);
@@ -227,7 +250,13 @@ export default function FormPrizes({ isCreating, draw }) {
       </div>
 
       <div className={styles.box__btn}>
-        <Button disabled={Object.keys(errors).length > 0 || sourceStatus === 'loading'}>
+        <Button
+          disabled={
+            Object.keys(errors).length > 0 ||
+            sourceStatus === 'loading' ||
+            (isCreating && !source)
+          }
+        >
           {isCreating ? 'Создать' : 'Сохранить'}
         </Button>
       </div>

@@ -43,6 +43,7 @@ import audioSlice from '../features/audioSlice';
 import popupFormContainerSlice from '../features/popupFormContainerSlice';
 import assetsSlice from '../features/api/assets/assetsSlice';
 import prizeSlice from '../features/api/prizes/prizeSlice';
+import prizesSlice from '../features/api/prizes/prizesSlice';
 
 import { statisticsReducers } from './statistics';
 import { userReducers } from './user';
@@ -104,6 +105,7 @@ export default configureStore({
     popupFormContainer: popupFormContainerSlice,
     assets: assetsSlice,
     prize: prizeSlice,
+    prizes: prizesSlice,
     ...statisticsReducers,
     ...userReducers,
     ...adminReducers,

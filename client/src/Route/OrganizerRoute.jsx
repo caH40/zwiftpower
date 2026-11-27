@@ -32,6 +32,9 @@ const OrganizerPrizesCreate = lazy(() =>
 const OrganizerPrizesEdit = lazy(() =>
   import('../Pages/Organizer/Prizes/OrganizerPrizesEdit/OrganizerPrizesEdit')
 );
+const OrganizerPrizesCurrentEdit = lazy(() =>
+  import('../Pages/Organizer/Prizes/OrganizerPrizesEdit/OrganizerPrizesCurrentEdit')
+);
 
 export function OrganizerRoute(organizerId) {
   return (
@@ -58,6 +61,7 @@ export function OrganizerRoute(organizerId) {
             <Route path="list" element={<OrganizerPrizesList />} />
             <Route path="create" element={<OrganizerPrizesCreate />} />
             <Route path="edit" element={<OrganizerPrizesEdit />} />
+            <Route path="edit/:prizeId" element={<OrganizerPrizesCurrentEdit />} />
           </Route>
         </Route>
       )}

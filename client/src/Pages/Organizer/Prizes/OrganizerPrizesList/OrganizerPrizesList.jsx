@@ -1,60 +1,68 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
+import { fetchPrizes } from '../../../../redux/features/api/prizes/fetchPrizes';
+import { fetchPrizeDelete } from '../../../../redux/features/api/prizes/fetchPrizeDelete';
 import TablePrizes from '../../../../components/Tables/TablePrizes/TablePrizes';
 
-// Мок-данные розыгрышей: заезд, этап серии, генеральная классификация.
-const mockDraws = [
-  {
-    id: 'draw-event-1',
-    imageUrl: '/images/background/1.jpg',
-    name: 'Zwift Racing League — Round 1',
-    sourceLabel: 'заезд',
-    sourceUrl: '/race/results/5325771',
-    prizeName: 'Джерси ZwiftPower',
-    prizeUrl: 'https://example.com/prizes/jersey',
-    prizeQuantity: 5,
-    drawUrl: '/organizer/prizes/draw/draw-event-1',
-  },
-  {
-    id: 'draw-stage-1',
-    imageUrl: '/images/background/2.jpg',
-    name: 'Тур де Цвифт — Этап 3',
-    sourceLabel: 'этап',
-    sourceUrl: '/series/tur-de-czwift/results/stage/3',
-    prizeName: 'Бутылка ZwiftPower',
-    prizeUrl: 'https://example.com/prizes/bottle',
-    prizeQuantity: 3,
-    drawUrl: '/organizer/prizes/draw/draw-stage-1',
-  },
-  {
-    id: 'draw-gc-1',
-    imageUrl: '/images/background/3.jpg',
-    name: 'Тур де Цвифт — Генеральная классификация',
-    sourceLabel: 'генерал',
-    sourceUrl: '/series/tur-de-czwift/results',
-    prizeName: 'Велошорты ZwiftPower',
-    prizeUrl: 'https://example.com/prizes/shorts',
-    prizeQuantity: 1,
-    drawUrl: '/organizer/prizes/draw/draw-gc-1',
-  },
-];
+// Подписи видов источника для таблицы.
+const sourceLabels = {
+  event: 'заезд',
+  stage: 'этап',
+  gc: 'генерал',
+};
+
+/**
+ * Ссылка на страницу протокола-источника розыгрыша.
+ *
+ * @param {Object} source - Данные источника.
+ * @returns {string} Ссылка на страницу протокола.
+ */
+const getSourceUrl = (source) => {
+  if (source.type === 'event') {
+    return `/race/results/${source.eventId}`;
+  }
+
+  if (source.type === 'stage') {
+    return `/series/${source.seriesUrlSlug}/results/stage/${source.stageOrder}`;
+  }
+
+  return `/series/${source.seriesUrlSlug}/results`;
+};
 
 /**
  * Страница со всеми призами, созданными Организатором.
  */
 export default function OrganizerPrizesList() {
-  const [draws, setDraws] = useState(mockDraws);
-
+  const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { prizes, status } = useSelector((state) => state.prizes);
 
-  // Обработчик нажатия на иконку редактирования розыгрыша.
-  const editDraw = () => {
-    navigate('/organizer/prizes/edit');
+  // Получение списка розыгрышей призов организатора.
+  useEffect(() => {
+    dispatch(fetchPrizes());
+  }, [dispatch]);
+
+  const rows = prizes.map((prize) => ({
+    id: prize._id,
+    imageUrl: prize.source.imageUrl,
+    name: prize.source.name,
+    sourceLabel: sourceLabels[prize.source.type],
+    sourceUrl: getSourceUrl(prize.source),
+    prizeName: prize.prizeName,
+    prizeUrl: prize.prizeUrl,
+    prizeQuantity: prize.quantity,
+    drawUrl: `/organizer/prizes/draw/${prize._id}`,
+  }));
+
+  // Переход на страницу редактирования розыгрыша.
+  const editDraw = (prizeId) => {
+    navigate(`/organizer/prizes/edit/${prizeId}`);
   };
 
-  // Обработчик нажатия на иконку удаления розыгрыша.
-  const deleteDraw = (drawId, prizeName) => {
+  // Удаление розыгрыша приза.
+  const deleteDraw = async (prizeId, prizeName) => {
     const confirmed = window.confirm(
       `Вы действительно хотите удалить розыгрыш приза "${prizeName}"?`
     );
@@ -63,12 +71,24 @@ export default function OrganizerPrizesList() {
       return;
     }
 
-    setDraws((prev) => prev.filter((draw) => draw.id !== drawId));
+    try {
+      await dispatch(fetchPrizeDelete({ prizeId })).unwrap();
+    } catch {
+      // Текст ошибки уже показан в алерте из thunk.
+    }
   };
+
+  if (status === 'loading' && !prizes.length) {
+    return <section>Загрузка розыгрышей…</section>;
+  }
+
+  if (!prizes.length) {
+    return <section>Розыгрышей призов пока нет.</section>;
+  }
 
   return (
     <section>
-      <TablePrizes draws={draws} onEdit={editDraw} onDelete={deleteDraw} />
+      <TablePrizes draws={rows} onEdit={editDraw} onDelete={deleteDraw} />
     </section>
   );
 }

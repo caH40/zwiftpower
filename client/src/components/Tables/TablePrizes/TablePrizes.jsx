@@ -38,14 +38,18 @@ function TablePrizes({ draws, onEdit, onDelete }) {
                 <span className={styles.small}>{elm.sourceLabel}</span>
               </td>
               <td>
-                <a
-                  className={styles.link}
-                  href={elm.prizeUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {elm.prizeName}
-                </a>
+                {elm.prizeUrl ? (
+                  <a
+                    className={styles.link}
+                    href={elm.prizeUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {elm.prizeName}
+                  </a>
+                ) : (
+                  elm.prizeName
+                )}
               </td>
               <td className={styles.centerTd}>{elm.prizeQuantity}</td>
               <td>

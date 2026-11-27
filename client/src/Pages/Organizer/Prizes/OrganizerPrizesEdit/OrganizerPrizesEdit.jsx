@@ -1,32 +1,15 @@
-import FormPrizes from '../../../../components/UI/FormPrizes/FormPrizes';
-
-// Мок-данные редактируемого розыгрыша (источник — этап серии).
-const mockDraw = {
-  sourceLink: 'http://localhost/series/tur-de-czwift/results/stage/3',
-  source: {
-    type: 'stage',
-    key: 'stage:tur-de-czwift:3',
-    eventId: 4760583,
-    seriesUrlSlug: 'tur-de-czwift',
-    stageOrder: 3,
-    zwiftEventId: null,
-    seriesId: null,
-    name: 'Тур де Цвифт — этап 3',
-    imageUrl: null,
-    seriesName: 'Тур де Цвифт',
-  },
-  prizeName: 'Бутылка ZwiftPower',
-  prizeUrl: 'https://example.com/prizes/bottle',
-  prizeQuantity: 3,
-};
+import { Link } from 'react-router-dom';
 
 /**
- * Страница редактирования Розыгрыша приза.
+ * Страница выбора Розыгрыша приза для редактирования.
  */
 export default function OrganizerPrizesEdit() {
   return (
     <section>
-      <FormPrizes isCreating={false} draw={mockDraw} />
+      Выберите Приз для редактирования на странице:{' '}
+      <Link className="link" to="/organizer/prizes/list">
+        Список Призов
+      </Link>
     </section>
   );
 }
