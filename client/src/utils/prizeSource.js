@@ -1,8 +1,37 @@
 // Разбор ссылки на источник розыгрыша: заезд, этап серии или генеральная классификация.
 
 const raceResultsPattern = /^\/race\/results\/(\d+)\/?$/;
+const raceSchedulePattern = /^\/race\/schedule\/(\d+)\/?$/;
 const stageResultsPattern = /^\/series\/([^/]+)\/results\/stage\/(\d+)\/?$/;
 const gcResultsPattern = /^\/series\/([^/]+)\/results\/?$/;
+
+/**
+ * Приводит ссылку к пути: поддерживает абсолютный URL, путь и адрес без схемы.
+ *
+ * @param {string} link - Ссылка на страницу протокола.
+ * @returns {string|null} Путь страницы либо null, если ссылку не удалось разобрать.
+ */
+const getPathname = (link) => {
+  const trimmed = link.trim();
+
+  if (!trimmed) {
+    return null;
+  }
+
+  try {
+    if (/^https?:\/\//i.test(trimmed)) {
+      return new URL(trimmed).pathname;
+    }
+
+    if (trimmed.startsWith('/')) {
+      return trimmed;
+    }
+
+    return new URL(`http://${trimmed}`).pathname;
+  } catch {
+    return null;
+  }
+};
 
 /**
  * Разбирает ссылку на страницу протокола и возвращает данные источника.
@@ -11,31 +40,22 @@ const gcResultsPattern = /^\/series\/([^/]+)\/results\/?$/;
  * @returns {Object|null} Данные источника либо null, если ссылка не распознана.
  */
 export const parsePrizeSourceLink = (link) => {
-  if (!link) {
+  const pathname = getPathname(link);
+
+  if (!pathname) {
     return null;
   }
 
-  const trimmed = link.trim();
-
-  let pathname;
-  try {
-    pathname = trimmed.startsWith('http') ? new URL(trimmed).pathname : trimmed;
-  } catch {
-    return null;
-  }
-
-  const raceMatch = pathname.match(raceResultsPattern);
+  const raceMatch = pathname.match(raceResultsPattern) || pathname.match(raceSchedulePattern);
   if (raceMatch) {
     const [, eventId] = raceMatch;
 
     return {
       type: 'event',
       typeLabel: 'Заезд',
-      id: eventId,
-      name: `Заезд ${eventId}`,
-      seriesName: '—',
-      stage: '—',
-      general: '—',
+      eventId: Number(eventId),
+      seriesUrlSlug: null,
+      stageOrder: null,
     };
   }
 
@@ -46,11 +66,9 @@ export const parsePrizeSourceLink = (link) => {
     return {
       type: 'stage',
       typeLabel: 'Этап',
-      id: `${seriesUrlSlug} / этап ${stageOrder}`,
-      name: `${seriesUrlSlug} — этап ${stageOrder}`,
-      seriesName: seriesUrlSlug,
-      stage: stageOrder,
-      general: '—',
+      eventId: null,
+      seriesUrlSlug,
+      stageOrder: Number(stageOrder),
     };
   }
 
@@ -61,11 +79,9 @@ export const parsePrizeSourceLink = (link) => {
     return {
       type: 'gc',
       typeLabel: 'Генеральная классификация',
-      id: seriesUrlSlug,
-      name: `${seriesUrlSlug} — генеральная классификация`,
-      seriesName: seriesUrlSlug,
-      stage: '—',
-      general: 'Генеральная классификация',
+      eventId: null,
+      seriesUrlSlug,
+      stageOrder: null,
     };
   }
 

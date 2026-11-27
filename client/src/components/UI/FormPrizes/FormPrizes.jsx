@@ -1,23 +1,57 @@
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 
+import { fetchPrizeSource } from '../../../redux/features/api/prizes/fetchPrizeSource';
+import { resetPrizeSource } from '../../../redux/features/api/prizes/prizeSlice';
 import { parsePrizeSourceLink } from '../../../utils/prizeSource';
 import Button from '../Button/Button';
 import InputAuth from '../InputAuth/InputAuth';
 
 import styles from './FormPrizes.module.css';
 
+// Задержка перед запросом на разбор ссылки при вводе.
+const parseSourceDelay = 600;
+
+/**
+ * Отображаемый идентификатор источника розыгрыша.
+ *
+ * @param {Object|null} source - Данные источника.
+ * @returns {string} Идентификатор для поля формы.
+ */
+const getSourceId = (source) => {
+  if (!source) {
+    return '';
+  }
+
+  if (source.type === 'event') {
+    return String(source.eventId);
+  }
+
+  if (source.type === 'stage') {
+    return `${source.seriesUrlSlug} / этап ${source.stageOrder}`;
+  }
+
+  return source.seriesUrlSlug;
+};
+
 /**
  * Форма создания/редактирования розыгрыша приза.
  *
- * Источник розыгрыша (заезд, этап, генеральная классификация) задаётся ссылкой, после обработки
- * которой заполняются поля источника. При редактировании ссылка и связанные с ней поля недоступны,
- * меняются только приз и количество призов.
+ * Источник розыгрыша (заезд, этап, генеральная классификация) задаётся ссылкой: после ввода ссылка
+ * отправляется на сервер, который находит сущность и возвращает данные для полей источника.
+ * При редактировании ссылка и связанные с ней поля недоступны, меняются только приз и количество призов.
  *
  * @param {Object} props - Пропсы компонента.
  * @param {boolean} props.isCreating - Форма создания (true) или редактирования (false).
  * @param {Object} [props.draw] - Данные редактируемого розыгрыша.
  */
 export default function FormPrizes({ isCreating, draw }) {
+  const dispatch = useDispatch();
+  const { source: sourceParsed, error: sourceError, status: sourceStatus } = useSelector(
+    (state) => state.prize
+  );
+
   const {
     register,
     handleSubmit,
@@ -34,11 +68,53 @@ export default function FormPrizes({ isCreating, draw }) {
   });
 
   const sourceLink = watch('sourceLink');
-  const source = isCreating ? parsePrizeSourceLink(sourceLink) : draw.source;
+  const source = isCreating ? sourceParsed : draw.source;
+
+  // Разбор ссылки на источник при её вводе.
+  useEffect(() => {
+    let timer;
+
+    if (isCreating) {
+      // Предварительная проверка формата на клиенте, чтобы не отправлять заведомо неверные ссылки.
+      if (parsePrizeSourceLink(sourceLink)) {
+        timer = setTimeout(() => {
+          dispatch(fetchPrizeSource({ link: sourceLink.trim() }));
+        }, parseSourceDelay);
+      } else {
+        dispatch(resetPrizeSource());
+      }
+    }
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [sourceLink, isCreating, dispatch]);
+
+  // Сброс данных источника при уходе со страницы.
+  useEffect(() => {
+    return () => dispatch(resetPrizeSource());
+  }, [dispatch]);
 
   const onSubmit = () => {
-    // Отправка данных на сервер будет добавлена вместе с API розыгрышей.
+    // Отправка данных на сервер будет добавлена вместе с API создания розыгрыша.
   };
+
+  const sourceId = getSourceId(source);
+  const sourceSeriesName = source?.seriesName || '—';
+  const sourceStage = source?.type === 'stage' ? source.stageOrder : '—';
+  const sourceGeneral = source?.type === 'gc' ? 'Генеральная классификация' : '—';
+
+  // Текст ошибки под полем ссылки: неверный формат, ошибка сервера или ошибка заполнения.
+  let sourceValidationText = errors.sourceLink?.message || '';
+
+  if (!sourceValidationText && isCreating) {
+    if (sourceLink && !parsePrizeSourceLink(sourceLink)) {
+      sourceValidationText =
+        'Ссылка не распознана. Поддерживаются: /race/results/:eventId, /race/schedule/:eventId, /series/:urlSlug/results/stage/:order, /series/:urlSlug/results';
+    } else if (sourceError) {
+      sourceValidationText = sourceError;
+    }
+  }
 
   return (
     <form className={styles.wrapper} onSubmit={handleSubmit(onSubmit)}>
@@ -48,10 +124,8 @@ export default function FormPrizes({ isCreating, draw }) {
             label={'Ссылка на заезд, этап или генеральную классификацию*'}
             register={register('sourceLink', {
               required: 'Обязательное поле',
-              validate: (value) =>
-                Boolean(parsePrizeSourceLink(value)) || 'Ссылка не распознана',
             })}
-            validationText={errors.sourceLink?.message || ''}
+            validationText={sourceValidationText}
             input={{ id: 'sourceLink-FormPrizes', type: 'text' }}
             placeholder="http://localhost/race/results/5325771"
             readOnly={!isCreating}
@@ -61,7 +135,11 @@ export default function FormPrizes({ isCreating, draw }) {
         <div className={styles.wrapper__input}>
           <InputAuth
             label={'Название'}
-            input={{ id: 'sourceName-FormPrizes', type: 'text', value: source?.name || '' }}
+            input={{
+              id: 'sourceName-FormPrizes',
+              type: 'text',
+              value: source?.name || '',
+            }}
             readOnly
           />
         </div>
@@ -69,7 +147,7 @@ export default function FormPrizes({ isCreating, draw }) {
         <div className={styles.wrapper__input}>
           <InputAuth
             label={'ID'}
-            input={{ id: 'sourceId-FormPrizes', type: 'text', value: source?.id || '' }}
+            input={{ id: 'sourceId-FormPrizes', type: 'text', value: sourceId }}
             readOnly
           />
         </div>
@@ -77,7 +155,11 @@ export default function FormPrizes({ isCreating, draw }) {
         <div className={styles.wrapper__input}>
           <InputAuth
             label={'Название серии'}
-            input={{ id: 'sourceSeries-FormPrizes', type: 'text', value: source?.seriesName || '' }}
+            input={{
+              id: 'sourceSeries-FormPrizes',
+              type: 'text',
+              value: sourceSeriesName,
+            }}
             readOnly
           />
         </div>
@@ -85,7 +167,7 @@ export default function FormPrizes({ isCreating, draw }) {
         <div className={styles.wrapper__input}>
           <InputAuth
             label={'Этап'}
-            input={{ id: 'sourceStage-FormPrizes', type: 'text', value: source?.stage || '' }}
+            input={{ id: 'sourceStage-FormPrizes', type: 'text', value: sourceStage }}
             readOnly
           />
         </div>
@@ -93,7 +175,7 @@ export default function FormPrizes({ isCreating, draw }) {
         <div className={styles.wrapper__input}>
           <InputAuth
             label={'Генеральная классификация'}
-            input={{ id: 'sourceGeneral-FormPrizes', type: 'text', value: source?.general || '' }}
+            input={{ id: 'sourceGeneral-FormPrizes', type: 'text', value: sourceGeneral }}
             readOnly
           />
         </div>
@@ -145,7 +227,7 @@ export default function FormPrizes({ isCreating, draw }) {
       </div>
 
       <div className={styles.box__btn}>
-        <Button disabled={Object.keys(errors).length > 0}>
+        <Button disabled={Object.keys(errors).length > 0 || sourceStatus === 'loading'}>
           {isCreating ? 'Создать' : 'Сохранить'}
         </Button>
       </div>

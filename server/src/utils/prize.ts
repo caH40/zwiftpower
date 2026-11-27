@@ -10,8 +10,38 @@ export type TPrizeSourceLinkParsed = {
 };
 
 const raceResultsPattern = /^\/race\/results\/(\d+)\/?$/;
+const raceSchedulePattern = /^\/race\/schedule\/(\d+)\/?$/;
 const stageResultsPattern = /^\/series\/([^/]+)\/results\/stage\/(\d+)\/?$/;
 const gcResultsPattern = /^\/series\/([^/]+)\/results\/?$/;
+
+/**
+ * Приводит ссылку к пути: поддерживает абсолютный URL, путь и адрес без схемы
+ * (например, `zwiftpower.ru/race/results/1`).
+ *
+ * @param link - Ссылка на страницу протокола.
+ * @returns Путь страницы либо null, если ссылку не удалось разобрать.
+ */
+const getPathname = (link: string): string | null => {
+  const trimmed = link.trim();
+
+  if (!trimmed) {
+    return null;
+  }
+
+  try {
+    if (/^https?:\/\//i.test(trimmed)) {
+      return new URL(trimmed).pathname;
+    }
+
+    if (trimmed.startsWith('/')) {
+      return trimmed;
+    }
+
+    return new URL(`http://${trimmed}`).pathname;
+  } catch {
+    return null;
+  }
+};
 
 /**
  * Разбирает ссылку на страницу протокола (абсолютный URL или путь).
@@ -20,20 +50,13 @@ const gcResultsPattern = /^\/series\/([^/]+)\/results\/?$/;
  * @returns Параметры источника либо null, если ссылка не распознана.
  */
 export const parsePrizeSourceLink = (link: string): TPrizeSourceLinkParsed | null => {
-  if (!link) {
+  const pathname = getPathname(link);
+
+  if (!pathname) {
     return null;
   }
 
-  const trimmed = link.trim();
-
-  let pathname: string;
-  try {
-    pathname = trimmed.startsWith('http') ? new URL(trimmed).pathname : trimmed;
-  } catch {
-    return null;
-  }
-
-  const raceMatch = pathname.match(raceResultsPattern);
+  const raceMatch = pathname.match(raceResultsPattern) || pathname.match(raceSchedulePattern);
   if (raceMatch) {
     return {
       type: 'event',
