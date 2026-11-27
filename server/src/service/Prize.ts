@@ -7,7 +7,12 @@ import { parsePrizeSourceLink } from '../utils/prize.js';
 import { createUrlsToFileCloud } from '../utils/url.js';
 
 // types
-import { TPrize, TPrizeSource } from '../types/prize.types.js';
+import {
+  TPrize,
+  TPrizeListItem,
+  TPrizeSource,
+  TPrizeSourceDTO,
+} from '../types/prize.types.js';
 import { TFileMetadataForCloud } from '../types/model.interface.js';
 
 type TEventForSource = {
@@ -15,6 +20,7 @@ type TEventForSource = {
   id: number;
   name: string | null;
   imageUrl: string | null;
+  eventStart: string | null;
   seriesId: Types.ObjectId | null;
 };
 
@@ -23,6 +29,8 @@ type TSeriesForSource = {
   name: string;
   urlSlug: string;
   posterFileInfo?: TFileMetadataForCloud;
+  dateStart?: Date;
+  dateEnd?: Date;
   stages: { event: Types.ObjectId; order: number; label?: string }[];
 };
 
@@ -30,6 +38,7 @@ type TEventForList = {
   _id: Types.ObjectId;
   name: string | null;
   imageUrl: string | null;
+  eventStart: string | null;
 };
 
 type TSeriesForList = {
@@ -37,6 +46,7 @@ type TSeriesForList = {
   name: string;
   urlSlug: string;
   posterFileInfo?: TFileMetadataForCloud;
+  dateEnd?: Date;
 };
 
 /**
@@ -51,7 +61,7 @@ export class PrizeService {
    * @returns Данные источника для заполнения формы.
    * @throws Ошибку, если ссылка не распознана или сущность не найдена.
    */
-  public parseSource = async (link: string): Promise<TPrizeSource> => {
+  public parseSource = async (link: string): Promise<TPrizeSourceDTO> => {
     const parsed = parsePrizeSourceLink(link);
 
     if (!parsed) {
@@ -239,7 +249,7 @@ export class PrizeService {
     organizerId,
   }: {
     organizerId: Types.ObjectId;
-  }): Promise<TPrize[]> => {
+  }): Promise<TPrizeListItem[]> => {
     const prizes = await PrizeModel.find({ organizer: organizerId })
       .sort({ createdAt: -1 })
       .lean<TPrize[]>();
@@ -252,12 +262,12 @@ export class PrizeService {
   };
 
   /**
-   * Подстановка актуальных названий и изображений из источников.
+   * Подстановка актуальных названий, изображений и дат событий из источников.
    * Если источник удалён из БД, остаётся сохранённая подпись.
    */
-  private enrichSources = async (prizes: TPrize[]): Promise<TPrize[]> => {
+  private enrichSources = async (prizes: TPrize[]): Promise<TPrizeListItem[]> => {
     const eventIds = prizes
-      .filter((prize) => prize.source.type === 'event' && prize.source.zwiftEventId)
+      .filter((prize) => prize.source.zwiftEventId)
       .map((prize) => prize.source.zwiftEventId as Types.ObjectId);
 
     const seriesIds = prizes
@@ -266,13 +276,13 @@ export class PrizeService {
 
     const events = eventIds.length
       ? await ZwiftEvent.find({ _id: { $in: eventIds } })
-          .select({ name: true, imageUrl: true })
+          .select({ name: true, imageUrl: true, eventStart: true })
           .lean<TEventForList[]>()
       : [];
 
     const seriesList = seriesIds.length
       ? await NSeriesModel.find({ _id: { $in: seriesIds } })
-          .select({ name: true, urlSlug: true, posterFileInfo: true })
+          .select({ name: true, urlSlug: true, posterFileInfo: true, dateEnd: true })
           .lean<TSeriesForList[]>()
       : [];
 
@@ -280,17 +290,18 @@ export class PrizeService {
     const seriesMap = new Map(seriesList.map((series) => [String(series._id), series]));
 
     return prizes.map((prize) => {
-      if (prize.source.type === 'event') {
-        const event = prize.source.zwiftEventId
-          ? eventsMap.get(String(prize.source.zwiftEventId))
-          : undefined;
+      const event = prize.source.zwiftEventId
+        ? eventsMap.get(String(prize.source.zwiftEventId))
+        : undefined;
 
+      if (prize.source.type === 'event') {
         if (!event) {
-          return prize;
+          return { ...prize, sourceDate: null };
         }
 
         return {
           ...prize,
+          sourceDate: event.eventStart || null,
           source: {
             ...prize.source,
             name: event.name || prize.source.name,
@@ -304,7 +315,7 @@ export class PrizeService {
         : undefined;
 
       if (!series) {
-        return prize;
+        return { ...prize, sourceDate: null };
       }
 
       const posterUrls = createUrlsToFileCloud(series.posterFileInfo);
@@ -313,8 +324,18 @@ export class PrizeService {
           ? `${series.name} — этап ${prize.source.stageOrder}`
           : `${series.name} — генеральная классификация`;
 
+      // Для этапа дата — дата заезда этапа, для генеральной классификации — дата окончания серии.
+      let sourceDate: string | null = null;
+
+      if (prize.source.type === 'stage') {
+        sourceDate = event?.eventStart || null;
+      } else if (series.dateEnd) {
+        sourceDate = new Date(series.dateEnd).toISOString();
+      }
+
       return {
         ...prize,
+        sourceDate,
         source: {
           ...prize.source,
           name,
@@ -357,9 +378,9 @@ export class PrizeService {
   /**
    * Источник — заезд (серые результаты по eventId).
    */
-  private getEventSource = async (eventId: number): Promise<TPrizeSource> => {
+  private getEventSource = async (eventId: number): Promise<TPrizeSourceDTO> => {
     const event = await ZwiftEvent.findOne({ id: eventId })
-      .select({ id: true, name: true, imageUrl: true, seriesId: true })
+      .select({ id: true, name: true, imageUrl: true, eventStart: true, seriesId: true })
       .lean<TEventForSource>();
 
     if (!event) {
@@ -383,6 +404,7 @@ export class PrizeService {
       name: event.name || `Заезд ${eventId}`,
       imageUrl: event.imageUrl || null,
       seriesName: series?.name || null,
+      sourceDate: event.eventStart || null,
     };
   };
 
@@ -392,7 +414,7 @@ export class PrizeService {
   private getStageSource = async (
     seriesUrlSlug: string,
     stageOrder: number
-  ): Promise<TPrizeSource> => {
+  ): Promise<TPrizeSourceDTO> => {
     const series = await NSeriesModel.findOne({ urlSlug: seriesUrlSlug })
       .select({ name: true, urlSlug: true, posterFileInfo: true, stages: true })
       .lean<TSeriesForSource>();
@@ -414,7 +436,7 @@ export class PrizeService {
 
     for (const elm of stages) {
       const foundEvent = await ZwiftEvent.findById(elm.event)
-        .select({ id: true, name: true, imageUrl: true })
+        .select({ id: true, name: true, imageUrl: true, eventStart: true })
         .lean<TEventForSource>();
 
       if (foundEvent) {
@@ -443,6 +465,7 @@ export class PrizeService {
       name: stage.label || `${series.name} — этап ${stageOrder}`,
       imageUrl: posterUrls?.medium || posterUrls?.original || event.imageUrl || null,
       seriesName: series.name,
+      sourceDate: event.eventStart || null,
     };
   };
 
@@ -451,9 +474,9 @@ export class PrizeService {
    */
   private getGeneralClassificationSource = async (
     seriesUrlSlug: string
-  ): Promise<TPrizeSource> => {
+  ): Promise<TPrizeSourceDTO> => {
     const series = await NSeriesModel.findOne({ urlSlug: seriesUrlSlug })
-      .select({ name: true, urlSlug: true, posterFileInfo: true })
+      .select({ name: true, urlSlug: true, posterFileInfo: true, dateEnd: true })
       .lean<TSeriesForSource>();
 
     if (!series) {
@@ -473,6 +496,7 @@ export class PrizeService {
       name: `${series.name} — генеральная классификация`,
       imageUrl: posterUrls?.medium || posterUrls?.original || null,
       seriesName: series.name,
+      sourceDate: series.dateEnd ? new Date(series.dateEnd).toISOString() : null,
     };
   };
 }

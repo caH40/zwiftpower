@@ -35,7 +35,10 @@ function TablePrizes({ draws, onEdit, onDelete }) {
                 <Link className={cx('link', 'name')} to={elm.sourceUrl}>
                   {elm.name}
                 </Link>
-                <span className={styles.small}>{elm.sourceLabel}</span>
+                <span className={styles.small}>
+                  {elm.sourceLabel}
+                  {elm.sourceDate ? ` · ${elm.sourceDate}` : ''}
+                </span>
               </td>
               <td>
                 {elm.prizeUrl ? (

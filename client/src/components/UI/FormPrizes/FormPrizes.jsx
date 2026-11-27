@@ -8,6 +8,7 @@ import { fetchPrizePost } from '../../../redux/features/api/prizes/fetchPrizePos
 import { fetchPrizeUpdate } from '../../../redux/features/api/prizes/fetchPrizeUpdate';
 import { resetPrizeSource } from '../../../redux/features/api/prizes/prizeSlice';
 import { parsePrizeSourceLink } from '../../../utils/prizeSource';
+import { getTimerLocal } from '../../../utils/date-local';
 import Button from '../Button/Button';
 import InputAuth from '../InputAuth/InputAuth';
 
@@ -172,6 +173,20 @@ export default function FormPrizes({ isCreating, draw, prizeId, initialSourceLin
           <InputAuth
             label={'ID'}
             input={{ id: 'sourceId-FormPrizes', type: 'text', value: sourceId }}
+            readOnly
+          />
+        </div>
+
+        <div className={styles.wrapper__input}>
+          <InputAuth
+            label={'Дата и время события'}
+            input={{
+              id: 'sourceDate-FormPrizes',
+              type: 'text',
+              value: source?.sourceDate
+                ? getTimerLocal(source.sourceDate, 'DDMMYYHm')
+                : '—',
+            }}
             readOnly
           />
         </div>

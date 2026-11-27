@@ -73,6 +73,20 @@ export type TPrizeSnapshot = {
 };
 
 /**
+ * Данные источника с датой события. Актуальные данные, в БД не хранятся.
+ */
+export type TPrizeSourceDTO = TPrizeSource & {
+  sourceDate: string | null; // Дата и время события источника.
+};
+
+/**
+ * Розыгрыш приза с датой события источника (для списка розыгрышей).
+ */
+export type TPrizeListItem = TPrize & {
+  sourceDate: string | null; // Дата и время события источника.
+};
+
+/**
  * Розыгрыш приза по протоколу (заезд, этап серии или генеральная классификация).
  */
 export type TPrize = {

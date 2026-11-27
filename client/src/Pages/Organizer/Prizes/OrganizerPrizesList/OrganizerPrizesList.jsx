@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchPrizes } from '../../../../redux/features/api/prizes/fetchPrizes';
 import { fetchPrizeDelete } from '../../../../redux/features/api/prizes/fetchPrizeDelete';
 import TablePrizes from '../../../../components/Tables/TablePrizes/TablePrizes';
+import { getTimerLocal } from '../../../../utils/date-local';
 
 // Подписи видов источника для таблицы.
 const sourceLabels = {
@@ -49,6 +50,7 @@ export default function OrganizerPrizesList() {
     imageUrl: prize.source.imageUrl,
     name: prize.source.name,
     sourceLabel: sourceLabels[prize.source.type],
+    sourceDate: prize.sourceDate ? getTimerLocal(prize.sourceDate, 'DDMMYYHm') : '',
     sourceUrl: getSourceUrl(prize.source),
     prizeName: prize.prizeName,
     prizeUrl: prize.prizeUrl,
