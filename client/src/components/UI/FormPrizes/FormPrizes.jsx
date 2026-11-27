@@ -49,8 +49,9 @@ const getSourceId = (source) => {
  * @param {boolean} props.isCreating - Форма создания (true) или редактирования (false).
  * @param {Object} [props.draw] - Данные редактируемого розыгрыша.
  * @param {string} [props.prizeId] - _id редактируемого розыгрыша.
+ * @param {string} [props.initialSourceLink] - Ссылка на источник, с которой открыта страница создания.
  */
-export default function FormPrizes({ isCreating, draw, prizeId }) {
+export default function FormPrizes({ isCreating, draw, prizeId, initialSourceLink }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { source: sourceParsed, error: sourceError, status: sourceStatus } = useSelector(
@@ -65,7 +66,7 @@ export default function FormPrizes({ isCreating, draw, prizeId }) {
   } = useForm({
     mode: 'all',
     defaultValues: {
-      sourceLink: draw?.sourceLink || '',
+      sourceLink: draw?.sourceLink || initialSourceLink || '',
       prizeName: draw?.prizeName || '',
       prizeUrl: draw?.prizeUrl || '',
       prizeQuantity: draw?.prizeQuantity || 1,

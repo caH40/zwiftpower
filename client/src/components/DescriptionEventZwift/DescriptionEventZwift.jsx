@@ -7,6 +7,7 @@ import { gapStart } from '../../utils/event';
 import { getTimerLocal } from '../../utils/date-local';
 import IconEdit from '../icons/IconEdit';
 import IconModify from '../icons/IconModify';
+import IconCupRank from '../icons/IconCupRank';
 
 import ParamsEvent from '../ParamsEvent/ParamsEvent';
 import CategoryBoxDescription from '../CategoryBoxDescription/CategoryBoxDescription';
@@ -24,10 +25,15 @@ import styles from './DescriptionEventZwift.module.css';
 
 function DescriptionEventZwift({ event, forSchedule, eventId }) {
   const [isOpened, setIsOpened] = useState(false);
-  const { moderator } = useSelector((state) => state.checkAuth.value.user);
+  const { moderator, organizer } = useSelector((state) => state.checkAuth.value.user);
 
   // Проверка что текущий Эвент создан в клубе, который может модерировать пользователь.
   const isAllowedModerate = moderator?.clubs.includes(event?.microserviceExternalResourceId);
+
+  // Проверка что текущий пользователь является организатором данного Эвента.
+  const isEventOrganizer = Boolean(
+    organizer && event?.organizerId && String(event.organizerId) === String(organizer)
+  );
 
   const navigate = useNavigate();
 
@@ -83,6 +89,14 @@ function DescriptionEventZwift({ event, forSchedule, eventId }) {
                 <Link to={`/zwift/event/edit/${event?.id}`}>
                   <IconEdit
                     tooltip={'Редактирование параметров заезда в Звифте'}
+                    squareSize={20}
+                  />
+                </Link>
+              )}
+              {isEventOrganizer && (
+                <Link to={`/organizer/prizes/create?eventId=${event?.id}`}>
+                  <IconCupRank
+                    tooltip={'Создание розыгрыша призов по заезду'}
                     squareSize={20}
                   />
                 </Link>
