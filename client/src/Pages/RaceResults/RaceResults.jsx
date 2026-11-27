@@ -17,6 +17,9 @@ import SkeletonDescEvent from '../../components/SkeletonLoading/SkeletonDescEven
 import SkeletonTable from '../../components/SkeletonLoading/SkeletonTable/SkeletonTable';
 import AdSeriesSolo from '../../components/AdSeries/AdSeriesSolo';
 import SkeletonSeriesAd from '../../components/SkeletonLoading/SkeletonSeriesAd/SkeletonSeriesAd';
+import ButtonDraw from '../../components/UI/ButtonDraw/ButtonDraw';
+import { fetchPrizesByEvent } from '../../redux/features/api/prizes/fetchPrizesByEvent';
+import { resetEventPrizes } from '../../redux/features/api/prizes/prizesSlice';
 
 import styles from './RaceResults.module.css';
 
@@ -30,6 +33,7 @@ function RaceResults() {
     status: statusFetchResults,
   } = useSelector((state) => state.fetchEventResult);
   const { column: pageCurrent } = useSelector((state) => state.filterRaceResultsPage.value);
+  const { eventPrizes } = useSelector((state) => state.prizes);
 
   useTitle('Результаты заезда');
 
@@ -41,12 +45,14 @@ function RaceResults() {
       setSortColumnTable({ columnName: 'Время', isRasing: true, componentId: COMPONENT_ID })
     );
     dispatch(fetchResultEvent(eventId));
+    dispatch(fetchPrizesByEvent({ eventId }));
 
     return () => {
       dispatch(resetFilterCategory());
       dispatch(resetResults());
       dispatch(resetRaceResultsPage());
       dispatch(resetSortColumnTable());
+      dispatch(resetEventPrizes());
     };
   }, [eventId, dispatch]);
 
@@ -85,6 +91,12 @@ function RaceResults() {
         {eventData?.seriesId?.urlSlug && (
           <div className={styles.wrapper__series}>
             <AdSeriesSolo urlSlug={eventData.seriesId?.urlSlug} pageType="results" />
+          </div>
+        )}
+
+        {!!eventPrizes.length && (
+          <div className={styles.box__draw}>
+            <ButtonDraw href={`/race/draws/${eventId}`}>Розыгрыш призов</ButtonDraw>
           </div>
         )}
 

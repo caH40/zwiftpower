@@ -55,6 +55,25 @@ export class PrizeController {
   };
 
   /**
+   * Розыгрыши призов по заезду (публичный запрос).
+   */
+  public getByEvent = async (req: Request, res: Response): Promise<Response | void> => {
+    try {
+      const eventId = Number(req.params.eventId);
+
+      if (!Number.isInteger(eventId) || eventId <= 0) {
+        throw new Error(`eventId: "${req.params.eventId}" НЕ является числом`);
+      }
+
+      const response = await this.prizeService.getByEvent({ eventId });
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
    * Создание розыгрыша приза.
    */
   public post = async (req: Request, res: Response): Promise<Response | void> => {

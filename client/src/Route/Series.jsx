@@ -15,11 +15,17 @@ const SeriesOneSchedule = lazy(() =>
 const SeriesOneRegulations = lazy(() =>
   import('../Pages/SeriesOne/SeriesOneRegulations/SeriesOneRegulations')
 );
+const Draws = lazy(() => import('../Pages/Draws/Draws'));
 
 export function SeriesRoute() {
   return (
     <>
       <Route path="/series" element={<Series />} />
+
+      {/* Страницы розыгрышей призов по этапу серии и по генеральной классификации */}
+      <Route path="/series/:urlSlug/draws" element={<Draws />} />
+      <Route path="/series/:urlSlug/draws/stage/:stageOrder" element={<Draws />} />
+
       <Route path="/series/:urlSlug" element={<SeriesOneLayout />}>
         <Route path="/series/:urlSlug/schedule" element={<SeriesOneSchedule />} />
 

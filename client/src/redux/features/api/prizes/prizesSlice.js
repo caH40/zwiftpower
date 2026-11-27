@@ -1,6 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 import { fetchPrizes } from './fetchPrizes';
+import { fetchPrizesByEvent } from './fetchPrizesByEvent';
 import { fetchPrizePost } from './fetchPrizePost';
 import { fetchPrizeUpdate } from './fetchPrizeUpdate';
 import { fetchPrizeDelete } from './fetchPrizeDelete';
@@ -11,6 +12,9 @@ const initialState = {
   status: null,
   statusDelete: null,
   errorDelete: null,
+  eventPrizes: [], // Розыгрыши призов по конкретному заезду.
+  statusEvent: null,
+  errorEvent: null,
 };
 
 const prizesSlice = createSlice({
@@ -23,6 +27,11 @@ const prizesSlice = createSlice({
       state.status = null;
       state.statusDelete = null;
       state.errorDelete = null;
+    },
+    resetEventPrizes: (state) => {
+      state.eventPrizes = [];
+      state.errorEvent = null;
+      state.statusEvent = null;
     },
   },
 
@@ -71,9 +80,25 @@ const prizesSlice = createSlice({
       state.statusDelete = 'rejected';
       state.errorDelete = action.payload;
     });
+
+    // Розыгрыши призов по заезду.
+    builder.addCase(fetchPrizesByEvent.pending, (state) => {
+      state.errorEvent = null;
+      state.statusEvent = 'loading';
+    });
+    builder.addCase(fetchPrizesByEvent.fulfilled, (state, action) => {
+      state.eventPrizes = action.payload;
+      state.statusEvent = 'resolved';
+      state.errorEvent = null;
+    });
+    builder.addCase(fetchPrizesByEvent.rejected, (state, action) => {
+      state.eventPrizes = [];
+      state.statusEvent = 'rejected';
+      state.errorEvent = action.payload;
+    });
   },
 });
 
-export const { resetPrizes } = prizesSlice.actions;
+export const { resetPrizes, resetEventPrizes } = prizesSlice.actions;
 
 export default prizesSlice.reducer;

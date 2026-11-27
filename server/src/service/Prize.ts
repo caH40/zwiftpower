@@ -263,6 +263,18 @@ export class PrizeService {
   };
 
   /**
+   * Розыгрыши призов по заезду (публичные данные для страницы заезда и розыгрыша).
+   *
+   * @param params - Данные запроса.
+   * @returns Список розыгрышей по заезду.
+   */
+  public getByEvent = async ({ eventId }: { eventId: number }): Promise<TPrize[]> => {
+    return await PrizeModel.find({ 'source.type': 'event', 'source.eventId': eventId })
+      .sort({ number: 1 })
+      .lean<TPrize[]>();
+  };
+
+  /**
    * Подстановка актуальных названий, изображений и дат событий из источников.
    * Если источник удалён из БД, остаётся сохранённая подпись.
    */

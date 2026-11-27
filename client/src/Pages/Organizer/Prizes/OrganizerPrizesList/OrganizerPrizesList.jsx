@@ -33,6 +33,24 @@ const getSourceUrl = (source) => {
 };
 
 /**
+ * Ссылка на страницу розыгрыша по источнику.
+ *
+ * @param {Object} source - Данные источника.
+ * @returns {string} Ссылка на страницу розыгрыша.
+ */
+const getDrawUrl = (source) => {
+  if (source.type === 'event') {
+    return `/race/draws/${source.eventId}`;
+  }
+
+  if (source.type === 'stage') {
+    return `/series/${source.seriesUrlSlug}/draws/stage/${source.stageOrder}`;
+  }
+
+  return `/series/${source.seriesUrlSlug}/draws`;
+};
+
+/**
  * Страница со всеми призами, созданными Организатором.
  */
 export default function OrganizerPrizesList() {
@@ -56,7 +74,7 @@ export default function OrganizerPrizesList() {
     prizeName: prize.prizeName,
     prizeUrl: prize.prizeUrl,
     prizeQuantity: prize.quantity,
-    drawUrl: `/organizer/prizes/draw/${prize._id}`,
+    drawUrl: getDrawUrl(prize.source),
   }));
 
   // Переход на страницу редактирования розыгрыша.
