@@ -1,12 +1,13 @@
 import { Types } from 'mongoose';
 
 import { NSeriesModel } from '../Model/NSeries.js';
+import { PrizeModel } from '../Model/Prize.js';
 import { ZwiftEvent } from '../Model/ZwiftEvent.js';
 import { parsePrizeSourceLink } from '../utils/prize.js';
 import { createUrlsToFileCloud } from '../utils/url.js';
 
 // types
-import { TPrizeSource } from '../types/prize.types.js';
+import { TPrize, TPrizeSource } from '../types/prize.types.js';
 import { TFileMetadataForCloud } from '../types/model.interface.js';
 
 type TEventForSource = {
@@ -23,6 +24,19 @@ type TSeriesForSource = {
   urlSlug: string;
   posterFileInfo?: TFileMetadataForCloud;
   stages: { event: Types.ObjectId; order: number; label?: string }[];
+};
+
+type TEventForList = {
+  _id: Types.ObjectId;
+  name: string | null;
+  imageUrl: string | null;
+};
+
+type TSeriesForList = {
+  _id: Types.ObjectId;
+  name: string;
+  urlSlug: string;
+  posterFileInfo?: TFileMetadataForCloud;
 };
 
 /**
@@ -67,6 +81,277 @@ export class PrizeService {
     }
 
     return this.getGeneralClassificationSource(parsed.seriesUrlSlug);
+  };
+
+  /**
+   * Создание розыгрыша приза.
+   *
+   * @param params - Данные для создания розыгрыша.
+   * @returns Созданный розыгрыш.
+   * @throws Ошибку, если ссылка не распознана, источник не принадлежит организатору или розыгрыш уже создан.
+   */
+  public create = async ({
+    organizerId,
+    userId,
+    link,
+    prizeName,
+    prizeUrl,
+    quantity,
+  }: {
+    organizerId: Types.ObjectId;
+    userId: string;
+    link: string;
+    prizeName: string;
+    prizeUrl: string | null;
+    quantity: number;
+  }): Promise<TPrize> => {
+    const source = await this.parseSource(link);
+
+    await this.checkSourceOwnership(source, organizerId);
+
+    const existingPrize = await PrizeModel.findOne({ 'source.key': source.key }, { _id: true }).lean<{
+      _id: Types.ObjectId;
+    }>();
+
+    if (existingPrize) {
+      throw new Error(`Розыгрыш для источника "${source.name}" уже создан`);
+    }
+
+    const createdPrize = await PrizeModel.create({
+      prizeName,
+      prizeUrl,
+      quantity,
+      source,
+      organizer: organizerId,
+      createdBy: new Types.ObjectId(userId),
+      status: 'pending',
+    });
+
+    return createdPrize.toObject() as unknown as TPrize;
+  };
+
+  /**
+   * Обновление розыгрыша приза (название приза, ссылка на приз, количество).
+   * Источник участников не изменяется.
+   *
+   * @param params - Данные для обновления розыгрыша.
+   * @returns Обновлённый розыгрыш.
+   * @throws Ошибку, если розыгрыш не найден, принадлежит другому организатору или уже разыгран.
+   */
+  public update = async ({
+    organizerId,
+    prizeId,
+    prizeName,
+    prizeUrl,
+    quantity,
+  }: {
+    organizerId: Types.ObjectId;
+    prizeId: string;
+    prizeName?: string;
+    prizeUrl?: string | null;
+    quantity?: number;
+  }): Promise<TPrize> => {
+    const prizeDB = await PrizeModel.findOne({
+      _id: prizeId,
+      organizer: organizerId,
+    }).lean<TPrize>();
+
+    if (!prizeDB) {
+      throw new Error(
+        `Розыгрыш с _id: "${prizeId}" не найден или не принадлежит вашему организатору`
+      );
+    }
+
+    if (prizeDB.status === 'drawn') {
+      throw new Error('Нельзя изменять разыгранный приз');
+    }
+
+    const fields: Record<string, unknown> = {};
+
+    if (prizeName !== undefined) {
+      fields.prizeName = prizeName;
+    }
+    if (prizeUrl !== undefined) {
+      fields.prizeUrl = prizeUrl;
+    }
+    if (quantity !== undefined) {
+      fields.quantity = quantity;
+    }
+
+    if (!Object.keys(fields).length) {
+      throw new Error('Не переданы поля для изменения');
+    }
+
+    const updatedPrize = await PrizeModel.findOneAndUpdate(
+      { _id: prizeId, organizer: organizerId },
+      { $set: fields },
+      { new: true }
+    ).lean<TPrize>();
+
+    if (!updatedPrize) {
+      throw new Error(`Не удалось обновить розыгрыш с _id: "${prizeId}"`);
+    }
+
+    return updatedPrize;
+  };
+
+  /**
+   * Удаление розыгрыша приза.
+   *
+   * @param params - Данные для удаления розыгрыша.
+   * @returns Сообщение об удалении.
+   * @throws Ошибку, если розыгрыш не найден, принадлежит другому организатору или уже разыгран.
+   */
+  public deletePrize = async ({
+    organizerId,
+    prizeId,
+  }: {
+    organizerId: Types.ObjectId;
+    prizeId: string;
+  }): Promise<{ message: string }> => {
+    const prizeDB = await PrizeModel.findOne({
+      _id: prizeId,
+      organizer: organizerId,
+    }).lean<TPrize>();
+
+    if (!prizeDB) {
+      throw new Error(
+        `Розыгрыш с _id: "${prizeId}" не найден или не принадлежит вашему организатору`
+      );
+    }
+
+    if (prizeDB.status === 'drawn') {
+      throw new Error('Нельзя удалить разыгранный приз');
+    }
+
+    await PrizeModel.deleteOne({ _id: prizeId });
+
+    return { message: `Розыгрыш приза "${prizeDB.prizeName}" удалён` };
+  };
+
+  /**
+   * Список розыгрышей призов организатора с актуальными данными источников.
+   *
+   * @param params - Данные запроса.
+   * @returns Список розыгрышей.
+   */
+  public getAll = async ({
+    organizerId,
+  }: {
+    organizerId: Types.ObjectId;
+  }): Promise<TPrize[]> => {
+    const prizes = await PrizeModel.find({ organizer: organizerId })
+      .sort({ createdAt: -1 })
+      .lean<TPrize[]>();
+
+    if (!prizes.length) {
+      return [];
+    }
+
+    return this.enrichSources(prizes);
+  };
+
+  /**
+   * Подстановка актуальных названий и изображений из источников.
+   * Если источник удалён из БД, остаётся сохранённая подпись.
+   */
+  private enrichSources = async (prizes: TPrize[]): Promise<TPrize[]> => {
+    const eventIds = prizes
+      .filter((prize) => prize.source.type === 'event' && prize.source.zwiftEventId)
+      .map((prize) => prize.source.zwiftEventId as Types.ObjectId);
+
+    const seriesIds = prizes
+      .filter((prize) => prize.source.type !== 'event' && prize.source.seriesId)
+      .map((prize) => prize.source.seriesId as Types.ObjectId);
+
+    const events = eventIds.length
+      ? await ZwiftEvent.find({ _id: { $in: eventIds } })
+          .select({ name: true, imageUrl: true })
+          .lean<TEventForList[]>()
+      : [];
+
+    const seriesList = seriesIds.length
+      ? await NSeriesModel.find({ _id: { $in: seriesIds } })
+          .select({ name: true, urlSlug: true, posterFileInfo: true })
+          .lean<TSeriesForList[]>()
+      : [];
+
+    const eventsMap = new Map(events.map((event) => [String(event._id), event]));
+    const seriesMap = new Map(seriesList.map((series) => [String(series._id), series]));
+
+    return prizes.map((prize) => {
+      if (prize.source.type === 'event') {
+        const event = prize.source.zwiftEventId
+          ? eventsMap.get(String(prize.source.zwiftEventId))
+          : undefined;
+
+        if (!event) {
+          return prize;
+        }
+
+        return {
+          ...prize,
+          source: {
+            ...prize.source,
+            name: event.name || prize.source.name,
+            imageUrl: event.imageUrl || prize.source.imageUrl,
+          },
+        };
+      }
+
+      const series = prize.source.seriesId
+        ? seriesMap.get(String(prize.source.seriesId))
+        : undefined;
+
+      if (!series) {
+        return prize;
+      }
+
+      const posterUrls = createUrlsToFileCloud(series.posterFileInfo);
+      const name =
+        prize.source.type === 'stage'
+          ? `${series.name} — этап ${prize.source.stageOrder}`
+          : `${series.name} — генеральная классификация`;
+
+      return {
+        ...prize,
+        source: {
+          ...prize.source,
+          name,
+          seriesName: series.name,
+          imageUrl: posterUrls?.medium || posterUrls?.original || prize.source.imageUrl,
+        },
+      };
+    });
+  };
+
+  /**
+   * Проверка, что источник участников принадлежит организатору.
+   */
+  private checkSourceOwnership = async (
+    source: TPrizeSource,
+    organizerId: Types.ObjectId
+  ): Promise<void> => {
+    if (source.type === 'event') {
+      const eventDB = await ZwiftEvent.exists({ id: source.eventId, organizerId });
+
+      if (!eventDB) {
+        throw new Error(
+          `Заезд с eventId: "${source.eventId}" не найден у вашего организатора`
+        );
+      }
+
+      return;
+    }
+
+    const seriesDB = await NSeriesModel.exists({
+      urlSlug: source.seriesUrlSlug,
+      organizer: organizerId,
+    });
+
+    if (!seriesDB) {
+      throw new Error(`Серия "${source.seriesName}" не найдена у вашего организатора`);
+    }
   };
 
   /**
