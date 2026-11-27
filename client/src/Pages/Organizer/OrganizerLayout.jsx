@@ -14,8 +14,18 @@ const items = [
   { to: '/organizer/main', title: 'Главная', icon: IconUsers },
   { to: '/organizer/clubs', title: 'Клубы', icon: IconUsers },
   { to: '/organizer/bots', title: 'Бот', icon: IconUsers },
-  { to: '/organizer/series/list', title: 'Серии заездов', icon: IconCupRank },
-  { to: '/organizer/prizes/list', title: 'Призы', icon: IconCupRank },
+  {
+    to: '/organizer/series/list',
+    title: 'Серии заездов',
+    icon: IconCupRank,
+    activeOn: '/organizer/series',
+  },
+  {
+    to: '/organizer/prizes/list',
+    title: 'Призы',
+    icon: IconCupRank,
+    activeOn: '/organizer/prizes',
+  },
 ];
 
 /**

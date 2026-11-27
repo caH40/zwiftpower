@@ -11,14 +11,24 @@ import IconRider2 from '../../components/icons/IconRider2';
 import IconRaceType from '../../components/icons/IconRaceType';
 
 const items = [
-  { to: '/admin/users', title: 'Пользователи', icon: IconUsers },
+  { to: '/admin/users', title: 'Пользователи', icon: IconUsers, activeOn: '/admin/users' },
   { to: '/riders', title: 'Райдеры', icon: IconRider2 },
   { to: '/admin/clubs', title: 'Клубы', icon: IconTeam },
   { to: '/admin/organizer', title: 'Организаторы', icon: IconCreator },
   { to: '/admin/logs/admin', title: 'Логи модераторов', icon: IconLog },
-  { to: '/admin/logs/errors', title: 'Логи ошибок', icon: IconLog },
-  { to: '/admin/notifications', title: 'Оповещения', icon: IconEmail },
-  { to: '/admin/others', title: 'Разное', icon: IconRaceType },
+  {
+    to: '/admin/logs/errors',
+    title: 'Логи ошибок',
+    icon: IconLog,
+    activeOn: '/admin/logs/errors',
+  },
+  {
+    to: '/admin/notifications',
+    title: 'Оповещения',
+    icon: IconEmail,
+    activeOn: '/admin/notifications',
+  },
+  { to: '/admin/others', title: 'Разное', icon: IconRaceType, activeOn: '/admin/others' },
 ];
 
 /**
