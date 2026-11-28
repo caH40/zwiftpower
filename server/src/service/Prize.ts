@@ -1,4 +1,3 @@
-import { randomInt } from 'crypto';
 import { Types } from 'mongoose';
 
 import { NSeriesModel } from '../Model/NSeries.js';
@@ -8,6 +7,7 @@ import { Rider } from '../Model/Rider.js';
 import { ZwiftEvent } from '../Model/ZwiftEvent.js';
 import { handleAndLogError } from '../errors/error.js';
 import { PrizeNotificationsService } from './PrizeNotifications.js';
+import { Randomizer } from '../utils/randomizer.js';
 import { parsePrizeSourceLink } from '../utils/prize.js';
 import { createUrlsToFileCloud } from '../utils/url.js';
 
@@ -39,20 +39,6 @@ type TOrganizerForList = {
   _id: Types.ObjectId;
   name: string;
   urlSlug?: string | null;
-};
-
-/**
- * Случайный выбор заданного количества уникальных значений (частичный Fisher–Yates).
- */
-const selectRandomIds = (ids: number[], count: number): number[] => {
-  const array = [...ids];
-
-  for (let i = 0; i < count; i += 1) {
-    const j = randomInt(i, array.length);
-    [array[i], array[j]] = [array[j], array[i]];
-  }
-
-  return array.slice(0, count);
 };
 
 /**
@@ -137,6 +123,7 @@ type TSeriesForList = {
 export class PrizeService {
   private prizeNotificationsService: PrizeNotificationsService =
     new PrizeNotificationsService();
+  private randomizer: Randomizer = new Randomizer();
 
   /**
    * Разбирает ссылку на источник розыгрыша и собирает данные источника:
@@ -400,7 +387,7 @@ export class PrizeService {
       );
     }
 
-    const winnersIds = selectRandomIds(uniqueZwiftIds, winnersCount);
+    const winnersIds = this.randomizer.selectRandomIds(uniqueZwiftIds, winnersCount);
 
     const profilesDB = await getRidersProfiles(winnersIds);
 
