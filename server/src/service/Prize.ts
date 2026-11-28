@@ -1,7 +1,9 @@
+import { randomInt } from 'crypto';
 import { Types } from 'mongoose';
 
 import { NSeriesModel } from '../Model/NSeries.js';
 import { PrizeModel } from '../Model/Prize.js';
+import { Rider } from '../Model/Rider.js';
 import { ZwiftEvent } from '../Model/ZwiftEvent.js';
 import { parsePrizeSourceLink } from '../utils/prize.js';
 import { createUrlsToFileCloud } from '../utils/url.js';
@@ -12,8 +14,36 @@ import {
   TPrizeListItem,
   TPrizeSource,
   TPrizeSourceDTO,
+  TPrizeStartResult,
+  TPrizeStartWinner,
+  TPrizeWinnerProfile,
 } from '../types/prize.types.js';
 import { TFileMetadataForCloud } from '../types/model.interface.js';
+
+type TRiderForWinner = {
+  zwiftId: number;
+  firstName?: string | null;
+  lastName?: string | null;
+  imageSrc?: string | null;
+  countryAlpha3?: string | null;
+  male?: boolean | null;
+  age?: number | null;
+  eventCategory?: string | null;
+};
+
+/**
+ * Случайный выбор заданного количества уникальных значений (частичный Fisher–Yates).
+ */
+const selectRandomIds = (ids: number[], count: number): number[] => {
+  const array = [...ids];
+
+  for (let i = 0; i < count; i += 1) {
+    const j = randomInt(i, array.length);
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+
+  return array.slice(0, count);
+};
 
 type TEventForSource = {
   _id: Types.ObjectId;
@@ -268,6 +298,110 @@ export class PrizeService {
     }
 
     return this.enrichSources(prizes);
+  };
+
+  /**
+   * Запуск розыгрыша приза (рандомайзер).
+   *
+   * @param params - Данные запуска.
+   * @returns Победители с профилями, номер попытки и дата запуска.
+   * @throws Ошибку, если розыгрыш не найден, участников меньше, чем призов, или не передан список участников.
+   */
+  public start = async ({
+    organizerId,
+    userId,
+    prizeId,
+    zwiftIds,
+    winnersCount,
+  }: {
+    organizerId: Types.ObjectId;
+    userId: string;
+    prizeId: string;
+    zwiftIds: number[];
+    winnersCount: number;
+  }): Promise<TPrizeStartResult> => {
+    const prizeDB = await PrizeModel.findOne({
+      _id: prizeId,
+      organizer: organizerId,
+    }).lean<TPrize>();
+
+    if (!prizeDB) {
+      throw new Error(
+        `Розыгрыш с _id: "${prizeId}" не найден или не принадлежит вашему организатору`
+      );
+    }
+
+    // Дубли из переданного списка не участвуют в розыгрыше.
+    const uniqueZwiftIds = [...new Set(zwiftIds)];
+
+    if (uniqueZwiftIds.length < winnersCount) {
+      throw new Error(
+        `Участников (${uniqueZwiftIds.length}) меньше, чем разыгрываемых призов (${winnersCount})`
+      );
+    }
+
+    const winnersIds = selectRandomIds(uniqueZwiftIds, winnersCount);
+
+    const profilesDB = await Rider.find({ zwiftId: { $in: winnersIds } })
+      .select({
+        zwiftId: true,
+        firstName: true,
+        lastName: true,
+        imageSrc: true,
+        countryAlpha3: true,
+        male: true,
+        age: true,
+        eventCategory: true,
+      })
+      .lean<TRiderForWinner[]>();
+
+    const profilesMap = new Map(profilesDB.map((profile) => [profile.zwiftId, profile]));
+
+    // Номер попытки увеличивается при каждом запуске розыгрыша у этого же приза.
+    const attempt = (prizeDB.attempt || 0) + 1;
+    const drawnAt = new Date();
+
+    const winners: TPrizeStartWinner[] = winnersIds.map((zwiftId, index) => {
+      const profileDB = profilesMap.get(zwiftId);
+      const name =
+        [profileDB?.firstName, profileDB?.lastName].filter(Boolean).join(' ') ||
+        `ZwiftId ${zwiftId}`;
+
+      const profile: TPrizeWinnerProfile | null = profileDB
+        ? {
+            zwiftId,
+            firstName: profileDB.firstName ?? null,
+            lastName: profileDB.lastName ?? null,
+            imageSrc: profileDB.imageSrc ?? null,
+            countryAlpha3: profileDB.countryAlpha3 ?? null,
+            male: profileDB.male ?? null,
+            age: profileDB.age ?? null,
+            category: profileDB.eventCategory ?? null,
+          }
+        : null;
+
+      return { place: index + 1, zwiftId, name, sourceRank: null, profile };
+    });
+
+    await PrizeModel.updateOne(
+      { _id: prizeId, organizer: organizerId },
+      {
+        $set: {
+          winners: winners.map(({ place, zwiftId, name, sourceRank }) => ({
+            place,
+            zwiftId,
+            name,
+            sourceRank,
+          })),
+          attempt,
+          status: 'drawn',
+          drawnAt,
+          drawnBy: new Types.ObjectId(userId),
+        },
+      }
+    );
+
+    return { prizeId, attempt, drawnAt, winners };
   };
 
   /**

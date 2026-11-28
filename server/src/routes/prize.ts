@@ -22,3 +22,6 @@ prizeRouter.get('/', authOrganizer, prize.getAll);
 prizeRouter.post('/', authOrganizer, prize.post);
 prizeRouter.patch('/:prizeId', authOrganizer, prize.update);
 prizeRouter.delete('/:prizeId', authOrganizer, prize.deletePrize);
+
+// Запуск розыгрыша приза (рандомайзер).
+prizeRouter.post('/:prizeId/start', authOrganizer, prize.start);

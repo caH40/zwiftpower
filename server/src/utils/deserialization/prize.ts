@@ -58,3 +58,16 @@ export const PrizeUpdateZSchema = z
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: 'Не переданы поля для изменения',
   });
+
+/**
+ * Схема тела запроса на запуск розыгрыша приза.
+ */
+export const PrizeStartZSchema = z.object({
+  zwiftIds: z
+    .array(z.coerce.number().int('Только целые числа').positive('Только положительные значения'))
+    .min(1, 'Нужен хотя бы один участник'),
+  winnersCount: z.coerce
+    .number({ invalid_type_error: 'Только числа' })
+    .int('Только целые числа без точки')
+    .min(1, 'Минимальное значение: 1'),
+});

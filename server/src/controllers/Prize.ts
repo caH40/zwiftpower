@@ -7,6 +7,7 @@ import { PrizeService } from '../service/Prize.js';
 import {
   PrizeCreateZSchema,
   PrizeSourceLinkZSchema,
+  PrizeStartZSchema,
   PrizeUpdateZSchema,
 } from '../utils/deserialization/prize.js';
 
@@ -172,6 +173,38 @@ export class PrizeController {
 
       const response = await this.prizeService.update({
         organizerId,
+        prizeId,
+        ...result.data,
+      });
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
+   * Запуск розыгрыша приза (рандомайзер).
+   */
+  public start = async (req: Request, res: Response): Promise<Response | void> => {
+    try {
+      // id авторизованного пользователя, который делает запрос.
+      const { userId, prizeId } = req.params;
+
+      // Проверка, что запрос происходит от Организатора.
+      const organizerId = await this.checkOrganizer(userId);
+
+      this.checkPrizeId(prizeId);
+
+      const result = PrizeStartZSchema.safeParse(req.body);
+
+      if (!result.success) {
+        return this.sendValidationError(res, result.error.flatten());
+      }
+
+      const response = await this.prizeService.start({
+        organizerId,
+        userId,
         prizeId,
         ...result.data,
       });

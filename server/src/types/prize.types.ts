@@ -87,6 +87,37 @@ export type TPrizeListItem = TPrize & {
 };
 
 /**
+ * Профиль райдера-победителя.
+ */
+export type TPrizeWinnerProfile = {
+  zwiftId: number;
+  firstName: string | null;
+  lastName: string | null;
+  imageSrc: string | null;
+  countryAlpha3: string | null;
+  male: boolean | null;
+  age: number | null;
+  category: string | null;
+};
+
+/**
+ * Победитель розыгрыша вместе с профилем райдера.
+ */
+export type TPrizeStartWinner = TPrizeWinner & {
+  profile: TPrizeWinnerProfile | null;
+};
+
+/**
+ * Результат запуска розыгрыша (рандомайзера).
+ */
+export type TPrizeStartResult = {
+  prizeId: string;
+  attempt: number; // Номер попытки запуска розыгрыша.
+  drawnAt: Date;
+  winners: TPrizeStartWinner[];
+};
+
+/**
  * Розыгрыш приза по протоколу (заезд, этап серии или генеральная классификация).
  */
 export type TPrize = {
