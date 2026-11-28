@@ -17,8 +17,8 @@ const sourceLabels = {
 // Подписи статусов розыгрыша для таблицы.
 const statusLabels = {
   pending: 'Не разыгран',
-  ready: 'Готов к запуску',
-  drawn: 'Разыгран',
+  approval: 'На утверждении',
+  finished: 'Завершён',
 };
 
 /**

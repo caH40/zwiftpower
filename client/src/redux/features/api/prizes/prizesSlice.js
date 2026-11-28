@@ -4,6 +4,8 @@ import { fetchPrizes } from './fetchPrizes';
 import { fetchPrizesByEvent } from './fetchPrizesByEvent';
 import { fetchPrizesBySource } from './fetchPrizesBySource';
 import { fetchPrizePost } from './fetchPrizePost';
+import { fetchPrizeApprove } from './fetchPrizeApprove';
+import { fetchPrizeStart } from './fetchPrizeStart';
 import { fetchPrizeUpdate } from './fetchPrizeUpdate';
 import { fetchPrizeDelete } from './fetchPrizeDelete';
 
@@ -19,6 +21,10 @@ const initialState = {
   drawPrizes: [], // Розыгрыши призов для страницы розыгрыша.
   statusDraw: null,
   errorDraw: null,
+  startStatus: null,
+  startError: null,
+  approveStatus: null,
+  approveError: null,
 };
 
 const prizesSlice = createSlice({
@@ -120,6 +126,67 @@ const prizesSlice = createSlice({
       state.drawPrizes = [];
       state.statusDraw = 'rejected';
       state.errorDraw = action.payload;
+    });
+
+    // Запуск розыгрыша: обновляем карточку победителями.
+    builder.addCase(fetchPrizeStart.pending, (state) => {
+      state.startError = null;
+      state.startStatus = 'loading';
+    });
+    builder.addCase(fetchPrizeStart.fulfilled, (state, action) => {
+      state.startStatus = 'resolved';
+      state.startError = null;
+
+      const { prizeId, drawnAt, winners } = action.payload;
+      const index = state.drawPrizes.findIndex((prize) => prize._id === prizeId);
+
+      if (index !== -1) {
+        state.drawPrizes[index] = {
+          ...state.drawPrizes[index],
+          drawnAt,
+          status: 'approval',
+          winners: winners.map(({ place, zwiftId, name, sourceRank, profile }) => ({
+            place,
+            zwiftId,
+            name,
+            sourceRank,
+            profile,
+          })),
+        };
+      }
+    });
+    builder.addCase(fetchPrizeStart.rejected, (state, action) => {
+      state.startStatus = 'rejected';
+      state.startError = action.payload;
+    });
+
+    // Утверждение результатов розыгрыша: статус «на утверждении» → «завершён».
+    builder.addCase(fetchPrizeApprove.pending, (state) => {
+      state.approveError = null;
+      state.approveStatus = 'loading';
+    });
+    builder.addCase(fetchPrizeApprove.fulfilled, (state, action) => {
+      state.approveStatus = 'resolved';
+      state.approveError = null;
+
+      const approved = action.payload;
+      const drawIndex = state.drawPrizes.findIndex((prize) => prize._id === approved._id);
+      const listIndex = state.prizes.findIndex((prize) => prize._id === approved._id);
+
+      if (drawIndex !== -1) {
+        state.drawPrizes[drawIndex] = {
+          ...state.drawPrizes[drawIndex],
+          status: approved.status,
+        };
+      }
+
+      if (listIndex !== -1) {
+        state.prizes[listIndex] = approved;
+      }
+    });
+    builder.addCase(fetchPrizeApprove.rejected, (state, action) => {
+      state.approveStatus = 'rejected';
+      state.approveError = action.payload;
     });
   },
 });

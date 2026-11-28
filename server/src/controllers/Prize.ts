@@ -216,6 +216,27 @@ export class PrizeController {
   };
 
   /**
+   * Утверждение результатов розыгрыша приза.
+   */
+  public approve = async (req: Request, res: Response): Promise<Response | void> => {
+    try {
+      // id авторизованного пользователя, который делает запрос.
+      const { userId, prizeId } = req.params;
+
+      // Проверка, что запрос происходит от Организатора.
+      const organizerId = await this.checkOrganizer(userId);
+
+      this.checkPrizeId(prizeId);
+
+      const response = await this.prizeService.approve({ organizerId, userId, prizeId });
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
    * Удаление розыгрыша приза.
    */
   public deletePrize = async (req: Request, res: Response): Promise<Response | void> => {

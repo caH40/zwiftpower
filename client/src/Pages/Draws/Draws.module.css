@@ -14,22 +14,19 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 800px;
+  max-width: 900px;
 }
 .card {
   padding: 12px 15px;
   border: 1px solid var(--color-border-minor);
-  border-radius: 10px;
-  background-color: var(--color-yellow-5-transparent);
+  border-radius: 6px;
+  background-color: white;
 }
 .head {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-}
-.number {
-  font-weight: 700;
 }
 .prize {
   font-size: 18px;
@@ -65,4 +62,12 @@
   margin-top: 6px;
   font-size: 15px;
   line-height: 1.35;
+}
+.winners {
+  margin-top: 12px;
+}
+.winners__title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 6px;
 }

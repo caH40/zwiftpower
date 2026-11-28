@@ -10,8 +10,11 @@ export type TPrizeSourceType = 'event' | 'stage' | 'gc';
 
 /**
  * Статус розыгрыша приза.
+ * - `pending` — не разыгран;
+ * - `approval` — на утверждении у организатора;
+ * - `finished` — розыгрыш завершён.
  */
-export type TPrizeStatus = 'pending' | 'ready' | 'drawn';
+export type TPrizeStatus = 'pending' | 'approval' | 'finished';
 
 /**
  * Источник участников розыгрыша.
@@ -61,6 +64,7 @@ export type TPrizeWinner = {
   zwiftId: number; // ZwiftId райдера.
   name: string; // Имя райдера на момент запуска.
   sourceRank: number | null; // Место в протоколе-источнике.
+  notifiedAt?: Date | null; // Когда победителю отправлены уведомления.
 };
 
 /**
@@ -82,8 +86,9 @@ export type TPrizeSourceDTO = TPrizeSource & {
 /**
  * Розыгрыш приза с датой события источника (для списка розыгрышей).
  */
-export type TPrizeListItem = TPrize & {
+export type TPrizeListItem = Omit<TPrize, 'winners' | 'attempt'> & {
   sourceDate: string | null; // Дата и время события источника.
+  winners: TPrizeWinnerWithProfile[]; // Победители с профилями для отображения.
 };
 
 /**
@@ -108,11 +113,17 @@ export type TPrizeStartWinner = TPrizeWinner & {
 };
 
 /**
+ * Победитель розыгрыша с профилем райдера для публичного отображения.
+ */
+export type TPrizeWinnerWithProfile = TPrizeWinner & {
+  profile: TPrizeWinnerProfile | null;
+};
+
+/**
  * Результат запуска розыгрыша (рандомайзера).
  */
 export type TPrizeStartResult = {
   prizeId: string;
-  attempt: number; // Номер попытки запуска розыгрыша.
   drawnAt: Date;
   winners: TPrizeStartWinner[];
 };
@@ -145,4 +156,9 @@ export type TPrize = {
   winners: TPrizeWinner[];
   drawnAt: Date | null;
   drawnBy: Types.ObjectId | null; // ref 'User'.
+
+  // Утверждение результатов и уведомления победителям.
+  approvedAt?: Date | null; // Когда организатор утвердил результаты.
+  approvedBy?: Types.ObjectId | null; // ref 'User'.
+  notificationsSentAt?: Date | null; // Когда отправлены уведомления победителям.
 };

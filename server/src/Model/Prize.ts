@@ -32,6 +32,10 @@ const PrizeSchema = new Schema<PrizeDocument>(
     winners: { type: [PrizeWinnerSchema], default: [] }, // Победители.
     drawnAt: { type: Date, default: null }, // Когда выполнен запуск розыгрыша.
     drawnBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+
+    approvedAt: { type: Date, default: null }, // Когда организатор утвердил результаты.
+    approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    notificationsSentAt: { type: Date, default: null }, // Когда отправлены уведомления победителям.
   },
   { timestamps: true }
 );

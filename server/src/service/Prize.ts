@@ -17,6 +17,7 @@ import {
   TPrizeStartResult,
   TPrizeStartWinner,
   TPrizeWinnerProfile,
+  TPrizeWinnerWithProfile,
 } from '../types/prize.types.js';
 import { TFileMetadataForCloud } from '../types/model.interface.js';
 
@@ -28,7 +29,7 @@ type TRiderForWinner = {
   countryAlpha3?: string | null;
   male?: boolean | null;
   age?: number | null;
-  eventCategory?: string | null;
+  competitionMetrics?: { category?: string | null } | null;
 };
 
 /**
@@ -43,6 +44,48 @@ const selectRandomIds = (ids: number[], count: number): number[] => {
   }
 
   return array.slice(0, count);
+};
+
+/**
+ * Профиль райдера-победителя для отображения.
+ */
+const toWinnerProfile = (profileDB?: TRiderForWinner): TPrizeWinnerProfile | null => {
+  if (!profileDB) {
+    return null;
+  }
+
+  return {
+    zwiftId: profileDB.zwiftId,
+    firstName: profileDB.firstName ?? null,
+    lastName: profileDB.lastName ?? null,
+    imageSrc: profileDB.imageSrc ?? null,
+    countryAlpha3: profileDB.countryAlpha3 ?? null,
+    male: profileDB.male ?? null,
+    age: profileDB.age ?? null,
+    category: profileDB.competitionMetrics?.category ?? null,
+  };
+};
+
+/**
+ * Выборка профилей райдеров по списку zwiftId.
+ */
+const getRidersProfiles = async (zwiftIds: number[]): Promise<TRiderForWinner[]> => {
+  if (!zwiftIds.length) {
+    return [];
+  }
+
+  return await Rider.find({ zwiftId: { $in: zwiftIds } })
+    .select({
+      zwiftId: true,
+      firstName: true,
+      lastName: true,
+      imageSrc: true,
+      countryAlpha3: true,
+      male: true,
+      age: true,
+      competitionMetrics: true,
+    })
+    .lean<TRiderForWinner[]>();
 };
 
 type TEventForSource = {
@@ -208,8 +251,8 @@ export class PrizeService {
       );
     }
 
-    if (prizeDB.status === 'drawn') {
-      throw new Error('Нельзя изменять разыгранный приз');
+    if (prizeDB.status === 'finished') {
+      throw new Error('Нельзя изменять завершённый розыгрыш');
     }
 
     const fields: Record<string, unknown> = {};
@@ -269,8 +312,8 @@ export class PrizeService {
       );
     }
 
-    if (prizeDB.status === 'drawn') {
-      throw new Error('Нельзя удалить разыгранный приз');
+    if (prizeDB.status === 'finished') {
+      throw new Error('Нельзя удалить завершённый розыгрыш');
     }
 
     await PrizeModel.deleteOne({ _id: prizeId });
@@ -331,6 +374,11 @@ export class PrizeService {
       );
     }
 
+    // Завершённый розыгрыш нельзя перезапускать: победители уже утверждены и уведомлены.
+    if (prizeDB.status === 'finished') {
+      throw new Error('Нельзя перезапустить завершённый розыгрыш');
+    }
+
     // Дубли из переданного списка не участвуют в розыгрыше.
     const uniqueZwiftIds = [...new Set(zwiftIds)];
 
@@ -342,18 +390,7 @@ export class PrizeService {
 
     const winnersIds = selectRandomIds(uniqueZwiftIds, winnersCount);
 
-    const profilesDB = await Rider.find({ zwiftId: { $in: winnersIds } })
-      .select({
-        zwiftId: true,
-        firstName: true,
-        lastName: true,
-        imageSrc: true,
-        countryAlpha3: true,
-        male: true,
-        age: true,
-        eventCategory: true,
-      })
-      .lean<TRiderForWinner[]>();
+    const profilesDB = await getRidersProfiles(winnersIds);
 
     const profilesMap = new Map(profilesDB.map((profile) => [profile.zwiftId, profile]));
 
@@ -367,20 +404,13 @@ export class PrizeService {
         [profileDB?.firstName, profileDB?.lastName].filter(Boolean).join(' ') ||
         `ZwiftId ${zwiftId}`;
 
-      const profile: TPrizeWinnerProfile | null = profileDB
-        ? {
-            zwiftId,
-            firstName: profileDB.firstName ?? null,
-            lastName: profileDB.lastName ?? null,
-            imageSrc: profileDB.imageSrc ?? null,
-            countryAlpha3: profileDB.countryAlpha3 ?? null,
-            male: profileDB.male ?? null,
-            age: profileDB.age ?? null,
-            category: profileDB.eventCategory ?? null,
-          }
-        : null;
-
-      return { place: index + 1, zwiftId, name, sourceRank: null, profile };
+      return {
+        place: index + 1,
+        zwiftId,
+        name,
+        sourceRank: null,
+        profile: toWinnerProfile(profileDB),
+      };
     });
 
     await PrizeModel.updateOne(
@@ -392,16 +422,71 @@ export class PrizeService {
             zwiftId,
             name,
             sourceRank,
+            notifiedAt: null,
           })),
           attempt,
-          status: 'drawn',
+          status: 'approval',
           drawnAt,
           drawnBy: new Types.ObjectId(userId),
+          // Повторный запуск делает прежнее утверждение и рассылку неактуальными.
+          approvedAt: null,
+          approvedBy: null,
+          notificationsSentAt: null,
         },
       }
     );
 
-    return { prizeId, attempt, drawnAt, winners };
+    return { prizeId, drawnAt, winners };
+  };
+
+  /**
+   * Утверждение результатов розыгрыша: статус «на утверждении» → «розыгрыш завершён».
+   *
+   * @param params - Данные запроса.
+   * @returns Обновлённый розыгрыш.
+   * @throws Ошибку, если розыгрыш не найден или не находится на утверждении.
+   */
+  public approve = async ({
+    organizerId,
+    userId,
+    prizeId,
+  }: {
+    organizerId: Types.ObjectId;
+    userId: string;
+    prizeId: string;
+  }): Promise<TPrize> => {
+    const prizeDB = await PrizeModel.findOne({
+      _id: prizeId,
+      organizer: organizerId,
+    }).lean<TPrize>();
+
+    if (!prizeDB) {
+      throw new Error(
+        `Розыгрыш с _id: "${prizeId}" не найден или не принадлежит вашему организатору`
+      );
+    }
+
+    if (prizeDB.status !== 'approval') {
+      throw new Error('Утвердить можно только розыгрыш, находящийся на утверждении');
+    }
+
+    const approvedPrize = await PrizeModel.findOneAndUpdate(
+      { _id: prizeId, organizer: organizerId },
+      {
+        $set: {
+          status: 'finished',
+          approvedAt: new Date(),
+          approvedBy: new Types.ObjectId(userId),
+        },
+      },
+      { new: true }
+    ).lean<TPrize>();
+
+    if (!approvedPrize) {
+      throw new Error(`Не удалось утвердить розыгрыш с _id: "${prizeId}"`);
+    }
+
+    return approvedPrize;
   };
 
   /**
@@ -502,18 +587,36 @@ export class PrizeService {
     const eventsMap = new Map(events.map((event) => [String(event._id), event]));
     const seriesMap = new Map(seriesList.map((series) => [String(series._id), series]));
 
+    // Профили победителей для отображения (один запрос на все розыгрыши).
+    const winnersIds = prizes.flatMap((prize) =>
+      (prize.winners || []).map((winner) => winner.zwiftId)
+    );
+    const winnersProfiles = await getRidersProfiles(winnersIds);
+    const winnersProfilesMap = new Map(
+      winnersProfiles.map((profile) => [profile.zwiftId, profile])
+    );
+
     return prizes.map((prize) => {
+      // Номер попытки наружу не отдаём: логика повторных розыгрышей — на будущее.
+      const { attempt: _attempt, ...prizeRest } = prize;
+
+      const winners: TPrizeWinnerWithProfile[] = (prize.winners || []).map((winner) => ({
+        ...winner,
+        profile: toWinnerProfile(winnersProfilesMap.get(winner.zwiftId)),
+      }));
+
       const event = prize.source.zwiftEventId
         ? eventsMap.get(String(prize.source.zwiftEventId))
         : undefined;
 
       if (prize.source.type === 'event') {
         if (!event) {
-          return { ...prize, sourceDate: null };
+          return { ...prizeRest, winners, sourceDate: null };
         }
 
         return {
-          ...prize,
+          ...prizeRest,
+          winners,
           sourceDate: event.eventStart || null,
           source: {
             ...prize.source,
@@ -528,7 +631,7 @@ export class PrizeService {
         : undefined;
 
       if (!series) {
-        return { ...prize, sourceDate: null };
+        return { ...prizeRest, winners, sourceDate: null };
       }
 
       const posterUrls = createUrlsToFileCloud(series.posterFileInfo);
@@ -547,7 +650,8 @@ export class PrizeService {
       }
 
       return {
-        ...prize,
+        ...prizeRest,
+        winners,
         sourceDate,
         source: {
           ...prize.source,

@@ -220,5 +220,8 @@ export const PRIZE_SOURCE_TYPES = ['event', 'stage', 'gc'] as const;
 
 /**
  * Статусы розыгрыша призов.
+ * - pending — не разыгран;
+ * - approval — на утверждении (победители найдены, ожидают подтверждения организатора);
+ * - finished — розыгрыш завершён.
  */
-export const PRIZE_STATUSES = ['pending', 'ready', 'drawn'] as const;
+export const PRIZE_STATUSES = ['pending', 'approval', 'finished'] as const;
