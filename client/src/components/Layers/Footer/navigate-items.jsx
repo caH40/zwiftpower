@@ -5,6 +5,7 @@ export const mapSite = [
   { id: 0, name: 'Анонсы ближайших заездов', href: serverFront },
   { id: 1, name: 'Расписание всех заездов', href: `${serverFront}/race/schedule` },
   { id: 2, name: 'Результаты заездов', href: `${serverFront}/race/results` },
+  { id: 12, name: 'Розыгрыши призов', href: `${serverFront}/prizes` },
   { id: 3, name: 'Организаторы заездов', href: `${serverFront}/organizers` },
   { id: 4, name: 'Серии заездов', href: `${serverFront}/series` },
   { id: 5, name: 'Статистика', href: `${serverFront}/race/statistics/main` },

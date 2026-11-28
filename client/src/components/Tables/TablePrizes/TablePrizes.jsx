@@ -12,18 +12,26 @@ import Thead from './Thead';
 const cx = classnames.bind(styles);
 
 /**
- * Таблица со списком розыгрышей призов организатора.
+ * Таблица со списком розыгрышей призов.
  *
  * @param {Object} props - Пропсы компонента.
  * @param {Array<Object>} props.draws - Список розыгрышей.
  * @param {(id: string) => void} props.onEdit - Обработчик редактирования розыгрыша.
  * @param {(id: string, name: string) => void} props.onDelete - Обработчик удаления розыгрыша.
+ * @param {boolean} [props.withOrganizer] - Показывать столбец с организатором.
+ * @param {boolean} [props.withActions] - Показывать столбцы редактирования и удаления.
  */
-function TablePrizes({ draws, onEdit, onDelete }) {
+function TablePrizes({
+  draws,
+  onEdit,
+  onDelete,
+  withOrganizer = false,
+  withActions = true,
+}) {
   return (
     <table className={cx('table')}>
       <caption className={styles.caption}>Розыгрыши призов</caption>
-      <Thead />
+      <Thead withOrganizer={withOrganizer} withActions={withActions} />
       <tbody>
         {draws.map((elm) => {
           return (
@@ -41,6 +49,17 @@ function TablePrizes({ draws, onEdit, onDelete }) {
                   {elm.sourceDate ? ` · ${elm.sourceDate}` : ''}
                 </span>
               </td>
+              {withOrganizer && (
+                <td>
+                  {elm.organizerUrl ? (
+                    <Link className={styles.link} to={elm.organizerUrl}>
+                      {elm.organizerName}
+                    </Link>
+                  ) : (
+                    elm.organizerName || '—'
+                  )}
+                </td>
+              )}
               <td>
                 {elm.prizeUrl ? (
                   <a
@@ -64,22 +83,26 @@ function TablePrizes({ draws, onEdit, onDelete }) {
                   открыть
                 </Link>
               </td>
-              <td>
-                <IconEdit
-                  tooltip={'Редактирование розыгрыша'}
-                  getClick={() => onEdit(elm.id)}
-                  squareSize={20}
-                />
-              </td>
-              <td>
-                <div className={cx('centerBlock')}>
-                  <IconDelete
-                    tooltip="Удаление розыгрыша"
-                    getClick={() => onDelete(elm.id, elm.prizeName)}
-                    squareSize={20}
-                  />
-                </div>
-              </td>
+              {withActions && (
+                <>
+                  <td>
+                    <IconEdit
+                      tooltip={'Редактирование розыгрыша'}
+                      getClick={() => onEdit(elm.id)}
+                      squareSize={20}
+                    />
+                  </td>
+                  <td>
+                    <div className={cx('centerBlock')}>
+                      <IconDelete
+                        tooltip="Удаление розыгрыша"
+                        getClick={() => onDelete(elm.id, elm.prizeName)}
+                        squareSize={20}
+                      />
+                    </div>
+                  </td>
+                </>
+              )}
             </tr>
           );
         })}

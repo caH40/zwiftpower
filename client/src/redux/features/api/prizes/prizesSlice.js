@@ -8,6 +8,7 @@ import { fetchPrizeApprove } from './fetchPrizeApprove';
 import { fetchPrizeDrawsByEvent } from './fetchPrizeDrawsByEvent';
 import { fetchPrizeStart } from './fetchPrizeStart';
 import { fetchPrizeUpdate } from './fetchPrizeUpdate';
+import { fetchPrizesAll } from './fetchPrizesAll';
 import { fetchPrizeDelete } from './fetchPrizeDelete';
 
 const initialState = {
@@ -27,6 +28,13 @@ const initialState = {
   approveStatus: null,
   approveError: null,
   drawsByEvent: {}, // Розыгрыши по eventId для карточек заездов: { [eventId]: [{ prizeName, quantity }] }.
+
+  // Все розыгрыши призов от всех организаторов (публичная страница).
+  allPrizes: [],
+  allQuantityPages: 0,
+  allTotalItems: 0,
+  statusAll: null,
+  errorAll: null,
 };
 
 const prizesSlice = createSlice({
@@ -50,6 +58,13 @@ const prizesSlice = createSlice({
       state.drawPrizes = [];
       state.errorDraw = null;
       state.statusDraw = null;
+    },
+    resetAllPrizes: (state) => {
+      state.allPrizes = [];
+      state.allQuantityPages = 0;
+      state.allTotalItems = 0;
+      state.errorAll = null;
+      state.statusAll = null;
     },
   },
 
@@ -209,9 +224,33 @@ const prizesSlice = createSlice({
         state.drawsByEvent[eventId] = [];
       }
     });
+
+    // Все розыгрыши призов от всех организаторов.
+    builder.addCase(fetchPrizesAll.pending, (state) => {
+      state.errorAll = null;
+      state.statusAll = 'loading';
+    });
+    builder.addCase(fetchPrizesAll.fulfilled, (state, action) => {
+      state.statusAll = 'resolved';
+      state.allPrizes = action.payload.prizes;
+      state.allQuantityPages = action.payload.quantityPages;
+      state.allTotalItems = action.payload.totalItems;
+    });
+    builder.addCase(fetchPrizesAll.rejected, (state, action) => {
+      state.allPrizes = [];
+      state.allQuantityPages = 0;
+      state.allTotalItems = 0;
+      state.statusAll = 'rejected';
+      state.errorAll = action.payload;
+    });
   },
 });
 
-export const { resetPrizes, resetEventPrizes, resetDrawPrizes } = prizesSlice.actions;
+export const {
+  resetPrizes,
+  resetEventPrizes,
+  resetDrawPrizes,
+  resetAllPrizes,
+} = prizesSlice.actions;
 
 export default prizesSlice.reducer;

@@ -131,6 +131,17 @@ export type TPrizeStartResult = {
 };
 
 /**
+ * Страница со списком всех розыгрышей призов (публичные данные).
+ */
+export type TPrizePublicListResult = {
+  prizes: TPrizeListItem[];
+  page: number;
+  docsOnPage: number;
+  quantityPages: number;
+  totalItems: number;
+};
+
+/**
  * Розыгрыш приза по протоколу (заезд, этап серии или генеральная классификация).
  */
 export type TPrize = {

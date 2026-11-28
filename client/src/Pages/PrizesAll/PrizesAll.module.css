@@ -1,0 +1,25 @@
+.wrapper {
+  min-height: calc(100vh - 60px);
+  margin-bottom: 20px;
+}
+.title {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.subtitle {
+  font-size: 15px;
+  margin-bottom: 15px;
+}
+.counter {
+  font-weight: 700;
+}
+.message {
+  font-size: 16px;
+}
+.wrapper__table {
+  overflow-x: auto;
+}
+.wrapper__pagination {
+  margin-top: 15px;
+}

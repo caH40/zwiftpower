@@ -1,12 +1,14 @@
 import ColumnName from '../Th/ColumnName';
 
-import { prizesColumns } from './column-titles';
+import { getPrizesColumns } from './column-titles';
 
-function Thead() {
+function Thead({ withOrganizer = false, withActions = true }) {
+  const columns = getPrizesColumns({ withOrganizer, withActions });
+
   return (
     <thead>
       <tr>
-        {prizesColumns.map((column) => (
+        {columns.map((column) => (
           <th key={column.id}>
             <ColumnName columnName={column.name} />
           </th>

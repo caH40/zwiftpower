@@ -4,6 +4,7 @@ import { lazy } from 'react';
 const ResultsListPage = lazy(() => import('../Pages/ResultsList/ResultsListPage'));
 const ResultsDescription = lazy(() => import('../Pages/RaceResults/RaceResults'));
 const Draws = lazy(() => import('../Pages/Draws/Draws'));
+const PrizesAll = lazy(() => import('../Pages/PrizesAll/PrizesAll'));
 
 export function ResultsRoute() {
   return (
@@ -11,6 +12,7 @@ export function ResultsRoute() {
       <Route path="/race/results" element={<ResultsListPage />} />
       <Route path="/race/results/:eventId" element={<ResultsDescription />} />
       <Route path="/race/draws/:eventId" element={<Draws />} />
+      <Route path="/prizes" element={<PrizesAll />} />
     </>
   );
 }

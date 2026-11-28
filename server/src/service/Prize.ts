@@ -15,6 +15,7 @@ import { createUrlsToFileCloud } from '../utils/url.js';
 import {
   TPrize,
   TPrizeListItem,
+  TPrizePublicListResult,
   TPrizeSource,
   TPrizeSourceDTO,
   TPrizeStartResult,
@@ -340,6 +341,41 @@ export class PrizeService {
     }
 
     return this.enrichSources(prizes);
+  };
+
+  /**
+   * Все розыгрыши призов от всех организаторов (публичные данные) с пагинацией.
+   *
+   * @param params - Параметры пагинации.
+   * @returns Розыгрыши, номер страницы и количество страниц.
+   */
+  public getAllPublic = async ({
+    page = 1,
+    docsOnPage = 20,
+  }: {
+    page?: number;
+    docsOnPage?: number;
+  }): Promise<TPrizePublicListResult> => {
+    const pageNumber = Math.max(1, Math.trunc(page));
+    const docsPerPage = Math.max(1, Math.trunc(docsOnPage));
+
+    const totalItems = await PrizeModel.countDocuments({});
+
+    const prizesDB = await PrizeModel.find({})
+      .sort({ createdAt: -1 })
+      .skip((pageNumber - 1) * docsPerPage)
+      .limit(docsPerPage)
+      .lean<TPrize[]>();
+
+    const prizes = prizesDB.length ? await this.enrichSources(prizesDB) : [];
+
+    return {
+      prizes,
+      page: pageNumber,
+      docsOnPage: docsPerPage,
+      quantityPages: Math.ceil(totalItems / docsPerPage),
+      totalItems,
+    };
   };
 
   /**
