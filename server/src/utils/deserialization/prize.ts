@@ -31,6 +31,8 @@ const prizeQuantitySchema = z.coerce
   .int('Только целые числа без точки')
   .min(1, 'Минимальное значение: 1');
 
+const prizeRulesSchema = z.string().trim().max(500, 'Не больше 500 символов');
+
 /**
  * Схема тела запроса на создание розыгрыша приза.
  */
@@ -39,6 +41,7 @@ export const PrizeCreateZSchema = z.object({
   prizeName: prizeNameSchema,
   prizeUrl: prizeUrlSchema.nullable().optional(),
   quantity: prizeQuantitySchema,
+  rules: prizeRulesSchema.nullable().optional(),
 });
 
 /**
@@ -50,6 +53,7 @@ export const PrizeUpdateZSchema = z
     prizeName: prizeNameSchema.optional(),
     prizeUrl: prizeUrlSchema.nullable().optional(),
     quantity: prizeQuantitySchema.optional(),
+    rules: prizeRulesSchema.nullable().optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: 'Не переданы поля для изменения',

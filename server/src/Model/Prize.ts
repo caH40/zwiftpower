@@ -16,6 +16,7 @@ const PrizeSchema = new Schema<PrizeDocument>(
     prizeName: { type: String, required: true, trim: true, maxlength: 100 }, // Название приза.
     prizeUrl: { type: String, default: null }, // Ссылка на приз.
     quantity: { type: Number, required: true, min: 1 }, // Количество призов = количество победителей.
+    rules: { type: String, default: null, maxlength: 500, trim: true }, // Правила: среди кого и как проводится.
 
     source: { type: PrizeSourceSchema, required: true }, // Источник участников.
 

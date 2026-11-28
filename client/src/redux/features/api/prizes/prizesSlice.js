@@ -2,6 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 
 import { fetchPrizes } from './fetchPrizes';
 import { fetchPrizesByEvent } from './fetchPrizesByEvent';
+import { fetchPrizesBySource } from './fetchPrizesBySource';
 import { fetchPrizePost } from './fetchPrizePost';
 import { fetchPrizeUpdate } from './fetchPrizeUpdate';
 import { fetchPrizeDelete } from './fetchPrizeDelete';
@@ -15,6 +16,9 @@ const initialState = {
   eventPrizes: [], // Розыгрыши призов по конкретному заезду.
   statusEvent: null,
   errorEvent: null,
+  drawPrizes: [], // Розыгрыши призов для страницы розыгрыша.
+  statusDraw: null,
+  errorDraw: null,
 };
 
 const prizesSlice = createSlice({
@@ -32,6 +36,11 @@ const prizesSlice = createSlice({
       state.eventPrizes = [];
       state.errorEvent = null;
       state.statusEvent = null;
+    },
+    resetDrawPrizes: (state) => {
+      state.drawPrizes = [];
+      state.errorDraw = null;
+      state.statusDraw = null;
     },
   },
 
@@ -96,9 +105,25 @@ const prizesSlice = createSlice({
       state.statusEvent = 'rejected';
       state.errorEvent = action.payload;
     });
+
+    // Розыгрыши призов для страницы розыгрыша.
+    builder.addCase(fetchPrizesBySource.pending, (state) => {
+      state.errorDraw = null;
+      state.statusDraw = 'loading';
+    });
+    builder.addCase(fetchPrizesBySource.fulfilled, (state, action) => {
+      state.drawPrizes = action.payload;
+      state.statusDraw = 'resolved';
+      state.errorDraw = null;
+    });
+    builder.addCase(fetchPrizesBySource.rejected, (state, action) => {
+      state.drawPrizes = [];
+      state.statusDraw = 'rejected';
+      state.errorDraw = action.payload;
+    });
   },
 });
 
-export const { resetPrizes, resetEventPrizes } = prizesSlice.actions;
+export const { resetPrizes, resetEventPrizes, resetDrawPrizes } = prizesSlice.actions;
 
 export default prizesSlice.reducer;

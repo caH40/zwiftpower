@@ -10,8 +10,10 @@ const prize = new PrizeController();
 // Разбор ссылки на источник розыгрыша.
 prizeRouter.post('/parse-source', authOrganizer, prize.parseSource);
 
-// Розыгрыши призов по заезду (публичные данные).
+// Розыгрыши призов по источнику (публичные данные).
 prizeRouter.get('/event/:eventId', prize.getByEvent);
+prizeRouter.get('/stage/:urlSlug/:stageOrder', prize.getByStage);
+prizeRouter.get('/gc/:urlSlug', prize.getByGc);
 
 // Список розыгрышей призов организатора.
 prizeRouter.get('/', authOrganizer, prize.getAll);

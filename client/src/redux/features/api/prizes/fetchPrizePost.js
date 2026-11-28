@@ -10,12 +10,12 @@ import { handlerErrorAsyncThunk } from '../utils/handler-error';
  */
 export const fetchPrizePost = createAsyncThunk(
   'prize/post',
-  async ({ link, prizeName, prizeUrl, quantity }, thunkAPI) => {
+  async ({ link, prizeName, prizeUrl, quantity, rules }, thunkAPI) => {
     try {
       const response = await myAxios({
         url: `${serverExpress}/api/prizes`,
         method: 'post',
-        data: { link, prizeName, prizeUrl, quantity },
+        data: { link, prizeName, prizeUrl, quantity, rules },
       });
 
       thunkAPI.dispatch(

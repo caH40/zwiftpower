@@ -1,12 +1,14 @@
 .wrapper__fields {
   margin-bottom: 1rem;
 }
-.wrapper__input {
+.wrapper__input,
+.wrapper__textarea {
   padding: 10px;
   border-radius: 15px;
   transition: all 0.2s ease;
 }
-.wrapper__input:focus-within {
+.wrapper__input:focus-within,
+.wrapper__textarea:focus-within {
   background-color: var(--focus-within);
 }
 .box__btn {

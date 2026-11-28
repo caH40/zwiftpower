@@ -55,6 +55,7 @@ export default function OrganizerPrizesCurrentEdit() {
     prizeName: prize.prizeName,
     prizeUrl: prize.prizeUrl,
     prizeQuantity: prize.quantity,
+    rules: prize.rules,
   };
 
   return (

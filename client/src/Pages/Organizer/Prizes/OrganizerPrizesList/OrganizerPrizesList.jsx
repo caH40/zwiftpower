@@ -14,6 +14,13 @@ const sourceLabels = {
   gc: 'генерал',
 };
 
+// Подписи статусов розыгрыша для таблицы.
+const statusLabels = {
+  pending: 'Не разыгран',
+  ready: 'Готов к запуску',
+  drawn: 'Разыгран',
+};
+
 /**
  * Ссылка на страницу протокола-источника розыгрыша.
  *
@@ -73,7 +80,10 @@ export default function OrganizerPrizesList() {
     sourceUrl: getSourceUrl(prize.source),
     prizeName: prize.prizeName,
     prizeUrl: prize.prizeUrl,
+    description: prize.rules || '—',
     prizeQuantity: prize.quantity,
+    statusLabel: statusLabels[prize.status] || '—',
+    drawnDate: prize.drawnAt ? getTimerLocal(prize.drawnAt, 'DDMMYYHm') : '—',
     drawUrl: getDrawUrl(prize.source),
   }));
 

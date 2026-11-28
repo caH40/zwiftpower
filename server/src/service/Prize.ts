@@ -107,6 +107,7 @@ export class PrizeService {
     prizeName,
     prizeUrl,
     quantity,
+    rules,
   }: {
     organizerId: Types.ObjectId;
     userId: string;
@@ -114,6 +115,7 @@ export class PrizeService {
     prizeName: string;
     prizeUrl: string | null;
     quantity: number;
+    rules: string | null;
   }): Promise<TPrize> => {
     const source = await this.parseSource(link);
 
@@ -130,6 +132,7 @@ export class PrizeService {
       prizeName,
       prizeUrl,
       quantity,
+      rules,
       source,
       organizer: organizerId,
       createdBy: new Types.ObjectId(userId),
@@ -155,12 +158,14 @@ export class PrizeService {
     prizeName,
     prizeUrl,
     quantity,
+    rules,
   }: {
     organizerId: Types.ObjectId;
     prizeId: string;
     prizeName?: string;
     prizeUrl?: string | null;
     quantity?: number;
+    rules?: string | null;
   }): Promise<TPrize> => {
     const prizeDB = await PrizeModel.findOne({
       _id: prizeId,
@@ -187,6 +192,9 @@ export class PrizeService {
     }
     if (quantity !== undefined) {
       fields.quantity = quantity;
+    }
+    if (rules !== undefined) {
+      fields.rules = rules;
     }
 
     if (!Object.keys(fields).length) {
@@ -268,10 +276,68 @@ export class PrizeService {
    * @param params - Данные запроса.
    * @returns Список розыгрышей по заезду.
    */
-  public getByEvent = async ({ eventId }: { eventId: number }): Promise<TPrize[]> => {
-    return await PrizeModel.find({ 'source.type': 'event', 'source.eventId': eventId })
+  public getByEvent = async ({ eventId }: { eventId: number }): Promise<TPrizeListItem[]> => {
+    const prizes = await PrizeModel.find({
+      'source.type': 'event',
+      'source.eventId': eventId,
+    })
       .sort({ number: 1 })
       .lean<TPrize[]>();
+
+    if (!prizes.length) {
+      return [];
+    }
+
+    return this.enrichSources(prizes);
+  };
+
+  /**
+   * Розыгрыши призов по этапу серии (публичные данные).
+   *
+   * @param params - Данные запроса.
+   * @returns Список розыгрышей по этапу.
+   */
+  public getByStage = async ({
+    urlSlug,
+    stageOrder,
+  }: {
+    urlSlug: string;
+    stageOrder: number;
+  }): Promise<TPrizeListItem[]> => {
+    const prizes = await PrizeModel.find({
+      'source.type': 'stage',
+      'source.seriesUrlSlug': urlSlug,
+      'source.stageOrder': stageOrder,
+    })
+      .sort({ number: 1 })
+      .lean<TPrize[]>();
+
+    if (!prizes.length) {
+      return [];
+    }
+
+    return this.enrichSources(prizes);
+  };
+
+  /**
+   * Розыгрыши призов по генеральной классификации серии (публичные данные).
+   *
+   * @param params - Данные запроса.
+   * @returns Список розыгрышей по генеральной классификации.
+   */
+  public getByGc = async ({ urlSlug }: { urlSlug: string }): Promise<TPrizeListItem[]> => {
+    const prizes = await PrizeModel.find({
+      'source.type': 'gc',
+      'source.seriesUrlSlug': urlSlug,
+    })
+      .sort({ number: 1 })
+      .lean<TPrize[]>();
+
+    if (!prizes.length) {
+      return [];
+    }
+
+    return this.enrichSources(prizes);
   };
 
   /**

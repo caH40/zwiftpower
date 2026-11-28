@@ -11,6 +11,7 @@ import { parsePrizeSourceLink } from '../../../utils/prizeSource';
 import { getTimerLocal } from '../../../utils/date-local';
 import Button from '../Button/Button';
 import InputAuth from '../InputAuth/InputAuth';
+import TextAreaRFH from '../TextArea/TextAreaRFH';
 
 import styles from './FormPrizes.module.css';
 
@@ -71,6 +72,7 @@ export default function FormPrizes({ isCreating, draw, prizeId, initialSourceLin
       prizeName: draw?.prizeName || '',
       prizeUrl: draw?.prizeUrl || '',
       prizeQuantity: draw?.prizeQuantity || 1,
+      rules: draw?.rules || '',
     },
   });
 
@@ -107,6 +109,7 @@ export default function FormPrizes({ isCreating, draw, prizeId, initialSourceLin
       prizeName: data.prizeName,
       prizeUrl: data.prizeUrl || null,
       quantity: data.prizeQuantity,
+      rules: data.rules || null,
     };
 
     try {
@@ -261,6 +264,17 @@ export default function FormPrizes({ isCreating, draw, prizeId, initialSourceLin
             validationText={errors.prizeQuantity?.message || ''}
             input={{ id: 'prizeQuantity-FormPrizes', type: 'number', min: 1, step: 1 }}
             placeholder="Количество разыгрываемых призов"
+          />
+        </div>
+
+        <div className={styles.wrapper__textarea}>
+          <TextAreaRFH
+            id={'rules-FormPrizes'}
+            register={register('rules', {
+              maxLength: { value: 500, message: 'Не больше 500 символов' },
+            })}
+            label={'Правила розыгрыша (среди кого и как проводится)'}
+            validationText={errors.rules?.message || ''}
           />
         </div>
       </div>

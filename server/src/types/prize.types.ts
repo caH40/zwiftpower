@@ -94,6 +94,7 @@ export type TPrize = {
   prizeName: string;
   prizeUrl: string | null;
   quantity: number; // Количество призов = количество победителей.
+  rules: string | null; // Правила розыгрыша: среди кого и как проводится.
 
   // Источник участников.
   source: TPrizeSource;

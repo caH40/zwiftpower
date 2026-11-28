@@ -55,7 +55,10 @@ function TablePrizes({ draws, onEdit, onDelete }) {
                   elm.prizeName
                 )}
               </td>
+              <td className={styles.wrap}>{elm.description}</td>
               <td className={styles.centerTd}>{elm.prizeQuantity}</td>
+              <td>{elm.statusLabel}</td>
+              <td>{elm.drawnDate}</td>
               <td>
                 <Link className={styles.link} to={elm.drawUrl}>
                   открыть

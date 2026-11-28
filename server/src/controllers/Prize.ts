@@ -74,6 +74,49 @@ export class PrizeController {
   };
 
   /**
+   * Розыгрыши призов по этапу серии (публичный запрос).
+   */
+  public getByStage = async (req: Request, res: Response): Promise<Response | void> => {
+    try {
+      const { urlSlug } = req.params;
+      const stageOrder = Number(req.params.stageOrder);
+
+      if (!urlSlug) {
+        throw new Error('Не получен urlSlug серии');
+      }
+
+      if (!Number.isInteger(stageOrder) || stageOrder <= 0) {
+        throw new Error(`stageOrder: "${req.params.stageOrder}" НЕ является числом`);
+      }
+
+      const response = await this.prizeService.getByStage({ urlSlug, stageOrder });
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
+   * Розыгрыши призов по генеральной классификации серии (публичный запрос).
+   */
+  public getByGc = async (req: Request, res: Response): Promise<Response | void> => {
+    try {
+      const { urlSlug } = req.params;
+
+      if (!urlSlug) {
+        throw new Error('Не получен urlSlug серии');
+      }
+
+      const response = await this.prizeService.getByGc({ urlSlug });
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
    * Создание розыгрыша приза.
    */
   public post = async (req: Request, res: Response): Promise<Response | void> => {
@@ -90,7 +133,7 @@ export class PrizeController {
         return this.sendValidationError(res, result.error.flatten());
       }
 
-      const { link, prizeName, prizeUrl, quantity } = result.data;
+      const { link, prizeName, prizeUrl, quantity, rules } = result.data;
 
       const response = await this.prizeService.create({
         organizerId,
@@ -99,6 +142,7 @@ export class PrizeController {
         prizeName,
         prizeUrl: prizeUrl ?? null,
         quantity,
+        rules: rules ?? null,
       });
 
       return res.status(201).json(response);
