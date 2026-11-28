@@ -4,6 +4,7 @@ import { Request, Response } from 'express';
 import { handleErrorInController } from '../errors/error.js';
 import { Organizer } from '../Model/Organizer.js';
 import { PrizeService } from '../service/Prize.js';
+import { PrizeNotificationsService } from '../service/PrizeNotifications.js';
 import {
   PrizeCreateZSchema,
   PrizeSourceLinkZSchema,
@@ -16,6 +17,8 @@ import {
  */
 export class PrizeController {
   private prizeService: PrizeService = new PrizeService();
+  private prizeNotificationsService: PrizeNotificationsService =
+    new PrizeNotificationsService();
 
   /**
    * Разбор ссылки на источник розыгрыша (заезд, этап серии, генеральная классификация).
@@ -229,6 +232,33 @@ export class PrizeController {
       this.checkPrizeId(prizeId);
 
       const response = await this.prizeService.approve({ organizerId, userId, prizeId });
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
+   * Оповещение победителей розыгрыша: сервисное сообщение на сайте (websocket) и письмо на email.
+   */
+  public sendNotifications = async (
+    req: Request,
+    res: Response
+  ): Promise<Response | void> => {
+    try {
+      // id авторизованного пользователя, который делает запрос.
+      const { userId, prizeId } = req.params;
+
+      // Проверка, что запрос происходит от Организатора.
+      const organizerId = await this.checkOrganizer(userId);
+
+      this.checkPrizeId(prizeId);
+
+      const response = await this.prizeNotificationsService.sendWinners({
+        prizeId,
+        organizerId,
+      });
 
       return res.status(200).json(response);
     } catch (error) {

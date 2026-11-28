@@ -26,3 +26,6 @@ prizeRouter.delete('/:prizeId', authOrganizer, prize.deletePrize);
 // Запуск розыгрыша приза (рандомайзер) и утверждение результатов.
 prizeRouter.post('/:prizeId/start', authOrganizer, prize.start);
 prizeRouter.post('/:prizeId/approve', authOrganizer, prize.approve);
+
+// Оповещение победителей: оповещение на сайте (websocket) и письмо на email.
+prizeRouter.post('/:prizeId/notifications', authOrganizer, prize.sendNotifications);

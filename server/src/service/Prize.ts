@@ -5,6 +5,8 @@ import { NSeriesModel } from '../Model/NSeries.js';
 import { PrizeModel } from '../Model/Prize.js';
 import { Rider } from '../Model/Rider.js';
 import { ZwiftEvent } from '../Model/ZwiftEvent.js';
+import { handleAndLogError } from '../errors/error.js';
+import { PrizeNotificationsService } from './PrizeNotifications.js';
 import { parsePrizeSourceLink } from '../utils/prize.js';
 import { createUrlsToFileCloud } from '../utils/url.js';
 
@@ -126,6 +128,9 @@ type TSeriesForList = {
  * Сервис розыгрышей призов.
  */
 export class PrizeService {
+  private prizeNotificationsService: PrizeNotificationsService =
+    new PrizeNotificationsService();
+
   /**
    * Разбирает ссылку на источник розыгрыша и собирает данные источника:
    * заезд, этап серии или генеральную классификацию.
@@ -484,6 +489,13 @@ export class PrizeService {
 
     if (!approvedPrize) {
       throw new Error(`Не удалось утвердить розыгрыш с _id: "${prizeId}"`);
+    }
+
+    // После утверждения отправляем оповещения победителям: сайт (websocket) и email.
+    try {
+      await this.prizeNotificationsService.sendWinners({ prizeId });
+    } catch (error) {
+      handleAndLogError(error);
     }
 
     return approvedPrize;
