@@ -3,6 +3,7 @@ export const scheduleListColumnsFull = [
   { name: 'Серия заездов', id: 1 },
   { name: 'Название', id: 2 },
   { name: 'Организатор', id: 3 },
+  { name: 'Розыгрыш призов, шт.', id: 13 },
   // { name: 'Формат заезда', id: 4 },
   { name: 'Зарегистрировались', id: 5 },
   { name: 'Правила', id: 12 },

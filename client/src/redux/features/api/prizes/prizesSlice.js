@@ -5,6 +5,7 @@ import { fetchPrizesByEvent } from './fetchPrizesByEvent';
 import { fetchPrizesBySource } from './fetchPrizesBySource';
 import { fetchPrizePost } from './fetchPrizePost';
 import { fetchPrizeApprove } from './fetchPrizeApprove';
+import { fetchPrizeDrawsByEvent } from './fetchPrizeDrawsByEvent';
 import { fetchPrizeStart } from './fetchPrizeStart';
 import { fetchPrizeUpdate } from './fetchPrizeUpdate';
 import { fetchPrizeDelete } from './fetchPrizeDelete';
@@ -25,6 +26,7 @@ const initialState = {
   startError: null,
   approveStatus: null,
   approveError: null,
+  drawsByEvent: {}, // Розыгрыши по eventId для карточек заездов: { [eventId]: [{ prizeName, quantity }] }.
 };
 
 const prizesSlice = createSlice({
@@ -37,6 +39,7 @@ const prizesSlice = createSlice({
       state.status = null;
       state.statusDelete = null;
       state.errorDelete = null;
+      state.drawsByEvent = {};
     },
     resetEventPrizes: (state) => {
       state.eventPrizes = [];
@@ -187,6 +190,24 @@ const prizesSlice = createSlice({
     builder.addCase(fetchPrizeApprove.rejected, (state, action) => {
       state.approveStatus = 'rejected';
       state.approveError = action.payload;
+    });
+
+    // Розыгрыши по заезду для карточки расписания.
+    builder.addCase(fetchPrizeDrawsByEvent.fulfilled, (state, action) => {
+      const { eventId, draws } = action.payload;
+
+      state.drawsByEvent[eventId] = draws.map(({ _id, prizeName, quantity }) => ({
+        _id,
+        prizeName,
+        quantity,
+      }));
+    });
+    builder.addCase(fetchPrizeDrawsByEvent.rejected, (state, action) => {
+      const eventId = action.payload?.eventId;
+
+      if (eventId) {
+        state.drawsByEvent[eventId] = [];
+      }
     });
   },
 });

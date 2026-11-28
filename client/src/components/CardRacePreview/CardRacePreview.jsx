@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import cn from 'classnames/bind';
 
 import CategoriesBox from '../CategoriesBox/CategoriesBox';
@@ -10,6 +11,7 @@ import { getTodayTomorrow } from '../../utils/date-local';
 import PrivateEvent from '../PrivateEvent/PrivateEvent';
 import { useResize } from '../../hook/use-resize';
 import { getEventType } from '../../utils/event';
+import { fetchPrizeDrawsByEvent } from '../../redux/features/api/prizes/fetchPrizeDrawsByEvent';
 
 import styles from './CardRacePreview.module.css';
 
@@ -19,6 +21,17 @@ import styles from './CardRacePreview.module.css';
 function CardRacePreview({ event, getClick }) {
   const { isScreenSm: sm } = useResize();
   const [logoError, setLogoError] = useState(false);
+
+  const dispatch = useDispatch();
+  const { drawsByEvent } = useSelector((state) => state.prizes);
+  const prizeDraws = drawsByEvent[event?.id];
+
+  // Розыгрыши призов по заезду запрашиваются один раз и кешируются в сторе.
+  useEffect(() => {
+    if (event?.id && prizeDraws === undefined) {
+      dispatch(fetchPrizeDrawsByEvent({ eventId: event.id }));
+    }
+  }, [dispatch, event?.id, prizeDraws]);
 
   const logoSrc = event?.logoFileInfo?.original;
 
@@ -60,6 +73,14 @@ function CardRacePreview({ event, getClick }) {
                     </div>
                   )}
                 </>
+              )}
+              {!!prizeDraws?.length && (
+                <div className={styles.box__term}>
+                  <dt className={styles.term}>Розыгрыш призов</dt>
+                  <dd className={styles.term__description}>
+                    {prizeDraws.reduce((sum, draw) => sum + (draw.quantity || 0), 0)} шт.
+                  </dd>
+                </div>
               )}
             </dl>
           </div>

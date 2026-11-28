@@ -14,6 +14,7 @@ import TdScheduleMenuTableScheduleList from '../Td/TdScheduleMenuTableScheduleLi
 import RulesBox from '../../RulesBox/RulesBox';
 import TdDistance from '../Td/TdDistance';
 import TdElevation from '../Td/TdElevation';
+import TdPrizeDraw from '../Td/TdPrizeDraw';
 import styles from '../Table.module.css';
 import SimpleLogo from '../../SimpleLogo/SimpleLogo';
 
@@ -79,6 +80,8 @@ function TableSchedule({ events, updateEvent, removeEvent }) {
                   </Link>
                 ) : null}
               </td>
+
+              <TdPrizeDraw eventId={event.id} />
 
               <td>
                 <CategoriesBox event={event} addCls={'nowrap'} />
