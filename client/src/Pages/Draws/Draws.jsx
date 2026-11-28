@@ -1,10 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { fetchPrizesBySource } from '../../redux/features/api/prizes/fetchPrizesBySource';
 import { resetDrawPrizes } from '../../redux/features/api/prizes/prizesSlice';
+import { fetchResultEvent } from '../../redux/features/api/eventResultSlice';
+import { getAlert } from '../../redux/features/alertMessageSlice';
 import IconEdit from '../../components/icons/IconEdit';
+import Button from '../../components/UI/Button/Button';
+import PopupDrawStart from '../../components/PopupDrawStart/PopupDrawStart';
 import { getTimerLocal } from '../../utils/date-local';
 import useTitle from '../../hook/useTitle';
 
@@ -24,7 +28,10 @@ export default function Draws() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { drawPrizes, statusDraw } = useSelector((state) => state.prizes);
+  const { resultsPrepared } = useSelector((state) => state.fetchEventResult);
   const { organizer } = useSelector((state) => state.checkAuth.value.user);
+
+  const [activePrize, setActivePrize] = useState(null);
 
   const sourceType = eventId ? 'event' : stageOrder ? 'stage' : 'gc';
 
@@ -36,6 +43,25 @@ export default function Draws() {
 
     return () => dispatch(resetDrawPrizes());
   }, [dispatch, sourceType, eventId, urlSlug, stageOrder]);
+
+  // Финишный протокол заезда — участники для запуска розыгрыша.
+  useEffect(() => {
+    if (eventId) {
+      dispatch(fetchResultEvent(eventId));
+    }
+  }, [dispatch, eventId]);
+
+  // Запуск розыгрыша: рандомайзер будет реализован отдельным шагом.
+  const startDraw = () => {
+    dispatch(
+      getAlert({
+        message: 'Запуск розыгрыша (рандомайзер) ещё не реализован',
+        type: 'warning',
+        isOpened: true,
+      })
+    );
+    setActivePrize(null);
+  };
 
   let title = 'Розыгрыш призов';
 
@@ -68,7 +94,7 @@ export default function Draws() {
       {!!drawPrizes.length && (
         <ul className={styles.list}>
           {drawPrizes.map((prize) => {
-            // Иконка модерации доступна только организатору, создавшему розыгрыш.
+            // Кнопка запуска и иконка модерации — только организатору, создавшему розыгрыш.
             const isPrizeOrganizer = Boolean(
               organizer &&
                 prize.organizer &&
@@ -113,10 +139,25 @@ export default function Draws() {
                 </p>
 
                 {prize.rules && <p className={styles.rules}>Правила: {prize.rules}</p>}
+
+                {isPrizeOrganizer && (
+                  <div className={styles.actions}>
+                    <Button getClick={() => setActivePrize(prize)}>Начать</Button>
+                  </div>
+                )}
               </li>
             );
           })}
         </ul>
+      )}
+
+      {activePrize && (
+        <PopupDrawStart
+          prize={activePrize}
+          participants={resultsPrepared}
+          onClose={() => setActivePrize(null)}
+          onStart={startDraw}
+        />
       )}
     </section>
   );

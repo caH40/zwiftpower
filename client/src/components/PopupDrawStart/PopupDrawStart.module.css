@@ -1,0 +1,64 @@
+.wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 101;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.25);
+}
+.block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 900px;
+  max-height: 90vh;
+  background: #f6f8fa;
+  box-shadow: 4px 4px 4px rgba(0, 0, 0, 0.25);
+  border-radius: 5px;
+  padding: 15px;
+}
+.close {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  cursor: pointer;
+  z-index: 1;
+}
+.title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  padding-right: 25px;
+}
+.hint {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.box__action {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 12px;
+}
+.counter {
+  font-size: 14px;
+  font-weight: 500;
+}
+.wrapper__table {
+  overflow: auto;
+  min-height: 0;
+}
+.cell {
+  width: 1%;
+  white-space: nowrap;
+}
+
+@media screen and (max-width: 992px) {
+  .block {
+    flex: 0 1 95%;
+  }
+}

@@ -18,6 +18,9 @@ import styles from './FormPrizes.module.css';
 // Задержка перед запросом на разбор ссылки при вводе.
 const parseSourceDelay = 600;
 
+// Правила розыгрыша по умолчанию для формы создания.
+const defaultRules = 'Розыгрыш призов осуществляется среди всех финишировавших участников.';
+
 /**
  * Отображаемый идентификатор источника розыгрыша.
  *
@@ -72,7 +75,7 @@ export default function FormPrizes({ isCreating, draw, prizeId, initialSourceLin
       prizeName: draw?.prizeName || '',
       prizeUrl: draw?.prizeUrl || '',
       prizeQuantity: draw?.prizeQuantity || 1,
-      rules: draw?.rules || '',
+      rules: draw?.rules || (isCreating ? defaultRules : ''),
     },
   });
 
