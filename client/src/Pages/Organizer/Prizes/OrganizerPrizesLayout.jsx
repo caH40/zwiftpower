@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router-dom';
 
-import IconCupRank from '../../../components/icons/IconCupRank';
+import IconPrize from '../../../components/icons/IconPrize';
 import IconModify from '../../../components/icons/IconModify';
 import IconRaceType from '../../../components/icons/IconRaceType';
 import NavAdmin from '../../../components/UI/NavAdmin/NavAdmin';
@@ -10,7 +10,7 @@ import styles from './OrganizerPrizesLayout.module.css';
 
 const items = [
   { to: '/organizer/prizes/list', title: 'Список', icon: IconRaceType },
-  { to: '/organizer/prizes/create', title: 'Создание', icon: IconCupRank },
+  { to: '/organizer/prizes/create', title: 'Создание', icon: IconPrize },
   { to: '/organizer/prizes/edit', title: 'Редактирование', icon: IconModify },
 ];
 

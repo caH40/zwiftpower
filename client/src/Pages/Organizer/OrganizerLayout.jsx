@@ -7,6 +7,7 @@ import { resetOrganizerDataModerator } from '../../redux/features/api/organizer/
 import IconUsers from '../../components/icons/IconUsers';
 import NavAdmin from '../../components/UI/NavAdmin/NavAdmin';
 import IconCupRank from '../../components/icons/IconCupRank';
+import IconPrize from '../../components/icons/IconPrize';
 
 import styles from './OrganizerLayout.module.css';
 
@@ -23,7 +24,7 @@ const items = [
   {
     to: '/organizer/prizes/list',
     title: 'Призы',
-    icon: IconCupRank,
+    icon: IconPrize,
     activeOn: '/organizer/prizes',
   },
 ];

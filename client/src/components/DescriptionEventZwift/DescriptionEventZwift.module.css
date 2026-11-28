@@ -45,6 +45,16 @@
   gap: 0 5px;
   align-items: center;
 }
+.box__actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+/* Попап-меню открывается справа от иконки, чтобы не уходить под соседние элементы. */
+.popup__right {
+  right: auto;
+  left: 110%;
+}
 .title {
   font-size: 22px;
   font-weight: 700;

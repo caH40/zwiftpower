@@ -6,6 +6,11 @@ import { sortColumnsTime } from './time-total';
  * Сортировка таблицы в зависимости от выбранного столбца и направления (возрастание/убывание)
  */
 export const sortTable = (data, activeSorting, filterWatts) => {
+  // Сортировка не применяется, пока не выбрано направление/столбец (например, при первом рендере).
+  if (!activeSorting) {
+    return data;
+  }
+
   // выбор сортировки watts или watsPerKg
   const powerTarget = filterWatts.column;
 

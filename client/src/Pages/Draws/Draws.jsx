@@ -170,7 +170,10 @@ export default function Draws() {
                 : statusLabels.pending;
 
             return (
-              <li className={styles.card} key={prize._id}>
+              <li
+                className={`${styles.card}${showWinners ? ` ${styles.card__white}` : ''}`}
+                key={prize._id}
+              >
                 <div className={styles.head}>
                   {prize.prizeUrl ? (
                     <a

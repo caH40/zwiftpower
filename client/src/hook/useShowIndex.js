@@ -13,12 +13,12 @@ export const useShowIndex = (setShowIndex, typeRaceCustom) => {
 
   useEffect(() => {
     // Условия отображения столбца сквозной нумерации
-    if (activeSorting.columnName === 'Время' && filterCategory.name === 'All') {
+    if (activeSorting?.columnName === 'Время' && filterCategory.name === 'All') {
       setShowIndex(false);
     } else if (
-      (activeSorting.columnName === 'Время' && filterCategory.name !== 'All') ||
+      (activeSorting?.columnName === 'Время' && filterCategory.name !== 'All') ||
       (['classicGroup', 'newbies'].includes(typeRaceCustom) &&
-        (activeSorting.columnName === 'Время' || activeSorting.columnName === 'Категория'))
+        (activeSorting?.columnName === 'Время' || activeSorting?.columnName === 'Категория'))
     ) {
       setShowIndex(false);
     } else {
@@ -26,3 +26,4 @@ export const useShowIndex = (setShowIndex, typeRaceCustom) => {
     }
   }, [filterCategory, activeSorting]);
 };
+

@@ -3,6 +3,9 @@ import { useSelector } from 'react-redux';
 
 import { sortTable } from '../utils/table_sort/table-sort';
 
+// Сортировка по умолчанию, пока нет выбранной пользователем.
+const defaultSorting = { columnName: 'Время', isRasing: true };
+
 /**
  * Фильтрация и сортировка таблицы результатов
  * @param {} results массив результатов райдеров в Эвенте
@@ -12,7 +15,8 @@ import { sortTable } from '../utils/table_sort/table-sort';
 export const useSortResults = (results, typeRaceCustom) => {
   const filterCategory = useSelector((state) => state.filterCategory.value);
   const filterWatts = useSelector((state) => state.filterWatts.value);
-  const activeSorting = useSelector((state) => state.sortTable.activeSorting);
+  const activeSortingDB = useSelector((state) => state.sortTable.activeSorting);
+  const activeSorting = activeSortingDB || defaultSorting;
 
   const resultSortedAndFiltered = useMemo(() => {
     let filteredResults = [...results];

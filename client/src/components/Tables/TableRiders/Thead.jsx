@@ -54,8 +54,8 @@ function Thead({ isAdmin }) {
                     getClick={setSortTable}
                     squareSize={16}
                     activeDate={{
-                      isActive: column.interval === activeSorting.columnName,
-                      isRasing: activeSorting.isRasing,
+                      isActive: column.interval === activeSorting?.columnName,
+                      isRasing: activeSorting?.isRasing,
                     }}
                   />
                 </div>
@@ -83,3 +83,4 @@ function Thead({ isAdmin }) {
 }
 
 export default Thead;
+

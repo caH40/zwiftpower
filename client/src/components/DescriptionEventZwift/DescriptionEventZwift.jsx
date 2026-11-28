@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import cn from 'classnames';
 
@@ -7,7 +7,7 @@ import { gapStart } from '../../utils/event';
 import { getTimerLocal } from '../../utils/date-local';
 import IconEdit from '../icons/IconEdit';
 import IconModify from '../icons/IconModify';
-import IconCupRank from '../icons/IconCupRank';
+import IconPrize from '../icons/IconPrize';
 
 import ParamsEvent from '../ParamsEvent/ParamsEvent';
 import CategoryBoxDescription from '../CategoryBoxDescription/CategoryBoxDescription';
@@ -19,12 +19,14 @@ import RouteProfileAndMap from '../RouteProfileAndMap/RouteProfileAndMap';
 import AccessExpression from '../AccessExpression/AccessExpression';
 import { createHtml } from '../../utils/html';
 import SubgroupsDescription from '../SubgroupsDescription/SubgroupsDescription';
+import menuStyles from '../UI/PopupMenuTable/PopupMenuTable.module.css';
 import { worlds } from '../../assets/zwift/lib/esm/worlds';
 
 import styles from './DescriptionEventZwift.module.css';
 
 function DescriptionEventZwift({ event, forSchedule, eventId }) {
   const [isOpened, setIsOpened] = useState(false);
+  const [isMenuOpened, setIsMenuOpened] = useState(false);
   const { moderator, organizer } = useSelector((state) => state.checkAuth.value.user);
 
   // Проверка что текущий Эвент создан в клубе, который может модерировать пользователь.
@@ -85,21 +87,49 @@ function DescriptionEventZwift({ event, forSchedule, eventId }) {
           <div className={styles.box__left}>
             <div className={styles.box__title}>
               <h2 className={styles.title}>{event?.name}</h2>
-              {isAllowedModerate && (
-                <Link to={`/zwift/event/edit/${event?.id}`}>
+              {(isAllowedModerate || isEventOrganizer) && (
+                <div className={styles.box__actions}>
                   <IconEdit
-                    tooltip={'Редактирование параметров заезда в Звифте'}
+                    tooltip={'Управление заездом'}
                     squareSize={20}
+                    getClick={() => setIsMenuOpened((prev) => !prev)}
                   />
-                </Link>
-              )}
-              {isEventOrganizer && (
-                <Link to={`/organizer/prizes/create?eventId=${event?.id}`}>
-                  <IconCupRank
-                    tooltip={'Создание розыгрыша призов по заезду'}
-                    squareSize={20}
-                  />
-                </Link>
+
+                  {isMenuOpened && (
+                    <div
+                      className={`${menuStyles.popup} ${styles.popup__right}`}
+                      onMouseLeave={() => setIsMenuOpened(false)}
+                    >
+                      <ul className={menuStyles.list}>
+                        {isAllowedModerate && (
+                          <li
+                            className={menuStyles.item}
+                            onClick={() => {
+                              setIsMenuOpened(false);
+                              navigate(`/zwift/event/edit/${event?.id}`);
+                            }}
+                          >
+                            <IconModify squareSize={20} />
+                            <span className={menuStyles.label}>Модерация эвента</span>
+                          </li>
+                        )}
+
+                        {isEventOrganizer && (
+                          <li
+                            className={menuStyles.item}
+                            onClick={() => {
+                              setIsMenuOpened(false);
+                              navigate(`/organizer/prizes/create?eventId=${event?.id}`);
+                            }}
+                          >
+                            <IconPrize squareSize={20} />
+                            <span className={menuStyles.label}>Создание розыгрыша</span>
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
             <PrivateEvent event={event} />
