@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 
 import { PrizeModel } from '../Model/Prize.js';
+import { Organizer } from '../Model/Organizer.js';
 import { User } from '../Model/User.js';
 import { mailPassNotification, mailUserNotification, serverFront } from '../config/environment.js';
 import { handleAndLogError } from '../errors/error.js';
@@ -117,6 +118,16 @@ export class PrizeNotificationsService {
     const entityLogo = prizeDB.source.imageUrl ?? undefined;
     const initiatorUser = prizeDB.createdBy?.toString();
 
+    // Организатор, к которому обращаются за призом.
+    const organizerDB = await Organizer.findById(prizeDB.organizer)
+      .select({ name: true, urlSlug: true })
+      .lean<{ name?: string; urlSlug?: string | null }>();
+
+    const organizerName = organizerDB?.name ?? null;
+    const organizerLink = organizerDB?.urlSlug
+      ? `${serverFront}/organizers/${organizerDB.urlSlug}`
+      : null;
+
     const serviceMessage = new ServiceMessage();
     const serviceMessageDispatcher = new ServiceMessageDispatcher(wsConnections);
 
@@ -134,6 +145,11 @@ export class PrizeNotificationsService {
       const userId = userDB._id.toString();
       const title = `Розыгрыш приза «${prizeDB.prizeName}»`;
       const text = `Вы стали победителем в розыгрыше приза «${prizeDB.prizeName}», место ${winner.place}.`;
+
+      // В письмо добавляется ссылка на организатора для получения приза.
+      const emailText = organizerLink
+        ? `${text}\nЗа призом обращайтесь к организатору «${organizerName}»: ${organizerLink}`
+        : text;
 
       // Оповещение на сайте: сервисное сообщение + отправка по websocket.
       await serviceMessage.create({
@@ -153,7 +169,7 @@ export class PrizeNotificationsService {
 
       if (userDB.email) {
         const letter = createNotificationLetter({
-          text,
+          text: emailText,
           title,
           tags: [],
           userId,

@@ -2,6 +2,7 @@ import { randomInt } from 'crypto';
 import { Types } from 'mongoose';
 
 import { NSeriesModel } from '../Model/NSeries.js';
+import { Organizer } from '../Model/Organizer.js';
 import { PrizeModel } from '../Model/Prize.js';
 import { Rider } from '../Model/Rider.js';
 import { ZwiftEvent } from '../Model/ZwiftEvent.js';
@@ -32,6 +33,12 @@ type TRiderForWinner = {
   male?: boolean | null;
   age?: number | null;
   competitionMetrics?: { category?: string | null } | null;
+};
+
+type TOrganizerForList = {
+  _id: Types.ObjectId;
+  name: string;
+  urlSlug?: string | null;
 };
 
 /**
@@ -599,6 +606,18 @@ export class PrizeService {
     const eventsMap = new Map(events.map((event) => [String(event._id), event]));
     const seriesMap = new Map(seriesList.map((series) => [String(series._id), series]));
 
+    // Организаторы розыгрышей: название и страница для обращения за призом.
+    const organizerIds = prizes.map((prize) => prize.organizer);
+    const organizersDB = organizerIds.length
+      ? await Organizer.find({ _id: { $in: organizerIds } })
+          .select({ name: true, urlSlug: true })
+          .lean<TOrganizerForList[]>()
+      : [];
+
+    const organizersMap = new Map(
+      organizersDB.map((organizer) => [String(organizer._id), organizer])
+    );
+
     // Профили победителей для отображения (один запрос на все розыгрыши).
     const winnersIds = prizes.flatMap((prize) =>
       (prize.winners || []).map((winner) => winner.zwiftId)
@@ -612,6 +631,13 @@ export class PrizeService {
       // Номер попытки наружу не отдаём: логика повторных розыгрышей — на будущее.
       const { attempt: _attempt, ...prizeRest } = prize;
 
+      // Организатор, к которому обращаются за призом.
+      const organizerDB = organizersMap.get(String(prize.organizer));
+      const organizerInfo = {
+        organizerName: organizerDB?.name || null,
+        organizerUrl: organizerDB?.urlSlug ? `/organizers/${organizerDB.urlSlug}` : null,
+      };
+
       const winners: TPrizeWinnerWithProfile[] = (prize.winners || []).map((winner) => ({
         ...winner,
         profile: toWinnerProfile(winnersProfilesMap.get(winner.zwiftId)),
@@ -623,11 +649,12 @@ export class PrizeService {
 
       if (prize.source.type === 'event') {
         if (!event) {
-          return { ...prizeRest, winners, sourceDate: null };
+          return { ...prizeRest, ...organizerInfo, winners, sourceDate: null };
         }
 
         return {
           ...prizeRest,
+          ...organizerInfo,
           winners,
           sourceDate: event.eventStart || null,
           source: {
@@ -643,7 +670,7 @@ export class PrizeService {
         : undefined;
 
       if (!series) {
-        return { ...prizeRest, winners, sourceDate: null };
+        return { ...prizeRest, ...organizerInfo, winners, sourceDate: null };
       }
 
       const posterUrls = createUrlsToFileCloud(series.posterFileInfo);
@@ -663,6 +690,7 @@ export class PrizeService {
 
       return {
         ...prizeRest,
+        ...organizerInfo,
         winners,
         sourceDate,
         source: {

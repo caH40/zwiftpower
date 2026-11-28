@@ -89,6 +89,8 @@ export type TPrizeSourceDTO = TPrizeSource & {
 export type TPrizeListItem = Omit<TPrize, 'winners' | 'attempt'> & {
   sourceDate: string | null; // Дата и время события источника.
   winners: TPrizeWinnerWithProfile[]; // Победители с профилями для отображения.
+  organizerName: string | null; // Название организатора, проводившего розыгрыш.
+  organizerUrl: string | null; // Ссылка на страницу организатора (для получения приза).
 };
 
 /**

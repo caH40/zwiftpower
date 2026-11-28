@@ -71,3 +71,15 @@
   font-weight: 700;
   margin-bottom: 6px;
 }
+.organizer {
+  margin-top: 8px;
+  font-size: 15px;
+}
+.organizer__link {
+  color: var(--color-blue-4);
+  font-weight: 700;
+  text-decoration: none;
+}
+.organizer__link:hover {
+  text-decoration: underline;
+}

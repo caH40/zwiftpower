@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import cn from 'classnames/bind';
 
 import { fetchPrizesBySource } from '../../redux/features/api/prizes/fetchPrizesBySource';
@@ -239,6 +239,15 @@ export default function Draws() {
                         })}
                       </tbody>
                     </table>
+
+                    {prize.organizerUrl && (
+                      <p className={styles.organizer}>
+                        За призом обращайтесь к организатору:{' '}
+                        <Link className={styles.organizer__link} to={prize.organizerUrl}>
+                          {prize.organizerName || 'организатор'}
+                        </Link>
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <>
