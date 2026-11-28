@@ -18,6 +18,12 @@ export const urlsStatic = `
 </url>
 
 <url>
+<loc>https://zwiftpower.ru/prizes</loc>
+<priority>0.5</priority>
+<changefreq>daily</changefreq>
+</url>
+
+<url>
 <loc>https://zwiftpower.ru/riders</loc>
 <priority>0.5</priority>
 <changefreq>monthly</changefreq>

@@ -214,3 +214,13 @@ export const SERVICES_HELMET_PROPS = {
     noindex: false,
   },
 };
+
+export const PRIZES_ALL_HELMET_PROPS = {
+  title: 'Розыгрыши призов заездов Zwift – Победители и призы | ZwiftPower.ru',
+  canonical: '/prizes',
+  description:
+    'Все розыгрыши призов от организаторов заездов Zwift: призы, количество, правила и победители. Смотрите результаты розыгрышей и узнавайте, к кому обращаться за призом.',
+  image: '/images/open_graph/other.png',
+  imageAlt: 'Розыгрыши призов заездов Zwift - победители и призы',
+  noindex: false,
+};

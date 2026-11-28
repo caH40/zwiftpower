@@ -296,3 +296,17 @@ export const getSiteServicesMeta = (url: string): MetaTags => {
 
   return { title, canonical, description, image, recommendationsTag };
 };
+
+/**
+ * Формирование Мета тегов для страницы "Розыгрыши призов"
+ */
+export const getPrizesAllMeta = (url: string): MetaTags => {
+  const title = 'Розыгрыши призов заездов Zwift – Победители и призы | ZwiftPower.ru';
+  const canonical = serverWoWWW + url;
+  const description =
+    'Все розыгрыши призов от организаторов заездов Zwift: призы, количество, правила и победители. Смотрите результаты розыгрышей и узнавайте, к кому обращаться за призом.';
+  const image = 'http://zwiftpower.ru/images/open_graph/other.png';
+  const recommendationsTag = 'prizes';
+
+  return { title, canonical, description, image, recommendationsTag };
+};

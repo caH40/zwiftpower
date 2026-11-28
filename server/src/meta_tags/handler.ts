@@ -23,6 +23,7 @@ import {
   getMetaOtherPages,
   getOrganizerDocumentationMeta,
   getOrganizersPublicMeta,
+  getPrizesAllMeta,
   getPublicDocumentationMeta,
   getRacingScoreMeta,
   getResultListMeta,
@@ -52,6 +53,7 @@ export const metaHandlers: Record<string, (url: string) => Promise<MetaTags> | M
   '/documentation/organizer': getOrganizerDocumentationMeta,
   '/documentation/development': getDevelopmentDocumentationMeta,
   '/site-services': getSiteServicesMeta,
+  '/prizes': getPrizesAllMeta,
   '/documentation': getDocumentationMeta,
 };
 

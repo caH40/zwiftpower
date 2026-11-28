@@ -3,6 +3,8 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { fetchPrizesAll } from '../../redux/features/api/prizes/fetchPrizesAll';
 import { resetAllPrizes } from '../../redux/features/api/prizes/prizesSlice';
+import { HelmetComponent } from '../../components/Helmets/HelmetComponent';
+import { PRIZES_ALL_HELMET_PROPS } from '../../assets/helmet-props';
 import TablePrizes from '../../components/Tables/TablePrizes/TablePrizes';
 import Pagination from '../../components/UI/Pagination/Pagination';
 import SkeletonTable from '../../components/SkeletonLoading/SkeletonTable/SkeletonTable';
@@ -107,6 +109,8 @@ export default function PrizesAll() {
 
   return (
     <section className={styles.wrapper}>
+      <HelmetComponent {...PRIZES_ALL_HELMET_PROPS} />
+
       <h2 className={styles.title}>Розыгрыши призов</h2>
 
       <p className={styles.subtitle}>
