@@ -8,6 +8,8 @@ import {
   fetchEventPreview,
   resetPreviewEventData,
 } from '../../redux/features/api/eventPreviewSlice';
+import { fetchPrizesByEvent } from '../../redux/features/api/prizes/fetchPrizesByEvent';
+import { resetEventPrizes } from '../../redux/features/api/prizes/prizesSlice';
 import useTitle from '../../hook/useTitle';
 import TableSignedRiders from '../../components/Tables/TableSignedRiders/TableSignedRiders';
 import DescriptionEventZwift from '../../components/DescriptionEventZwift/DescriptionEventZwift';
@@ -18,6 +20,7 @@ import SkeletonDescEvent from '../../components/SkeletonLoading/SkeletonDescEven
 import SkeletonTable from '../../components/SkeletonLoading/SkeletonTable/SkeletonTable';
 import AdSeriesSolo from '../../components/AdSeries/AdSeriesSolo';
 import SkeletonSeriesAd from '../../components/SkeletonLoading/SkeletonSeriesAd/SkeletonSeriesAd';
+import ButtonDraw from '../../components/UI/ButtonDraw/ButtonDraw';
 
 import styles from './SignedRiders.module.css';
 
@@ -31,6 +34,7 @@ function SignedRiders() {
   const { event, status: statusFetchEventPreview } = useSelector(
     (state) => state.fetchEventPreview
   );
+  const { eventPrizes } = useSelector((state) => state.prizes);
   const navigate = useNavigate();
   // const { isScreenLg: isDesktop } = useResize();
 
@@ -43,9 +47,11 @@ function SignedRiders() {
       setSortColumnTable({ columnName: 'Категория', isRasing: true, componentId: COMPONENT_ID })
     );
     dispatch(fetchEventPreview(eventId));
+    dispatch(fetchPrizesByEvent({ eventId }));
 
     return () => {
       dispatch(resetPreviewEventData());
+      dispatch(resetEventPrizes());
       dispatch(resetSortColumnTable());
     };
   }, [eventId, dispatch]);
@@ -86,6 +92,12 @@ function SignedRiders() {
             {event?.seriesId?.urlSlug && (
               <div className={styles.wrapper__series}>
                 <AdSeriesSolo urlSlug={event.seriesId?.urlSlug} pageType="schedule" />
+              </div>
+            )}
+
+            {!!eventPrizes.length && (
+              <div className={styles.box__draw}>
+                <ButtonDraw href={`/race/draws/${eventId}`}>Розыгрыш призов</ButtonDraw>
               </div>
             )}
 

@@ -23,3 +23,8 @@
   overflow: hidden;
   margin-bottom: 10px;
 }
+.box__draw {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}

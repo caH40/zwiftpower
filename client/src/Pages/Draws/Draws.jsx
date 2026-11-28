@@ -100,27 +100,45 @@ export default function Draws() {
     }
   };
 
-  let title = 'Розыгрыш призов';
-
   // Название и дата источника из первого розыгрыша; пока данных нет — подпись по идентификатору.
   const [sourcePrize] = drawPrizes;
+  const sourceName = sourcePrize?.source?.name || null;
+  const sourceDate = sourcePrize?.sourceDate
+    ? ` — ${getTimerLocal(sourcePrize.sourceDate, 'DDMMYYHm')}`
+    : '';
+  // Название эвента и дата с временем — единая ссылка.
+  const sourceTitle = sourceName ? `${sourceName}${sourceDate}` : null;
 
-  if (sourcePrize?.source?.name) {
-    const sourceDate = sourcePrize.sourceDate
-      ? ` — ${getTimerLocal(sourcePrize.sourceDate, 'DDMMYYHm')}`
-      : '';
-    title = `Розыгрыш призов: ${sourcePrize.source.name}${sourceDate}`;
-  } else if (eventId) {
-    title = `Розыгрыш призов по заезду ${eventId}`;
-  } else if (stageOrder) {
-    title = `Розыгрыш призов по серии "${urlSlug}", этап ${stageOrder}`;
-  } else if (urlSlug) {
-    title = `Розыгрыш призов по серии "${urlSlug}", генеральная классификация`;
+  let title = 'Розыгрыш призов';
+
+  if (!sourceName) {
+    if (eventId) {
+      title = `Розыгрыш призов по заезду ${eventId}`;
+    } else if (stageOrder) {
+      title = `Розыгрыш призов по серии "${urlSlug}", этап ${stageOrder}`;
+    } else if (urlSlug) {
+      title = `Розыгрыш призов по серии "${urlSlug}", генеральная классификация`;
+    }
   }
 
   return (
     <section className={styles.wrapper}>
-      <h2 className={styles.title}>{title}</h2>
+      <h2 className={styles.title}>
+        {sourceTitle ? (
+          <>
+            Розыгрыш призов:{' '}
+            {eventId ? (
+              <Link className={styles.title__link} to={`/race/results/${eventId}`}>
+                {sourceTitle}
+              </Link>
+            ) : (
+              sourceTitle
+            )}
+          </>
+        ) : (
+          title
+        )}
+      </h2>
 
       {statusDraw === 'loading' && <p className={styles.message}>Загрузка розыгрыша…</p>}
 

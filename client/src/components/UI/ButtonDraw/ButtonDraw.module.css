@@ -6,24 +6,24 @@
   font-family: 'Roboto';
   font-weight: 700;
   font-size: 14px;
-  border: 1px solid var(--color-orange-3);
+  border: 1px solid var(--color-blue-4);
   border-radius: 0.4em;
   padding: 0.4em 0.8em;
   margin-bottom: 10px;
   cursor: pointer;
   letter-spacing: 0.06em;
   user-select: none;
-  background-color: var(--color-orange-main);
+  background-color: var(--color-blue-5);
   text-decoration: none;
   color: var(--color-text-dark);
 }
 .btn:hover {
-  background-color: var(--color-orange-4);
+  background-color: var(--color-blue-4);
   color: var(--color-text-dark);
   transition: 0.2s;
 }
 .btn:active {
-  background-color: var(--color-orange-3);
+  background-color: var(--color-blue-3);
   transition: 0.2s;
 }
 
