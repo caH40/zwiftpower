@@ -51,9 +51,30 @@
   align-items: center;
 }
 /* Попап-меню открывается справа от иконки, чтобы не уходить под соседние элементы. */
-.popup__right {
+.box__actions .popup__right {
   right: auto;
   left: 110%;
+}
+/* Подложка для закрытия меню по нажатию вне его (важно для тач-устройств). */
+.menu__backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9999;
+}
+
+/* На мобильных меню открывается под иконкой по центру экрана по горизонтали,
+   координаты (top/left) рассчитываются в компоненте, чтобы не выходить за границы. */
+@media screen and (max-width: 576px) {
+  .box__actions .popup__right {
+    position: fixed;
+    right: auto;
+    width: 270px;
+    min-width: 0;
+    transform: none;
+  }
 }
 .title {
   font-size: 22px;

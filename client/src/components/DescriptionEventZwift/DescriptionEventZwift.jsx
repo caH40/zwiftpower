@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import cn from 'classnames';
@@ -27,6 +27,8 @@ import styles from './DescriptionEventZwift.module.css';
 function DescriptionEventZwift({ event, forSchedule, eventId }) {
   const [isOpened, setIsOpened] = useState(false);
   const [isMenuOpened, setIsMenuOpened] = useState(false);
+  const [menuPosition, setMenuPosition] = useState(null);
+  const menuButtonRef = useRef(null);
   const { moderator, organizer } = useSelector((state) => state.checkAuth.value.user);
 
   // Проверка что текущий Эвент создан в клубе, который может модерировать пользователь.
@@ -45,6 +47,25 @@ function DescriptionEventZwift({ event, forSchedule, eventId }) {
 
   const modifyResultsEvent = () => {
     navigate(`/results/edit/${eventId}`);
+  };
+
+  // Открытие меню управления заездом.
+  // На мобильных меню позиционируется под иконкой, чтобы не выходить за границы экрана.
+  const toggleMenu = () => {
+    if (!isMenuOpened) {
+      const rect = menuButtonRef.current?.getBoundingClientRect();
+
+      if (rect && window.innerWidth <= 576) {
+        const menuWidth = 270;
+        const left = Math.min(Math.max(8, rect.left), window.innerWidth - menuWidth - 8);
+
+        setMenuPosition({ top: rect.bottom + 4, left });
+      } else {
+        setMenuPosition(null);
+      }
+    }
+
+    setIsMenuOpened((prev) => !prev);
   };
 
   const gaps = gapStart(event);
@@ -88,16 +109,24 @@ function DescriptionEventZwift({ event, forSchedule, eventId }) {
             <div className={styles.box__title}>
               <h2 className={styles.title}>{event?.name}</h2>
               {(isAllowedModerate || isEventOrganizer) && (
-                <div className={styles.box__actions}>
+                <div className={styles.box__actions} ref={menuButtonRef}>
                   <IconEdit
                     tooltip={'Управление заездом'}
                     squareSize={20}
-                    getClick={() => setIsMenuOpened((prev) => !prev)}
+                    getClick={toggleMenu}
                   />
 
                   {isMenuOpened && (
                     <div
+                      className={styles.menu__backdrop}
+                      onClick={() => setIsMenuOpened(false)}
+                    />
+                  )}
+
+                  {isMenuOpened && (
+                    <div
                       className={`${menuStyles.popup} ${styles.popup__right}`}
+                      style={menuPosition || undefined}
                       onMouseLeave={() => setIsMenuOpened(false)}
                     >
                       <ul className={menuStyles.list}>
@@ -110,7 +139,7 @@ function DescriptionEventZwift({ event, forSchedule, eventId }) {
                             }}
                           >
                             <IconModify squareSize={20} />
-                            <span className={menuStyles.label}>Модерация эвента</span>
+                            <span className={menuStyles.label}>Модерация заезда</span>
                           </li>
                         )}
 
