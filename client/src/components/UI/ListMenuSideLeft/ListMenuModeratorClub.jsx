@@ -7,7 +7,7 @@ import styles from './ListMenu.module.css';
 import ItemMenuSideLeft from './ItemMenuSideLeft/ItemMenuSideLeft';
 
 export default function ListMenuModeratorClub({ state }) {
-  const { status, user } = useSelector((state) => state.checkAuth.value);
+  const { user } = useSelector((state) => state.checkAuth.value);
 
   const isModeratorClub = !!user.moderator?.clubs?.length;
 
@@ -25,9 +25,10 @@ export default function ListMenuModeratorClub({ state }) {
         />
       )}
 
-      {status && (user.organizer || user.emailConfirm) && (
+      {/* ВРЕМЕННАЯ МЕРА: значок и кабинет доступны только действующим организаторам. */}
+      {user.organizer && (
         <ItemMenuSideLeft
-          to={user.organizer ? '/organizer/main' : '/organizer/create'}
+          to={'/organizer/main'}
           Icon={IconOrganizer}
           name={'Организатор'}
           iconProps={{ color: '#CECECE' }}
