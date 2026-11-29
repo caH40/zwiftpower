@@ -7,7 +7,14 @@ export const asideLayoutConfigs = [
     ads: ['goprotect_1'],
   },
   {
-    paths: ['/race/schedule', '/race/results', '/teams'],
+    paths: ['/race/schedule', '/race/results'],
+    showAside: false,
+    includeChildren: true,
+    widgets: [],
+    ads: [],
+  },
+  {
+    paths: ['/teams'],
     showAside: true,
     includeChildren: true,
     widgets: ['poll', 'donateBlock'],
