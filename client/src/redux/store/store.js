@@ -36,6 +36,7 @@ import actualSeriesSlice from '../features/api/series-actual/actualSeriesSlice';
 import eventPostSlice from '../features/api/event-add/eventPostSlice';
 import filterIntervalsForLeaderSlice from '../features/filterIntervalsForLeaderSlice';
 import eventCreateSlice from '../features/api/event-create/eventCreateSlice';
+import eventsTemplateSlice from '../features/api/event-template/eventsTemplateSlice';
 import filterRaceResultsPageSlice from '../features/filterRaceResultsPageSlice';
 import ridersSlice from '../features/api/riders/ridersSlice';
 import userResultsSlice from '../features/api/userResultsSlice';
@@ -97,6 +98,7 @@ export default configureStore({
     fetchActualSeries: actualSeriesSlice,
     fetchEventPost: eventPostSlice,
     fetchEventCreate: eventCreateSlice,
+    eventsTemplate: eventsTemplateSlice,
     filterIntervalsForLeader: filterIntervalsForLeaderSlice,
     filterRaceResultsPage: filterRaceResultsPageSlice,
     riders: ridersSlice,

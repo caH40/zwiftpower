@@ -214,3 +214,40 @@ async function setEventLocalParams({
     { new: true }
   );
 }
+
+/**
+ * Заезд клуба для выбора в качестве шаблона.
+ */
+export type TEventForTemplate = {
+  id: number;
+  name: string | null;
+  eventStart: string | null;
+};
+
+/**
+ * Получение заездов клуба, которые можно использовать в качестве шаблона при создании нового Эвента.
+ *
+ * @param {Object} params - Параметры запроса.
+ * @param {string} params.clubId - Идентификатор клуба в Zwift.
+ * @returns {Promise<TEventForTemplate[]>} Список заездов, сначала более поздние.
+ */
+export async function getEventsForTemplateService({
+  clubId,
+}: {
+  clubId: string;
+}): Promise<TEventForTemplate[]> {
+  // Заезды клуба, сначала более поздние.
+  const eventsDB = await ZwiftEvent.find(
+    { microserviceExternalResourceId: clubId },
+    { id: true, name: true, eventStart: true }
+  )
+    .sort({ eventStart: -1 })
+    .limit(200)
+    .lean<{ id: number; name?: string | null; eventStart?: string | null }[]>();
+
+  return eventsDB.map((event) => ({
+    id: event.id,
+    name: event.name || null,
+    eventStart: event.eventStart || null,
+  }));
+}

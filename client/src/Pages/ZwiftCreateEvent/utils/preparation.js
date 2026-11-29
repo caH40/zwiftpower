@@ -3,6 +3,92 @@ import { accessExpressionsDefault } from '../../../assets/zwift/accessExpression
 import { getCommonRulesSet } from '../../../hook/useRulesSet';
 
 /**
+ * Параметры Эвента, которые относятся к заезду-шаблону (идентификация, статистика, вложенные данные)
+ * и не передаются при создании нового Эвента.
+ */
+const eventFieldsToRemove = [
+  'eventSubgroups',
+  'eventTemplateId',
+  'eventSecret',
+  'eventSeries',
+  'imageS3Name',
+  'imageS3Bucket',
+  'clubName',
+  'organizer',
+  'organizerId',
+  'organizerLabel',
+  'seriesId',
+  'typeRaceCustom',
+  'importanceLevel',
+  'modifiedResults',
+  'creator',
+  'updated',
+  'visible',
+  'started',
+  'hasResults',
+  'needCount',
+  'totalFinishedCount',
+  'followeeEntrantCount',
+  'totalEntrantCount',
+  'followeeSignedUpCount',
+  'totalSignedUpCount',
+  'followeeJoinedCount',
+  'totalJoinedCount',
+  'recurring',
+  'recurringOffset',
+  'publishRecurring',
+  'parentId',
+  'workoutHash',
+  'worldId',
+  'mapId',
+  'routeId',
+  'jerseyHash',
+  'bikeHash',
+  'startLocation',
+];
+
+/**
+ * Параметры подгрупп, которые относятся к заезду-шаблону (id, правила, времена регистрации и
+ * статистика исходного заезда) и не передаются при создании нового Эвента.
+ */
+const subgroupFieldsToRemove = [
+  'id',
+  'rulesId',
+  'routeUrl',
+  'registrationStart',
+  'registrationEnd',
+  'lineUpStart',
+  'lineUpEnd',
+  'signedUp',
+  'signupStatus',
+  'registered',
+  'registrationStatus',
+  'accessValidationResult',
+  'accessRules',
+  'workoutHash',
+  'followeeEntrantCount',
+  'totalEntrantCount',
+  'followeeSignedUpCount',
+  'totalSignedUpCount',
+  'followeeJoinedCount',
+  'totalJoinedCount',
+];
+
+/**
+ * Удаление параметров заезда-шаблона, которые не передаются при создании нового Эвента.
+ *
+ * @param {Object} event - Параметры создаваемого Эвента.
+ * @param {Array<Object>} eventSubgroups - Параметры групп создаваемого Эвента.
+ */
+function removeTemplateFields(event, eventSubgroups) {
+  eventFieldsToRemove.forEach((property) => delete event[property]);
+
+  eventSubgroups.forEach((subgroup) => {
+    subgroupFieldsToRemove.forEach((property) => delete subgroup[property]);
+  });
+}
+
+/**
  * Дополнительные правила для Эвента и подгрупп
  */
 export function prepareData({
@@ -59,6 +145,9 @@ export function prepareData({
 
   // Участники заезда не видны во внешнем мире.
   event.invisibleToNonParticipants = true;
+
+  // Удаление данных скопированного заезда-шаблона, которые не относятся к создаваемому Эвенту.
+  removeTemplateFields(event, eventSubgroups);
 
   return {
     eventData: {

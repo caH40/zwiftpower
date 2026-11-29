@@ -7,6 +7,7 @@ import { getZwiftEventResultsService } from '../service/zwift/download.js';
 import {
   getEventZwiftForEditService,
   getEventZwiftService,
+  getEventsForTemplateService,
   putEventZwiftService,
 } from '../service/zwift/events.js';
 import { getZwiftRiderService } from '../service/zwift/rider.js';
@@ -78,6 +79,29 @@ export async function getEventZwiftForEdit(req: Request, res: Response) {
     } else if (error instanceof Error) {
       res.status(400).json({ message: error.message });
     }
+  }
+}
+
+/**
+ * Получение заездов клуба для выбора одного из них в качестве шаблона при создании нового Эвента.
+ */
+export async function getEventsForTemplate(req: Request, res: Response) {
+  try {
+    const { userId } = req.params;
+    const { clubId } = req.query;
+
+    if (!clubId || typeof clubId !== 'string') {
+      throw new Error('Нет clubId!');
+    }
+
+    // Проверка, что пользователь является модератором клуба.
+    await checkModeratorClub({ userId, clubId });
+
+    const events = await getEventsForTemplateService({ clubId });
+
+    res.status(200).json(events);
+  } catch (error) {
+    handleErrorInController(res, error);
   }
 }
 

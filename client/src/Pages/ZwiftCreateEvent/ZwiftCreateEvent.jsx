@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import FormClub from '../../components/Zwift/UI/FormEditEvent/FormClub';
+import FormEventTemplate from '../../components/Zwift/UI/FormEventTemplate/FormEventTemplate';
 import FormEditEvent from '../../components/Zwift/UI/FormEditEvent/FormEditEvent';
 import FormEditEventGroup from '../../components/Zwift/UI/FormEditEventGroup/FormEditEventGroup';
 import useTitle from '../../hook/useTitle';
@@ -101,6 +102,9 @@ function ZwiftCreateEvent() {
       <div className={styles.group}>
         <div className={styles.group}>
           <FormClub isCreating={true} clubs={clubsForModerator} />
+        </div>
+        <div className={styles.group}>
+          <FormEventTemplate />
         </div>
         <div className={styles.group}>
           <FormEditEvent
