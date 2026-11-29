@@ -30,6 +30,7 @@ const Message = lazy(() => import('./Pages/Message/Message'));
 const Streams = lazy(() => import('./Pages/Streams/Streams'));
 const SiteServices = lazy(() => import('./Pages/SiteServices/SiteServices'));
 const ForbiddenPage = lazy(() => import('./Pages/Page403Forbidden/Page403Forbidden.jsx'));
+const OrganizerCreate = lazy(() => import('./Pages/Organizer/Create/OrganizerCreate'));
 import { LoadingPage } from './Pages/LoadingPage/LoadingPage.jsx';
 
 function App() {
@@ -60,6 +61,7 @@ function App() {
         <Route path="/site-services" element={<SiteServices />} />
         <Route path="/403" element={<ForbiddenPage />} />
         {isAdmin ? AdminRoute(isAdmin) : navigateTo403('/admin/*')}
+        {hasAuth && <Route path="/organizer/create" element={<OrganizerCreate />} />}
         {user.organizer ? OrganizerRoute(user.organizer) : navigateTo403('/organizer/*')}
         {ModeratorClubRoute({ isClubModerator })}
         {ResultsRoute()}

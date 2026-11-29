@@ -8,6 +8,7 @@ import {
   putOrganizerBotZwiftService,
 } from '../service/organizer/bot.js';
 import { Organizer } from '../Model/Organizer.js';
+import { User } from '../Model/User.js';
 import {
   addClubModeratorService,
   deleteClubModeratorService,
@@ -23,6 +24,7 @@ import {
   getOrganizersForModeratorService,
   putOrganizerMainService,
 } from '../service/organizer/organizer.js';
+import { postOrganizersService } from '../service/admin/organizer.js';
 import { OrganizerDataZSchema } from '../utils/deserialization/organizer-data.js';
 import { TPutOrganizerMain } from '../types/http.interface.js';
 
@@ -441,5 +443,57 @@ export async function putOrganizerMain(req: Request, res: Response) {
     return res.status(200).json(response);
   } catch (error) {
     handleErrorInController(res, error);
+  }
+}
+
+/**
+ * Контроллер самостоятельного создания Организатора заездов пользователем.
+ */
+export async function postOrganizerCreate(req: Request, res: Response) {
+  try {
+    const { name, shortName } = req.body;
+    const { userId } = req.params;
+
+    // Проверка обязательных параметров.
+    if (!name) {
+      throw new Error('Нет name (названия Организатора)!');
+    }
+
+    if (!shortName) {
+      throw new Error('Нет shortName (короткого названия Организатора)!');
+    }
+
+    // Создание Организатора доступно только пользователям с подтвержденным email.
+    const userDB = await User.findOne({ _id: userId }, { emailConfirm: true }).lean<{
+      emailConfirm: boolean;
+    }>();
+
+    if (!userDB?.emailConfirm) {
+      throw new Error(
+        'Создание Организатора доступно только пользователям с подтвержденным email!'
+      );
+    }
+
+    // Один пользователь может быть только одним Организатором.
+    const organizerDB = await Organizer.findOne({ creator: userId }, { _id: true }).lean<{
+      _id: ObjectId;
+    }>();
+
+    if (organizerDB) {
+      throw new Error('У вашей учетной записи уже есть Организатор!');
+    }
+
+    // Вызов сервиса добавления Организатора (с проверками уникальности названий).
+    const response = await postOrganizersService(name, shortName, userId);
+
+    // Возврат успешного ответа.
+    return res.status(201).json(response);
+  } catch (error) {
+    // Обработка ошибок.
+    handleAndLogError(error);
+
+    // Сообщение об ошибке.
+    const message = error instanceof Error ? error.message : 'Неизвестная ошибка';
+    return res.status(400).json({ message });
   }
 }

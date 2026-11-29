@@ -35,6 +35,7 @@ const initialState = {
       id: '',
       zwiftId: '',
       role: '',
+      emailConfirm: false,
       moderator: { clubs: [] },
       username: '',
       photoProfile: '',

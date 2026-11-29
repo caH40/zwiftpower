@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { authModeratorClub, authOrganizer } from '../middleware/authRole.js';
+import { checkAuth } from '../middleware/auth.js';
 import {
   addClubModerator,
   deleteClubModerator,
@@ -13,6 +14,7 @@ import {
   getOrganizerBotZwift,
   getOrganizersForModerator,
   postClubsZwift,
+  postOrganizerCreate,
   putOrganizerBotZwift,
   putOrganizerMain,
 } from '../controllers/organizer.js';
@@ -27,6 +29,7 @@ export const routerOrganizer = Router();
 const seriesController = new SeriesOrganizerController();
 const seriesResultsController = new SeriesStageProtocolManagerController();
 
+routerOrganizer.post('/create', checkAuth, postOrganizerCreate);
 routerOrganizer.put('/bots', authOrganizer, putOrganizerBotZwift);
 routerOrganizer.get('/bots', authOrganizer, getOrganizerBotZwift);
 routerOrganizer.delete('/bots', authOrganizer, deleteOrganizerBotZwift);

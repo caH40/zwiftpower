@@ -21,6 +21,7 @@ export interface GenerateToken {
   };
   externalAccountServices?: TExternalAccountService[];
   organizer?: string;
+  emailConfirm?: boolean;
 }
 
 /**

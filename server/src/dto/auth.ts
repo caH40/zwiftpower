@@ -39,6 +39,7 @@ export function dtoProfileDataForClient({
       vk,
     },
     externalAccountServices: user.externalAccountServices,
+    emailConfirm: user.emailConfirm,
     ...(organizerId && { organizer: String(organizerId) }),
   };
 }
@@ -61,5 +62,6 @@ export function dtoProfileDataForClientAfterReg({ user }: { user: UserSchema }):
     externalAccounts: {
       vk,
     },
+    emailConfirm: user.emailConfirm,
   };
 }
