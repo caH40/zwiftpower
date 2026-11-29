@@ -35,7 +35,7 @@ import { LoadingPage } from './Pages/LoadingPage/LoadingPage.jsx';
 function App() {
   useFirstAuth();
   const { status } = useSelector((state) => state.checkAuth);
-  const { hasAuth, isAdmin, isClubModerator, isOrganizer } = useUserRole();
+  const { hasAuth, isAdmin, isClubModerator } = useUserRole();
   const user = useSelector((state) => state.checkAuth.value.user);
 
   const location = useLocation();
@@ -71,7 +71,7 @@ function App() {
         {LegalRoute()}
         {OrganizersPublicRoute()}
         {TeamsRoute({ hasAuth, userInTeam: user.team })}
-        {DocumentationRoute({ isAdmin, isOrganizer })}
+        {DocumentationRoute()}
         <Route
           path="*"
           element={<Navigate to="/404" replace state={{ from: location.pathname }} />}

@@ -1,8 +1,6 @@
 import { Route } from 'react-router-dom';
 import { lazy } from 'react';
 
-import { navigateTo403 } from '../utils/routeUtils';
-
 const Documentation = lazy(() => import('../Pages/Documentation/Documentation'));
 const DevelopmentDocumentationList = lazy(() =>
   import('../Pages/Documentation/Development/DevelopmentDocumentationList')
@@ -13,9 +11,7 @@ const DevelopmentDocumentation = lazy(() =>
 const PublicDocumentationList = lazy(() =>
   import('../Pages/Documentation/Public/PublicDocumentationList')
 );
-const PublicDocumentation = lazy(() =>
-  import('../Pages/Documentation/Public/PublicDocumentation')
-);
+const PublicDocumentation = lazy(() => import('../Pages/Documentation/Public/PublicDocumentation'));
 const OrganizerDocumentationList = lazy(() =>
   import('../Pages/Documentation/Organizer/OrganizerDocumentationList')
 );
@@ -24,7 +20,7 @@ const OrganizerDocumentation = lazy(() =>
 );
 const Faq = lazy(() => import('../Pages/Faq/Faq'));
 
-export function DocumentationRoute({ isAdmin }) {
+export function DocumentationRoute() {
   return (
     <>
       <Route path="/documentation" element={<Documentation />} />
@@ -33,18 +29,8 @@ export function DocumentationRoute({ isAdmin }) {
       <Route path="/documentation/public/:urlSlug" element={<PublicDocumentation />} />
       <Route path="/documentation/organizer/:urlSlug" element={<OrganizerDocumentation />} />
       <Route path="/documentation/organizer" element={<OrganizerDocumentationList />} />
-
-      {isAdmin ? (
-        <>
-          <Route path="/documentation/development" element={<DevelopmentDocumentationList />} />
-          <Route
-            path="/documentation/development/:urlSlug"
-            element={<DevelopmentDocumentation />}
-          />
-        </>
-      ) : (
-        navigateTo403('/documentation/development/*')
-      )}
+      <Route path="/documentation/development" element={<DevelopmentDocumentationList />} />
+      <Route path="/documentation/development/:urlSlug" element={<DevelopmentDocumentation />} />
     </>
   );
 }
