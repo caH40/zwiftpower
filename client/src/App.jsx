@@ -71,7 +71,7 @@ function App() {
         {LegalRoute()}
         {OrganizersPublicRoute()}
         {TeamsRoute({ hasAuth, userInTeam: user.team })}
-        {DocumentationRoute()}
+        {DocumentationRoute({ isAdmin })}
         <Route
           path="*"
           element={<Navigate to="/404" replace state={{ from: location.pathname }} />}

@@ -1,6 +1,8 @@
 import { Route } from 'react-router-dom';
 import { lazy } from 'react';
 
+import { navigateTo403 } from '../utils/routeUtils';
+
 const Documentation = lazy(() => import('../Pages/Documentation/Documentation'));
 const DevelopmentDocumentationList = lazy(() =>
   import('../Pages/Documentation/Development/DevelopmentDocumentationList')
@@ -20,7 +22,7 @@ const OrganizerDocumentation = lazy(() =>
 );
 const Faq = lazy(() => import('../Pages/Faq/Faq'));
 
-export function DocumentationRoute() {
+export function DocumentationRoute({ isAdmin }) {
   return (
     <>
       <Route path="/documentation" element={<Documentation />} />
@@ -29,8 +31,19 @@ export function DocumentationRoute() {
       <Route path="/documentation/public/:urlSlug" element={<PublicDocumentation />} />
       <Route path="/documentation/organizer/:urlSlug" element={<OrganizerDocumentation />} />
       <Route path="/documentation/organizer" element={<OrganizerDocumentationList />} />
-      <Route path="/documentation/development" element={<DevelopmentDocumentationList />} />
-      <Route path="/documentation/development/:urlSlug" element={<DevelopmentDocumentation />} />
+
+      {/* Документация разработчика доступна только админу. */}
+      {isAdmin ? (
+        <>
+          <Route path="/documentation/development" element={<DevelopmentDocumentationList />} />
+          <Route
+            path="/documentation/development/:urlSlug"
+            element={<DevelopmentDocumentation />}
+          />
+        </>
+      ) : (
+        navigateTo403('/documentation/development/*')
+      )}
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import { documentChapters } from '../../assets/documents';
+import { useUserRole } from '../../hook/useUserRole';
 import { HelmetComponent } from '../../components/Helmets/HelmetComponent';
 import { DOCUMENTATION_HELMET_PROPS } from '../../assets/helmet-props';
 import useTitle from '../../hook/useTitle';
@@ -12,6 +13,15 @@ import styles from './Index.module.css';
  */
 export default function DocumentationPage() {
   useTitle('Документация и справочные материалы');
+
+  const { isAdmin } = useUserRole();
+
+  // Разделы документации по доступным ролям: раздел разработчика виден только админу.
+  const roles = ['all', ...(isAdmin ? ['admin'] : [])];
+
+  const availableChapters = documentChapters.filter(({ permissions }) =>
+    permissions.some((p) => roles.includes(p))
+  );
 
   return (
     <>
@@ -34,7 +44,7 @@ export default function DocumentationPage() {
             </p>
 
             <div className={styles.grid}>
-              {documentChapters.map(({ type, label, icon, description }) => (
+              {availableChapters.map(({ type, label, icon, description }) => (
                 <article key={type} className={styles.card}>
                   <Link to={`/documentation/${type}`} className={styles.cardLink}>
                     <div className={styles.cardHeader}>
