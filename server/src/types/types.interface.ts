@@ -779,6 +779,8 @@ export type TZwiftTokenDto = {
   } | null; // Может быть null, если декодирование не удалось.
   username: string; // Имя пользователя (email бота).
   importance: 'main' | 'secondary'; // Важность токена.
+  isExpired: boolean; // Истек ли срок действия токена.
+  isPasswordSaved: boolean; // Сохранены ли в БД логин и пароль бота для обновления токена.
 };
 
 /**

@@ -6,7 +6,7 @@ import { TClubsZwiftDto, TResponseClubsFromDB } from '../../types/types.interfac
 import { transformClubsZwiftToDto } from '../../dto/clubsZwift.js';
 import { ClubZwift } from '../../types/zwiftAPI/clubFromZwift.interface.js';
 import { getRequest } from '../zwift/api/request-get.js';
-import { ZwiftToken } from '../../Model/ZwiftToken.js';
+import { getValidAccessToken } from '../zwift/token.js';
 import { User } from '../../Model/User.js';
 import { TClubZwift } from '../../types/model.interface.js';
 import { PeriodSubscriptionService } from '../PeriodSubscriptionService.js';
@@ -99,21 +99,14 @@ export async function getClubZwiftService({
   organizerId: ObjectId;
 }): Promise<TResponseService<ClubZwift>> {
   // Получение токена организатора.
-
-  const tokenDB = await ZwiftToken.findOne(
-    { organizer: organizerId },
-    { token: true, _id: false, iv: true }
-  ).lean<{
-    token: string;
-  }>();
-
-  if (!tokenDB) {
-    throw new Error('Не найдет token доступа для бота-модератора клубов в Zwift!');
-  }
+  const token = await getValidAccessToken({
+    filter: { organizer: organizerId },
+    errorMessage: 'Не найдет token доступа для бота-модератора клубов в Zwift!',
+  });
 
   const url = `clubs/club/${clubId}`;
 
-  const club: ClubZwift | null = await getRequest({ url, tokenOrganizer: tokenDB.token });
+  const club: ClubZwift | null = await getRequest({ url, tokenOrganizer: token });
 
   if (!club) {
     throw new Error(`Не найден Клуб с id:${clubId} в ZwiftAPI!`);

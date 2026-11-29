@@ -252,6 +252,8 @@ export type TZwiftToken = {
   token: string;
   username: string; // e-mail бота-модератора используется вместо username.
   iv: string; // IV для дешифровки
+  password?: string; // Зашифрованный пароль бота-модератора для обновления токена.
+  passwordIv?: string; // IV для дешифровки пароля.
   importance: 'main' | 'secondary';
   createdAt: Date;
   updatedAt: Date;

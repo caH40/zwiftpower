@@ -78,6 +78,17 @@ export default function OrganizerBots({ organizerId }) {
     // Сброс данных в хранилище для текущего компонента.
     return () => dispatch(resetOrganizerModerator());
   }, []);
+
+  // Показ формы, если токен просрочен, а данные бота (логин и пароль) не сохранены в БД.
+  useEffect(() => {
+    const expiredToken = tokens.find((elm) => elm.isExpired && !elm.isPasswordSaved);
+
+    if (expiredToken) {
+      setToken(expiredToken);
+      setIsVisibleForm(true);
+    }
+  }, [tokens]);
+
   return (
     <section className={styles.wrapper}>
       <p>
@@ -86,7 +97,10 @@ export default function OrganizerBots({ organizerId }) {
       </p>
       <p>В клубе необходимо Боту предоставить права модератора клуба.</p>
       <p>После ввода логина(email) и пароля, Звифт генерирует токен-доступа.</p>
-      <p>Пароль от Бота не сохраняется в БД, сохраняется токен-доступа.</p>
+      <p>
+        Логин и пароль Бота сохраняются в БД в зашифрованном виде. По ним автоматически
+        генерируется новый токен-доступа, когда срок действия текущего токена истекает.
+      </p>
 
       <div className={styles.spacer__cards}>
         {status !== 'loading' &&

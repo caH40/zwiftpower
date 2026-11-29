@@ -40,10 +40,10 @@ export async function putOrganizerBotZwiftService({
     throw new Error('token не сгенерирован!');
   }
 
-  // Сохранение обновленного токена в БД.
+  // Сохранение обновленного токена, логина и пароля (шифруется в схеме модели) в БД.
   await ZwiftToken.findOneAndUpdate(
     { organizer: organizerId, importance },
-    { $set: { organizerId, token, username } },
+    { $set: { organizerId, token, username, password } },
     { upsert: true }
   );
 

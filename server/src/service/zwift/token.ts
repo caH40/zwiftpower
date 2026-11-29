@@ -1,6 +1,7 @@
 import axios from 'axios';
+import jwt from 'jsonwebtoken';
 import qs from 'qs';
-import { Types } from 'mongoose';
+import { FilterQuery, Types } from 'mongoose';
 
 import { ZwiftToken } from '../../Model/ZwiftToken.js';
 import {
@@ -13,6 +14,9 @@ import {
 import { handleAndLogError } from '../../errors/error.js';
 import { Club } from '../../Model/Club.js';
 import { Organizer } from '../../Model/Organizer.js';
+
+//types
+import { TZwiftToken } from '../../types/model.interface.js';
 
 const zwiftUsers = [
   {
@@ -28,19 +32,87 @@ const zwiftUsers = [
 ];
 
 /**
+ * Проверка срока действия токена доступа по данным из JWT.
+ * Если срок действия определить не удалось, то токен считается действующим.
+ */
+function isTokenExpired(token: string): boolean {
+  const payload = jwt.decode(token) as { exp?: number } | null;
+
+  if (!payload?.exp) {
+    return false;
+  }
+
+  return payload.exp * 1000 <= Date.now();
+}
+
+type ParamsGetValidAccessToken = {
+  filter: FilterQuery<TZwiftToken>;
+  errorMessage: string;
+  credentials?: { email: string; password: string };
+};
+
+/**
+ * Получение рабочего токена доступа из БД.
+ * Если срок действия токена не истек, то возвращается сохраненный в БД токен.
+ * Если срок действия токена истек, то с использованием сохраненных в БД логина и пароля
+ * бота генерируется новый токен, который сохраняется в БД и возвращается для работы.
+ */
+export async function getValidAccessToken({
+  filter,
+  errorMessage,
+  credentials,
+}: ParamsGetValidAccessToken): Promise<string> {
+  const tokenDB = await ZwiftToken.findOne(filter).lean<{
+    _id: Types.ObjectId;
+    token: string;
+    username?: string;
+    password?: string;
+  }>();
+
+  if (!tokenDB?.token) {
+    throw new Error(errorMessage);
+  }
+
+  // Срок действия токена не истек, поэтому используется сохраненный в БД токен.
+  if (!isTokenExpired(tokenDB.token)) {
+    return tokenDB.token;
+  }
+
+  // Для генерации нового токена нужны логин и пароль бота.
+  const email = tokenDB.username || credentials?.email;
+  const password = tokenDB.password || credentials?.password;
+
+  if (!email || !password) {
+    throw new Error(
+      'Срок действия токена доступа истек, а логин и пароль бота не сохранены в БД. Введите данные бота на странице "Модератор ботом".'
+    );
+  }
+
+  // Генерация нового токена доступа.
+  const token = await generateAccessTokenZwift({ email, password });
+
+  if (!token) {
+    throw new Error('Новый токен доступа не сгенерирован!');
+  }
+
+  // Сохранение нового токена в БД (шифрование выполняется в схеме модели ZwiftToken).
+  await ZwiftToken.findOneAndUpdate({ _id: tokenDB._id }, { $set: { token } });
+
+  return token;
+}
+
+/**
  * Получение токена доступа к API Zwift с логином username
  */
 export async function getAccessToken(isMainToken?: boolean) {
   const importance = isMainToken ? 'main' : 'secondary';
-  const username = isMainToken ? zwiftUsers[0].username : zwiftUsers[1].username;
+  const user = isMainToken ? zwiftUsers[0] : zwiftUsers[1];
 
-  const tokenDB = await ZwiftToken.findOne({ username, importance });
-
-  if (!tokenDB) {
-    throw new Error('Токен не найден!');
-  }
-
-  return tokenDB.token;
+  return getValidAccessToken({
+    filter: { username: user.username, importance },
+    errorMessage: 'Токен не найден!',
+    credentials: { email: user.username, password: user.password },
+  });
 }
 
 /**
@@ -63,18 +135,10 @@ export async function getAccessTokenOrganizer({
     throw new Error('Не найден клуб в БД в котором создается Эвент!');
   }
 
-  const tokenDB = await ZwiftToken.findOne(
-    { organizer: clubDB.organizer, importance: importanceToken },
-    { token: true, iv: true, _id: false }
-  ).lean<{
-    token: string;
-  }>();
-
-  if (!tokenDB) {
-    throw new Error('Не найдет token доступа для бота-модератора клубов в Zwift!');
-  }
-
-  return tokenDB.token;
+  return getValidAccessToken({
+    filter: { organizer: clubDB.organizer, importance: importanceToken },
+    errorMessage: 'Не найдет token доступа для бота-модератора клубов в Zwift!',
+  });
 }
 
 type ParamsGetTokenForEvent = {
@@ -106,15 +170,10 @@ export async function getTokenForEvent({
     query = { organizer: organizerDB._id };
   }
 
-  const tokenDB = await ZwiftToken.findOne(query, { _id: false, token: true, iv: true }).lean<{
-    token: string | null;
-  }>();
-
-  if (!tokenDB?.token) {
-    throw new Error('Не найдет token доступа для бота-модератора клубов в Zwift!');
-  }
-
-  return tokenDB.token;
+  return getValidAccessToken({
+    filter: { organizer: query.organizer },
+    errorMessage: 'Не найдет token доступа для бота-модератора клубов в Zwift!',
+  });
 }
 
 /**

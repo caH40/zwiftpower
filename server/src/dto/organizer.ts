@@ -31,12 +31,19 @@ export function transformZwiftTokenToDto(
         }
       : null;
 
+  // Проверка срока действия токена.
+  const isExpired = tokenDecoded
+    ? new Date(tokenDecoded.expiresAt).getTime() <= Date.now()
+    : false;
+
   return {
     _id: String(token._id),
     organizerId: token.organizer.toString(),
     tokenDecoded,
     username: token.username,
     importance: token.importance,
+    isExpired,
+    isPasswordSaved: Boolean(token.password && token.passwordIv),
   };
 }
 
