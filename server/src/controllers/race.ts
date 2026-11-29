@@ -2,19 +2,18 @@ import { Request, Response } from 'express';
 
 import { deleteEventAndResultsService } from '../service/race/events-delete.js';
 import { postEventService } from '../service/race/event_post/events-post.js';
-import { putEventService } from '../service/race/events-put.js';
 import { getEventAndSignedRidersService } from '../service/race/eventAndSignedRiders/eventAndSignedRiders.js';
 import {
   getEventsForSeriesService,
   getEventsService,
 } from '../service/race/events_list/events.js';
-import { putResultsService } from '../service/race/results-put.js';
 import { getResultsService } from '../service/race/results.js';
 import { handleAndLogError, handleErrorInController } from '../errors/error.js';
 import { checkModeratorClub } from '../service/moderator-club.js';
 import { eventParamsDto } from '../dto/eventParams.dto.js';
 import { getNextWeekRacesService } from '../service/race/events_list/next-week.js';
 import { SeriesOrganizerController } from './SeriesOrganizer.js';
+import { enqueueUpdate, getUpdateJob, TEnqueueUpdateResult } from '../service/jobs/queue.js';
 
 // types
 import { GetEvents, PostEvent } from '../types/http.interface.js';
@@ -73,20 +72,50 @@ export async function postEvent(req: Request, res: Response) {
   }
 }
 /**
- * Обновление данных Эвента и зарегистрированных райдеров в БД после запроса Модератора
+ * Ответ клиенту на постановку обновления в очередь.
+ */
+function sendUpdateQueued(res: Response, result: TEnqueueUpdateResult) {
+  if (result.state === 'created') {
+    return res.status(202).json({ message: result.message, jobId: result.jobId });
+  }
+
+  if (result.state === 'active') {
+    return res.status(409).json({ message: result.message, jobId: result.jobId });
+  }
+
+  if (result.state === 'offline') {
+    return res.status(503).json({ message: result.message });
+  }
+
+  const minutes = Math.max(1, Math.ceil(result.retryAfter / 60));
+
+  return res.status(429).json({
+    message: `${result.message}: через ${minutes} мин`,
+    retryAfter: result.retryAfter,
+  });
+}
+
+/**
+ * Обновление данных Эвента и зарегистрированных райдеров в БД после запроса Модератора.
+ * Тяжёлое обновление выполняется в zp-worker, контроллер только ставит задачу в очередь.
  */
 export async function putEvent(req: Request, res: Response) {
   try {
     const { userId } = req.params;
     const eventId: number = req.body.eventId;
 
-    const eventUpdated = await putEventService(eventId, userId);
-    res.status(201).json(eventUpdated);
+    if (!eventId) {
+      throw new Error('Нет eventId!');
+    }
+
+    const result = await enqueueUpdate({ type: 'signed', eventId, requestedBy: userId });
+
+    return sendUpdateQueued(res, result);
   } catch (error) {
     handleAndLogError(error);
-    if (error instanceof Error) {
-      res.status(400).json({ message: error.message });
-    }
+
+    const message = error instanceof Error ? error.message : 'Неизвестная ошибка';
+    return res.status(400).json({ message });
   }
 }
 
@@ -109,20 +138,52 @@ export async function deleteEvent(req: Request, res: Response) {
 }
 
 /**
- * Обновление результатов Эвента
+ * Обновление результатов Эвента.
+ * Тяжёлое обновление выполняется в zp-worker, контроллер только ставит задачу в очередь.
  */
 export async function putResults(req: Request, res: Response) {
   try {
     const { userId } = req.params;
     const eventId: number = req.body.eventId;
 
-    const resultsUpdated = await putResultsService(eventId, userId);
-    res.status(201).json(resultsUpdated);
+    if (!eventId) {
+      throw new Error('Нет eventId!');
+    }
+
+    const result = await enqueueUpdate({ type: 'results', eventId, requestedBy: userId });
+
+    return sendUpdateQueued(res, result);
   } catch (error) {
     handleAndLogError(error);
-    if (error instanceof Error) {
-      res.status(400).json({ message: error.message });
+
+    const message = error instanceof Error ? error.message : 'Неизвестная ошибка';
+    return res.status(400).json({ message });
+  }
+}
+
+/**
+ * Состояние задачи обновления данных Эвента (для опроса с клиента).
+ */
+export async function getUpdateJobStatus(req: Request, res: Response) {
+  try {
+    const { jobId } = req.params;
+
+    if (!jobId) {
+      throw new Error('Нет jobId!');
     }
+
+    const job = await getUpdateJob(jobId);
+
+    if (!job) {
+      return res.status(404).json({ message: 'Задача обновления не найдена' });
+    }
+
+    return res.status(200).json(job);
+  } catch (error) {
+    handleAndLogError(error);
+
+    const message = error instanceof Error ? error.message : 'Неизвестная ошибка';
+    return res.status(400).json({ message });
   }
 }
 

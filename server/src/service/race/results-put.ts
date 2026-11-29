@@ -6,21 +6,19 @@ import { updateResultsEvent } from '../updates/results_event/result-event.js';
 import { EventWithSubgroup } from '../../types/types.interface.js';
 import { getTokenForEvent } from '../zwift/token.js';
 import { TeamScoreAggregator } from '../TeamScoreAggregator/TeamScoreAggregator.js';
+import { getSeasonPeriod } from '../../utils/season.js';
 
 /**
- * Ручное обновление результатов Эвента по запросу модератора
+ * Медленное (полное) обновление результатов Эвента по запросу модератора.
+ * Пересчёт рейтинга команд выполняется отдельной задачей с низким приоритетом.
  */
-export async function putResultsService(
-  eventId: number,
-  userId: string,
-  seasonLabel: string = '2025-2026'
-) {
+export async function putResultsService(eventId: number, userId?: string) {
   const eventDB = await ZwiftEvent.findOne({ id: eventId })
     .populate('eventSubgroups')
     .lean<EventWithSubgroup>();
 
   if (!eventDB) {
-    throw new Error(`Не найден Эвент ${eventId} для удаления из БД`);
+    throw new Error(`Не найден Эвент ${eventId} для обновления результатов`);
   }
 
   const token = await getTokenForEvent({
@@ -30,10 +28,6 @@ export async function putResultsService(
 
   await updateResultsEvent(eventDB, token, false);
 
-  // Обновление таблицы рейтинга команд.
-  const service = new TeamScoreAggregator();
-  await service.recalculateTeamSeasonRating(seasonLabel);
-
   // логирование действия
   if (userId) {
     const description = 'updateEventResultsInDB';
@@ -42,4 +36,29 @@ export async function putResultsService(
   }
 
   return { message: `Обновлены результаты заезда "${eventDB.name}"` };
+}
+
+/**
+ * Пересчёт рейтинга команд сезона, в котором проводился заезд.
+ */
+export async function recalculateTeamRatingService(eventId: number) {
+  const eventDB = await ZwiftEvent.findOne(
+    { id: eventId },
+    { _id: false, eventStart: true }
+  ).lean<{ eventStart: Date }>();
+
+  if (!eventDB) {
+    throw new Error(`Не найден Эвент ${eventId} для пересчёта рейтинга команд`);
+  }
+
+  const season = getSeasonPeriod(new Date(eventDB.eventStart));
+
+  if (!season) {
+    return { message: `Не определён сезон для пересчёта рейтинга команд (заезд ${eventId})` };
+  }
+
+  const service = new TeamScoreAggregator();
+  await service.recalculateTeamSeasonRating(season.label);
+
+  return { message: `Обновлён рейтинг команд сезона ${season.label}` };
 }

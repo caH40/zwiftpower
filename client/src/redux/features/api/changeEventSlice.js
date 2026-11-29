@@ -18,9 +18,9 @@ export const fetchChangeEvent = createAsyncThunk(
         data: { eventId },
       });
 
-      const { message } = response.data;
+      const { message, jobId } = response.data;
       thunkAPI.dispatch(getAlert({ message, type: 'success', isOpened: true }));
-      return message;
+      return { message, jobId };
     } catch (error) {
       const message = error.response.data.message || error.message;
       thunkAPI.dispatch(getAlert({ message, type: 'error', isOpened: true }));

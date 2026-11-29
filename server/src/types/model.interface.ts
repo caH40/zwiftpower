@@ -1078,3 +1078,47 @@ export type TTeamSeasonRating = {
   createdAt: Date; // Дата создания записи.
   updatedAt: Date; // Дата обновления записи.
 };
+
+/**
+ * Тип тяжёлой задачи обновления данных, выполняемой в отдельном процессе zp-worker.
+ * - signed: обновление параметров заезда и зарегистрированных участников;
+ * - results: обновление результатов заезда;
+ * - rating: пересчёт рейтинга команд сезона (низкий приоритет).
+ */
+export type TUpdateJobType = 'signed' | 'results' | 'rating';
+
+/**
+ * Статус задачи обновления.
+ */
+export type TUpdateJobStatus = 'pending' | 'running' | 'done' | 'error';
+
+/**
+ * Задача обновления данных заезда из очереди zp-worker.
+ */
+export type TUpdateJob = {
+  type: TUpdateJobType;
+  eventId: number;
+  requestedBy?: string;
+  status: TUpdateJobStatus;
+  isActive: boolean; // true для задач в статусах pending и running.
+  priority: number;
+  attempts: number;
+  message?: string;
+  error?: string;
+  startedAt?: Date;
+  finishedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+/**
+ * Блокировка обновления сущности (общая для zp-server, zp-worker и zp-update).
+ * Пока lockedUntil в будущем, обновление этой сущности не запускается.
+ */
+export type TUpdateLock = {
+  key: string; // Например, results:5325771.
+  lockedUntil: Date;
+  jobId?: string;
+  createdAt: Date;
+  updatedAt: Date;
+};

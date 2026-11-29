@@ -4,11 +4,14 @@ import { checkDurationUpdating } from '../results-check.js';
 import { updateResultsEvent } from './result-event.js';
 import { millisecondsIn2Hours, millisecondsIn30Minutes } from '../../../assets/date.js';
 import { getTokenForEvent } from '../../zwift/token.js';
+import { acquireLock, getLockKey, releaseLock } from '../../jobs/lock.js';
 
 // types
 import { EventWithSubgroup } from '../../../types/types.interface.js';
 import { TeamScoreAggregator } from '../../TeamScoreAggregator/TeamScoreAggregator.js';
 import { getSeasonPeriod } from '../../../utils/season.js';
+
+const jobId = 'zp-update';
 
 /**
  * Обновление всех результатов Эвентов которые не имеют результатов ( hasResults: false )
@@ -38,13 +41,23 @@ export async function scheduleResultsUpdate() {
       // обновляются результаты после 30 минут после старта и пока  hasResults: false
       // isLastUpdate: true происходит быстрое обновление результатов
       if (needUpdate) {
-        // быстро обновлять результаты, если не последнее обновление
-        const token = await getTokenForEvent({
-          organizerLabel: event.organizer,
-          organizerId: event.organizerId,
-        });
-        const isFast = !isLastUpdate;
-        await updateResultsEvent(event, token, isFast);
+        const key = getLockKey('results', event.id);
+        const isLocked = await acquireLock({ key, jobId, type: 'results' });
+
+        // Заезд обновляется вручную в zp-worker — пропускаем обновление по расписанию.
+        if (isLocked) {
+          try {
+            // быстро обновлять результаты, если не последнее обновление
+            const token = await getTokenForEvent({
+              organizerLabel: event.organizer,
+              organizerId: event.organizerId,
+            });
+            const isFast = !isLastUpdate;
+            await updateResultsEvent(event, token, isFast);
+          } finally {
+            await releaseLock({ key, jobId });
+          }
+        }
       }
 
       const season = getSeasonPeriod(new Date(event.eventStart));

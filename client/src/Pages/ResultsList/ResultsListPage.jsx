@@ -8,6 +8,7 @@ import TableResults from '../../components/Tables/TableResults/TableResults';
 import { fetchEvents } from '../../redux/features/api/eventsSlice';
 import { fetchUpdateResult } from '../../redux/features/api/resultsUpdateSlice';
 import { fetchChangeEvent } from '../../redux/features/api/changeEventSlice';
+import { waitUpdateJob } from '../../api/update-job';
 import { createResultListMenus } from '../../redux/features/popupTableResultsListSlice';
 import Pagination from '../../components/UI/Pagination/Pagination';
 import FilterBoxForTable from '../../components/UI/FilterBoxForTable/FilterBoxForTable';
@@ -54,8 +55,30 @@ function ResultsListPage() {
     dispatch(createResultListMenus(eventsResults));
   }, [dispatch, eventsResults]);
 
-  const updateResults = (eventId) => {
-    dispatch(fetchUpdateResult(eventId)).then((r) => setTrigger((p) => !p));
+  // Ожидание завершения задачи обновления (выполняется в zp-worker) и обновление данных страницы.
+  const waitUpdateJobAndRefresh = async (res) => {
+    if (res.meta.requestStatus === 'fulfilled' && res.payload?.jobId) {
+      try {
+        const job = await waitUpdateJob(res.payload.jobId);
+        dispatch(
+          getAlert({
+            message: job.message || res.payload.message,
+            type: 'success',
+            isOpened: true,
+          })
+        );
+      } catch (error) {
+        dispatch(getAlert({ message: error.message, type: 'error', isOpened: true }));
+      }
+    }
+
+    setTrigger((p) => !p);
+  };
+
+  const updateResults = async (eventId) => {
+    const res = await dispatch(fetchUpdateResult(eventId));
+
+    await waitUpdateJobAndRefresh(res);
   };
 
   const removeEvent = (eventId, eventName) => {
@@ -77,10 +100,10 @@ function ResultsListPage() {
     );
   };
 
-  const updateEventAndSinged = (eventId) => {
-    dispatch(fetchChangeEvent({ operation: 'put', eventId })).then((r) =>
-      setTrigger((p) => !p)
-    );
+  const updateEventAndSinged = async (eventId) => {
+    const res = await dispatch(fetchChangeEvent({ operation: 'put', eventId }));
+
+    await waitUpdateJobAndRefresh(res);
   };
 
   return (

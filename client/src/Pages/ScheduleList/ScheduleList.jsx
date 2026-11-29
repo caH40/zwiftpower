@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { getAlert } from '../../redux/features/alertMessageSlice';
 import { fetchChangeEvent } from '../../redux/features/api/changeEventSlice';
+import { waitUpdateJob } from '../../api/update-job';
 import { fetchEvents } from '../../redux/features/api/eventsSlice';
 import { createScheduleMenus } from '../../redux/features/popupTableScheduleSlice';
 import useTitle from '../../hook/useTitle';
@@ -53,10 +54,26 @@ function ScheduleList() {
     dispatch(createScheduleMenus(eventsSchedule));
   }, [dispatch, eventsSchedule]);
 
-  const updateEventAndSinged = (eventId) => {
-    dispatch(fetchChangeEvent({ operation: 'put', eventId })).then((r) =>
-      setTrigger((p) => !p)
-    );
+  // Обновление данных заезда и зарегистрированных участников (задача в zp-worker).
+  const updateEventAndSinged = async (eventId) => {
+    const res = await dispatch(fetchChangeEvent({ operation: 'put', eventId }));
+
+    if (res.meta.requestStatus === 'fulfilled' && res.payload?.jobId) {
+      try {
+        const job = await waitUpdateJob(res.payload.jobId);
+        dispatch(
+          getAlert({
+            message: job.message || res.payload.message,
+            type: 'success',
+            isOpened: true,
+          })
+        );
+      } catch (error) {
+        dispatch(getAlert({ message: error.message, type: 'error', isOpened: true }));
+      }
+    }
+
+    setTrigger((p) => !p);
   };
 
   const removeEvent = (eventId, eventName) => {
