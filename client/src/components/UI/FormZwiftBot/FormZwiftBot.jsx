@@ -8,7 +8,7 @@ import styles from './FormZwiftBot.module.css';
 /**
  * Форма ввода данных для бота-модератора клуба в Zwift.
  */
-export default function FormZwiftBot({ sendForm, token }) {
+export default function FormZwiftBot({ sendForm, token, formRef }) {
   const [username, setUsername] = useState(token?.username || '');
   const [password, setPassword] = useState('');
 
@@ -21,7 +21,7 @@ export default function FormZwiftBot({ sendForm, token }) {
   };
 
   return (
-    <form className={styles.wrapper}>
+    <form className={styles.wrapper} ref={formRef}>
       <h2 className={styles.title}>{`Обновление токена бота-модератора (${
         token.importance === 'main' ? 'основного' : 'дополнительного'
       })`}</h2>

@@ -1,4 +1,6 @@
-import { getTimerLocal } from '../../utils/date-local';
+import cn from 'classnames';
+
+import { getTimeLeft, getTimerLocal } from '../../utils/date-local';
 import IconDelete from '../icons/IconDelete';
 import IconEdit from '../icons/IconEdit';
 
@@ -23,6 +25,9 @@ import styles from './CardBotZwift.module.css';
  * @property {boolean} isPasswordSaved - Сохранены ли в БД логин и пароль бота для обновления токена.
  */
 export default function CardBotZwift({ token, handlerDelete, handlerEdit }) {
+  // Подсветка даты истечения токена: красным, если токен просрочен, зелёным, если действует.
+  const expiryDateCls = token.isExpired ? styles.expired : styles.active;
+
   return (
     <section className={styles.wrapper}>
       <h2 className={styles.title}>
@@ -52,8 +57,13 @@ export default function CardBotZwift({ token, handlerDelete, handlerEdit }) {
         {token.tokenDecoded && (
           <>
             <dt className={styles.term}>Время истечения токена</dt>
-            <dd className={styles.description}>
+            <dd className={cn(styles.description, styles.expiry, expiryDateCls)}>
               {getTimerLocal(token.tokenDecoded.expiresAt, 'DDMMYYHms')}
+            </dd>
+
+            <dt className={styles.term}>Сколько ещё действителен токен</dt>
+            <dd className={styles.description}>
+              {getTimeLeft(token.tokenDecoded.expiresAt)}
             </dd>
 
             <dt className={styles.term}>Время выпуска токена</dt>

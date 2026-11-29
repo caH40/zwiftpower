@@ -63,6 +63,42 @@ export function getTimerLocal(date, timeFormat, long) {
   }
 }
 
+// склонение существительного по числу
+function getDeclension(number, one, few, many) {
+  const mod10 = number % 10;
+  const mod100 = number % 100;
+
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+
+  return many;
+}
+
+/**
+ * Сколько времени осталось до даты, или прошло после даты: 'осталось 2 дня', 'истёк 3 часа назад'.
+ * @param {string | number} date дата в миллисекундах или в виде строки
+ */
+export function getTimeLeft(date) {
+  const diff = new Date(date).getTime() - Date.now();
+  const minutes = Math.floor(Math.abs(diff) / (60 * 1000));
+
+  let value;
+
+  if (minutes >= 24 * 60) {
+    const days = Math.floor(minutes / (24 * 60));
+    value = `${days} ${getDeclension(days, 'день', 'дня', 'дней')}`;
+  } else if (minutes >= 60) {
+    const hours = Math.floor(minutes / 60);
+    value = `${hours} ${getDeclension(hours, 'час', 'часа', 'часов')}`;
+  } else if (minutes >= 1) {
+    value = `${minutes} ${getDeclension(minutes, 'минута', 'минуты', 'минут')}`;
+  } else {
+    value = 'менее минуты';
+  }
+
+  return diff >= 0 ? `осталось ${value}` : `истёк ${value} назад`;
+}
+
 // формирование времени и даты для input
 export function getDateTimeStart(dateRaw) {
   const dateRawNumber = new Date(dateRaw).getTime();

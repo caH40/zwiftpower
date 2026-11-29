@@ -1,5 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   fetchPutOrganizerBotsModerator,
@@ -24,6 +24,7 @@ import styles from './OrganizerBots.module.css';
 export default function OrganizerBots({ organizerId }) {
   const [isVisibleForm, setIsVisibleForm] = useState(false);
   const [token, setToken] = useState({ importance: 'main' });
+  const formRef = useRef(null);
   useTitle('Модератор ботом');
   const { tokens, status } = useSelector((state) => state.organizerModerator);
   const dispatch = useDispatch();
@@ -32,6 +33,14 @@ export default function OrganizerBots({ organizerId }) {
   const handlerEdit = (importance) => {
     setIsVisibleForm(true);
     setToken(tokens.find((elm) => elm.importance === importance));
+
+    // Опускаем экран до первого поля ввода формы после её отображения.
+    setTimeout(() => {
+      formRef.current?.querySelector('input')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 0);
   };
 
   // Обработчик удаления токена и бота.
@@ -117,7 +126,7 @@ export default function OrganizerBots({ organizerId }) {
 
       {/* !tokens.length если токенов нет, то добавляется новый */}
       {status !== 'loading' && (isVisibleForm || !tokens.length) && (
-        <FormZwiftBot token={token} sendForm={sendForm} />
+        <FormZwiftBot token={token} sendForm={sendForm} formRef={formRef} />
       )}
     </section>
   );
