@@ -6,7 +6,6 @@ import {
   TOrganizer,
   TPoll,
   TSeries,
-  TSiteServicePrice,
   TStageResult,
   TTeam,
   TTeamMember,
@@ -20,7 +19,6 @@ import {
   TSeriesAllPublicResponseDB,
   TSeriesOnePublicResponseDB,
 } from './mongodb-response.types.js';
-import { TPaymentNotification } from './payment.types.js';
 import { TUserAnonymized, TUserWithFLLZ } from './poll.types.js';
 import { TTeamLeaderboard } from './team.types.js';
 import { EventWithSubgroup, TRaceSeriesCategories } from './types.interface.js';
@@ -271,25 +269,6 @@ export type TStageWithoutProfileData = Omit<
   TGeneralClassificationDB['stages'][number],
   'profileData'
 >;
-
-export type TPaymentNotificationDto = Omit<
-  TPaymentNotification,
-  '_id' | 'user' | 'capturedAt' | 'expiresAt' | 'createdAt'
-> & {
-  _id: string;
-  user: string;
-  capturedAt?: string;
-  expiresAt?: string;
-  createdAt: string;
-};
-
-/**
- * DTO получения результатов этапа серии.
- */
-export type TSiteServicePriceDto = Omit<
-  TSiteServicePrice,
-  '_id' | 'createdAt' | 'updatedAt'
-> & { _id: string; createdAt: string; updatedAt: string };
 
 export type TTeamForListDto = Pick<TTeam, 'name' | 'shortName' | 'urlSlug'> & {
   _id: string;

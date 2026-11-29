@@ -27,12 +27,6 @@ import { EventSubgroupFromZwiftAPI } from './zwiftAPI/eventsDataFromZwift.interf
 import { TStagesPublicResponseDB } from './mongodb-response.types.js';
 import { TStagesPublicDto } from './dto.interface.js';
 import {
-  TEntityNameForSlot,
-  TSlotOrigin,
-  TSubscriptionPeriodSlot,
-} from './site-service.type.js';
-import { TCurrency, TPurchaseMetadata, TPurchaseUnit } from './payment.types.js';
-import {
   DOCUMENTATION_TYPES,
   EXTERNAL_SERVICES,
   RACE_CUSTOM_TYPES,
@@ -994,45 +988,6 @@ export type TAllStageOrders = {
   scoringStageOrders: number[]; // Номера этапов результаты которых учитываются в ГС.
   requiredStageOrders: number[]; // Номера обязательных этапов для ГС.
   allStageOrders: number[]; // Все номера этапов в Серии заездов.
-};
-
-export type TManageServiceSlotsParams = {
-  origin: TSlotOrigin;
-  user: Types.ObjectId | string;
-  metadata: TPurchaseMetadata;
-  amount: {
-    value: number;
-    currency: TCurrency;
-  };
-  description: string;
-};
-export type THandlePeriodUnitParams = Omit<TManageServiceSlotsParams, 'metadata'> & {
-  metadata: {
-    quantity: number;
-    entityName: TEntityNameForSlot;
-    unit: Exclude<TPurchaseUnit, 'piece'>;
-  };
-};
-
-export type TSubscriptionPeriodSlotWithEntity = TSubscriptionPeriodSlot & {
-  expired: boolean;
-  entityName: TEntityNameForSlot;
-  id: number;
-};
-
-/**
- * Тарифный план на сервис сайта.
- */
-export type TPricingPlan = {
-  id: string; // id тарифного плана.
-  amount: {
-    value: number; // Числовое значение цены.
-    currency: TCurrency; // Валюта (например, "RUB", "USD").
-  };
-  item: {
-    quantity: number;
-    unit: TPurchaseUnit;
-  };
 };
 
 export type TAudioType = 'notification' | 'warning' | 'chat';

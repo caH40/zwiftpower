@@ -30,7 +30,6 @@ import {
   getRidersMeta,
   getScheduleListMeta,
   getSeriesMeta,
-  getSiteServicesMeta,
   getStatisticsMeta,
   getStreamsMeta,
   getTeamRankingMeta,
@@ -52,7 +51,6 @@ export const metaHandlers: Record<string, (url: string) => Promise<MetaTags> | M
   '/documentation/public': getPublicDocumentationMeta,
   '/documentation/organizer': getOrganizerDocumentationMeta,
   '/documentation/development': getDevelopmentDocumentationMeta,
-  '/site-services': getSiteServicesMeta,
   '/prizes': getPrizesAllMeta,
   '/documentation': getDocumentationMeta,
 };

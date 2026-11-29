@@ -54,10 +54,6 @@ import { streamsReducers } from './streams';
 import { organizerReducers } from './organizer';
 import { organizersPublicReducers } from './organizers-public';
 import { seriesOrganizerReducers, seriesPublicReducers } from './series';
-import { siteServiceReducers } from './site-services';
-import { paymentReducers } from './payment';
-import { paymentNotificationsReducers } from './payment-notifications';
-import { siteServicePriceReducers } from './site-service-price';
 import { teamReducers } from './team';
 import { teamMemberReducers } from './team-member';
 import { documentsReducers } from './documents';
@@ -117,10 +113,6 @@ export default configureStore({
     ...organizersPublicReducers,
     ...seriesOrganizerReducers,
     ...seriesPublicReducers,
-    ...siteServiceReducers,
-    ...paymentReducers,
-    ...paymentNotificationsReducers,
-    ...siteServicePriceReducers,
     ...teamReducers,
     ...teamMemberReducers,
     ...documentsReducers,

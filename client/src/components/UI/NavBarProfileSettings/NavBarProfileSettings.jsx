@@ -3,10 +3,7 @@ import { useSelector } from 'react-redux';
 import cn from 'classnames';
 
 import { addClasses as cns } from '../../../utils/additional-classes';
-import {
-  profileSettingsButtons,
-  profileSettingsOtherButtons,
-} from '../../../assets/profile-buttons';
+import { profileSettingsButtons } from '../../../assets/profile-buttons';
 
 import styles from './NavBarProfileSettings.module.css';
 
@@ -47,20 +44,6 @@ function NavBarProfileSettings({ zwiftId, addCls }) {
             {profileSettingsButtons.map((buttonLink, index) => (
               <NavLink
                 className={({ isActive }) => getStyle(profileSettingsButtons, isActive, index)}
-                to={`/profile/${zwiftId}/settings/${buttonLink.page}`}
-                key={buttonLink.id}
-              >
-                {buttonLink.name}
-              </NavLink>
-            ))}
-          </div>
-
-          <div className={styles.wrapper__buttons}>
-            {profileSettingsOtherButtons.map((buttonLink, index) => (
-              <NavLink
-                className={({ isActive }) =>
-                  getStyle(profileSettingsOtherButtons, isActive, index)
-                }
                 to={`/profile/${zwiftId}/settings/${buttonLink.page}`}
                 key={buttonLink.id}
               >

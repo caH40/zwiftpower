@@ -61,13 +61,6 @@ export const seriesTypes = [
   // },
 ];
 
-export const siteServicesList = (services) =>
-  services.map((s) => ({
-    label: s.label,
-    name: s.id,
-    id: s.id,
-  }));
-
 export const seriesCategoryOptions = (categories) =>
   categories.map((c) => ({
     label: c,

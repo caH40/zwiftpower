@@ -52,6 +52,4 @@ export const {
   VK_AWS_ENDPOINT: endpoint,
   VK_AWS_BUCKET_NAME: bucketName,
   VK_AWS_ENDPOINT_DOMAIN: endpointDomain,
-  YOO_SECRET_KEY,
-  YOO_SHOP_ID,
 } = EnvZSchema.parse(parsed);

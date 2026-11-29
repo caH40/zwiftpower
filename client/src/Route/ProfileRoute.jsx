@@ -20,9 +20,6 @@ const UnsubscribeNotifications = lazy(() =>
   import('../Pages/UnsubscribeNotifications/UnsubscribeNotifications')
 );
 const SettingsStream = lazy(() => import('../Pages/Profile/SettingsStream/SettingsStream'));
-const SettingsServicesAndFinances = lazy(() =>
-  import('../Pages/Profile/SettingsServicesAndFinances/SettingsServicesAndFinances')
-);
 
 export function ProfileRoute({ hasAuth, user }) {
   return (
@@ -49,7 +46,6 @@ export function ProfileRoute({ hasAuth, user }) {
             <Route path="notifications" element={<SettingsNotifications />} />
             <Route path="zwift" element={<SettingsZwift />} />
             <Route path="stream" element={<SettingsStream />} />
-            <Route path="services-and-finances" element={<SettingsServicesAndFinances />} />
           </Route>
         )}
       </Route>

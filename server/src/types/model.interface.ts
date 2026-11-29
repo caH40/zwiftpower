@@ -5,7 +5,6 @@ import {
   ProfileDataInResultWithId,
   TAuthService,
   TRaceSeriesCategories,
-  TPricingPlan,
   TTeamForProfile,
   TFinishersCount,
   TZwiftCategory,
@@ -13,7 +12,6 @@ import {
 } from './types.interface.js';
 import { ProfileZwiftAPI } from './zwiftAPI/profileFromZwift.interface.js';
 import { bans } from '../assets/ban.js';
-import { TEntityNameForSlot, TSiteService } from './site-service.type.js';
 import { TTeamRole, TTeamSpecialization } from './team.types.js';
 import { TServiceMessageType } from './service-message.types.js';
 import { DISQUALIFICATION_LABELS, SERIES_TYPES } from '../assets/constants.js';
@@ -936,35 +934,6 @@ export type TSeriesClassification = {
   //   // includeInTotal: boolean; // Флаг, указывающий, влияет ли этап на суммарные очки.
   //   profileData: ProfileDataInResult;
   // }[]; // Массив этапов, на которых участвовал райдер.
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-/**
- * Сущность, описывающая доступ пользователя к платным сервисам сайта.
- * Бесплатные сервисы включаются/отключаются простыми флагами и здесь не учитываются.
- */
-export type TPaidSiteServiceAccessDocument = TPaidSiteServiceAccess & Document;
-export type TPaidSiteServiceAccess = {
-  _id: mongoose.Types.ObjectId;
-  user: mongoose.Types.ObjectId; // Ссылка на пользователя.
-  services: TSiteService[];
-};
-
-/**
- * Тип описывает модель "цены услуги" на сайте.
- *
- * Используется для хранения информации о предоставляемых услугах,
- * их стоимости и описании.
- */
-export type TSiteServicePriceDocument = TSiteServicePrice & Document;
-export type TSiteServicePrice = {
-  _id: mongoose.Types.ObjectId; // Название услуги (человекочитаемое).
-  name: string;
-  entityName: TEntityNameForSlot; // Системное имя/сущность, к которой относится услуга.
-  description: string; // Текстовое описание услуги.
-  plans: TPricingPlan[];
-
   createdAt: Date;
   updatedAt: Date;
 };

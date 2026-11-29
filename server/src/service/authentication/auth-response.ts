@@ -11,7 +11,6 @@ import { generateToken } from './token.js';
 import { millisecondsInWeekDays } from '../../assets/date.js';
 import { TAuthService } from '../../types/types.interface.js';
 import { dtoProfileDataForClient } from '../../dto/auth.js';
-import { PeriodSubscriptionService } from '../PeriodSubscriptionService.js';
 import { TeamMemberModel } from '../../Model/TeamMember.js';
 
 type Params = {
@@ -96,16 +95,9 @@ export async function createDataForClient({
       }>(),
   ]);
 
-  // Проверка активной подписки у Организатора в клубах которых пользователь является модератором.
-  const periodSubscription = new PeriodSubscriptionService();
-
-  const clubs = user.moderator?.clubs;
-  const activeClubs =
-    clubs && (await periodSubscription.getClubsWithActiveOrganizerSubscription(clubs));
-
   // Данные для токенов и для возвращения клиенту.
   return dtoProfileDataForClient({
-    user: { ...user, moderator: activeClubs && { clubs: activeClubs } },
+    user,
     team: teamDB?.team && {
       id: teamDB?.team._id.toString(),
       isCreator: teamDB?.team.creator.equals(user._id),

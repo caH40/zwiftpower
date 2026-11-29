@@ -55,8 +55,4 @@ export const EnvZSchema = z.object({
   VK_AWS_ENDPOINT: z.string().url(),
   VK_AWS_BUCKET_NAME: z.string().min(1),
   VK_AWS_ENDPOINT_DOMAIN: z.string(),
-
-  // Yoo Kassa
-  YOO_SECRET_KEY: z.string().min(10),
-  YOO_SHOP_ID: z.string(),
 });

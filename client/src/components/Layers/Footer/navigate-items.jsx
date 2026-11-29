@@ -14,7 +14,6 @@ export const mapSite = [
   { id: 8, name: 'Трансляции', href: `${serverFront}/streams` },
   { id: 9, name: 'Поиск райдера', href: `${serverFront}/riders` },
   { id: 10, name: 'Часто задаваемые вопросы', href: `${serverFront}/faq` },
-  { id: 11, name: 'Сервисы сайта', href: `${serverFront}/site-services` },
 ];
 
 export const usefulLinks = [

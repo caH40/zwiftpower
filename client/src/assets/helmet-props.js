@@ -203,18 +203,6 @@ export const RIDERS_LIST_HELMET_PROPS = {
   noindex: false,
 };
 
-export const SERVICES_HELMET_PROPS = {
-  SERVICES: {
-    title: 'Платные услуги и подписки | Организатор заездов ZwiftPower.ru',
-    canonical: '/site-services',
-    description:
-      'Тарифы на услуги организатора заездов в Zwift. Создание серий, туров с полной интеграцией. Расширенные настройки: категории, маршруты, лимиты мощности.',
-    image: '/images/open_graph/price.png',
-    imageAlt: 'Платные услуги ZwiftPower - тарифы для организаторов заездов',
-    noindex: false,
-  },
-};
-
 export const PRIZES_ALL_HELMET_PROPS = {
   title: 'Розыгрыши призов заездов Zwift – Победители и призы | ZwiftPower.ru',
   canonical: '/prizes',
