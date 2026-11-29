@@ -98,6 +98,7 @@ export default function PrizesAll() {
     imageUrl: prize.source.imageUrl,
     organizerName: prize.organizerName,
     organizerUrl: prize.organizerUrl,
+    organizerLogoUrls: prize.organizerLogoUrls,
     prizeName: prize.prizeName,
     prizeUrl: prize.prizeUrl,
     description: prize.rules || '—',

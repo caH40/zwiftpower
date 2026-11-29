@@ -91,6 +91,7 @@ export type TPrizeListItem = Omit<TPrize, 'winners' | 'attempt'> & {
   winners: TPrizeWinnerWithProfile[]; // Победители с профилями для отображения.
   organizerName: string | null; // Название организатора, проводившего розыгрыш.
   organizerUrl: string | null; // Ссылка на страницу организатора (для получения приза).
+  organizerLogoUrls: Record<string, string> | null; // Ссылки на логотип организатора (разные размеры).
 };
 
 /**

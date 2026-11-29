@@ -4,6 +4,7 @@ import classnames from 'classnames/bind';
 import TdImage from '../Td/TdImage/TdImage';
 import IconEdit from '../../icons/IconEdit';
 import IconDelete from '../../icons/IconDelete';
+import SimpleLogo from '../../SimpleLogo/SimpleLogo';
 
 import styles from '../Table.module.css';
 
@@ -52,11 +53,21 @@ function TablePrizes({
               {withOrganizer && (
                 <td>
                   {elm.organizerUrl ? (
-                    <Link className={styles.link} to={elm.organizerUrl}>
-                      {elm.organizerName}
+                    <Link to={elm.organizerUrl}>
+                      <SimpleLogo
+                        squareSize={28}
+                        name={elm.organizerName}
+                        sources={elm.organizerLogoUrls}
+                      />
                     </Link>
+                  ) : elm.organizerName ? (
+                    <SimpleLogo
+                      squareSize={28}
+                      name={elm.organizerName}
+                      sources={elm.organizerLogoUrls}
+                    />
                   ) : (
-                    elm.organizerName || '—'
+                    '—'
                   )}
                 </td>
               )}

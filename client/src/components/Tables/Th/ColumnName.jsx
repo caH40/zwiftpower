@@ -37,6 +37,9 @@ import IconParticipants from '../../icons/IconParticipants';
 import IconFire from '../../icons/IconFire';
 import IconZPoints from '../../icons/IconZPoints';
 import IconPrize from '../../icons/IconPrize';
+import IconImage from '../../icons/IconImage';
+import IconStatus from '../../icons/IconStatus';
+import IconDraw from '../../icons/IconDraw';
 
 const columnNameMap = new Map([
   ['Дата', IconDateTime],
@@ -82,6 +85,11 @@ const columnNameMap = new Map([
   ['Огонь', IconFire],
   ['ZPRU Очки', IconZPoints],
   ['Розыгрыш призов, шт.', IconPrize],
+  ['Изображение', IconImage],
+  ['Приз', IconPrize],
+  ['Призов', IconPrize],
+  ['Статус', IconStatus],
+  ['Розыгрыш', IconDraw],
 ]);
 
 export default function ColumnName({ columnName, tooltip, ...props }) {

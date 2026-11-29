@@ -40,6 +40,7 @@ type TOrganizerForList = {
   _id: Types.ObjectId;
   name: string;
   urlSlug?: string | null;
+  logoFileInfo?: TFileMetadataForCloud;
 };
 
 /**
@@ -633,7 +634,7 @@ export class PrizeService {
     const organizerIds = prizes.map((prize) => prize.organizer);
     const organizersDB = organizerIds.length
       ? await Organizer.find({ _id: { $in: organizerIds } })
-          .select({ name: true, urlSlug: true })
+          .select({ name: true, urlSlug: true, logoFileInfo: true })
           .lean<TOrganizerForList[]>()
       : [];
 
@@ -659,6 +660,7 @@ export class PrizeService {
       const organizerInfo = {
         organizerName: organizerDB?.name || null,
         organizerUrl: organizerDB?.urlSlug ? `/organizers/${organizerDB.urlSlug}` : null,
+        organizerLogoUrls: createUrlsToFileCloud(organizerDB?.logoFileInfo) || null,
       };
 
       const winners: TPrizeWinnerWithProfile[] = (prize.winners || []).map((winner) => ({
