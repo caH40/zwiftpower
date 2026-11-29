@@ -471,7 +471,7 @@ export class PrizeService {
       }
     );
 
-    return { prizeId, drawnAt, winners };
+    return { prizeId, drawnAt, attempt, winners };
   };
 
   /**

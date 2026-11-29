@@ -127,6 +127,7 @@ export type TPrizeWinnerWithProfile = TPrizeWinner & {
 export type TPrizeStartResult = {
   prizeId: string;
   drawnAt: Date;
+  attempt: number; // Номер попытки запуска розыгрыша.
   winners: TPrizeStartWinner[];
 };
 
