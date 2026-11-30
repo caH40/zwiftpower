@@ -3,6 +3,7 @@ import { lazy } from 'react';
 
 import { navigateTo403 } from '../utils/routeUtils';
 const TeamsPublic = lazy(() => import('../Pages/Teams/Teams'));
+const TeamsArchivePage = lazy(() => import('../Pages/TeamsArchive/TeamsArchive'));
 const TeamCreatePage = lazy(() => import('../Pages/TeamCreate/TeamCreate'));
 const TeamPageLayout = lazy(() => import('../Pages/Team/TeamPageLayout'));
 const TeamMembersPage = lazy(() => import('../Pages/Team/Members/TeamMembers'));
@@ -25,6 +26,7 @@ export function TeamsRoute({ hasAuth, userInTeam }) {
   return (
     <>
       <Route path="/teams" element={<TeamsPublic />} />
+      <Route path="/teams/archive" element={<TeamsArchivePage />} />
       {hasAuth && !userInTeam?.id ? (
         <Route path="/moderation/teams/create" element={<TeamCreatePage />} />
       ) : (

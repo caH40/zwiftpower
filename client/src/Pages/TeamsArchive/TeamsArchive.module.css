@@ -1,0 +1,23 @@
+.wrapper {
+  min-height: calc(100vh - 60px);
+}
+.title {
+  margin-bottom: 10px;
+  font-size: 24px;
+  font-weight: 700;
+}
+.subtitle {
+  margin-bottom: 20px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.cards {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.message {
+  margin-top: 20px;
+  font-size: 14px;
+}

@@ -54,7 +54,15 @@ export class TeamLeaderboard {
 
     const teamsRating = await this.ratingRepository.getTop(season.label);
 
-    return { data: teamTopLeaderboardDto(teamsRating), message: 'Рейтинг top3 команд' };
+    // Расформированные команды не участвуют в рейтинге.
+    const activeTeamsRating = teamsRating
+      .filter(({ team }) => team?.status !== 'closed')
+      .map((rating, index) => ({ ...rating, rank: index + 1 }));
+
+    return {
+      data: teamTopLeaderboardDto(activeTeamsRating),
+      message: 'Рейтинг top3 команд',
+    };
   }
 
   /**

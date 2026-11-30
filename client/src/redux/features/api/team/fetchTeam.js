@@ -73,6 +73,22 @@ export const fetchPutTeam = createAsyncThunk('teams/put', async ({ team }, thunk
 });
 
 /**
+ * Получение списка расформированных команд.
+ */
+export const fetchGetClosedTeams = createAsyncThunk('teams/getClosed', async (_, thunkAPI) => {
+  try {
+    const response = await myAxios({
+      url: `${serverExpress}/api/teams/closed`,
+      method: 'get',
+    });
+
+    return response.data;
+  } catch (error) {
+    return handlerErrorAsyncThunk({ error, thunkAPI });
+  }
+});
+
+/**
  * Расформирование (закрытие) команды её создателем.
  */
 export const fetchPostCloseTeam = createAsyncThunk('teams/close', async (_, thunkAPI) => {

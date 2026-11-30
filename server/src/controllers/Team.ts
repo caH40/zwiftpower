@@ -130,6 +130,19 @@ export class TeamController {
   };
 
   /**
+   * Получение списка расформированных команд.
+   */
+  public getClosed = async (req: Request, res: Response): Promise<Response | void> => {
+    try {
+      const response = await this.teamService.getClosed();
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
    * Расформирование (закрытие) команды её создателем.
    */
   public close = async (req: Request, res: Response): Promise<Response | void> => {

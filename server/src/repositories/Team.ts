@@ -54,11 +54,17 @@ export class TeamRepository {
     });
   }
   /**
-   * Возвращает данные команд для клиента по slug.
+   * Возвращает данные команд для клиента.
+   * У команд, созданных до появления поля status, оно отсутствует, поэтому для активных
+   * используется условие $ne: 'closed'.
+   *
+   * @param {'active' | 'closed'} [status] - Состояние команд: активные или расформированные.
    */
-  async getAllForClient(): Promise<TTeamForListDB[]> {
+  async getAllForClient(status: 'active' | 'closed' = 'active'): Promise<TTeamForListDB[]> {
+    const filter = status === 'active' ? { status: { $ne: 'closed' } } : { status: 'closed' };
+
     return TeamModel.find(
-      {},
+      filter,
       {
         _id: 1,
         name: 1,

@@ -73,6 +73,17 @@ export class TeamService {
   }
 
   /**
+   * Получение списка расформированных команд.
+   */
+  async getClosed(): Promise<{ data: TTeamForListDto[]; message: string }> {
+    const teamsDB = await this.teamRepository.getAllForClient('closed');
+
+    const teams = teamsDB.map((team) => teamForListDto(team));
+
+    return { data: teams, message: 'Список расформированных команд' };
+  }
+
+  /**
    * Создание команды.
    */
   async create({

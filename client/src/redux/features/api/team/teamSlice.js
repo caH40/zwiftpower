@@ -4,6 +4,7 @@ import { setValueMax } from '../../../../utils/value-max';
 
 import {
   fetchGetBannedRiders,
+  fetchGetClosedTeams,
   fetchGetPendingRiders,
   fetchGetRiderResults,
   fetchGetTeam,
@@ -16,6 +17,7 @@ import {
 
 const initialState = {
   teams: [],
+  closedTeams: [],
   teamRiderResults: [],
   quantityPages: 1,
   pendingRiders: [],
@@ -38,6 +40,9 @@ const teamSlice = createSlice({
   reducers: {
     resetTeams: (state) => {
       state.teams = [];
+    },
+    resetClosedTeams: (state) => {
+      state.closedTeams = [];
     },
     resetPendingRiders: (state) => {
       state.pendingRiders = [];
@@ -80,6 +85,23 @@ const teamSlice = createSlice({
     });
 
     builder.addCase(fetchGetTeams.rejected, (state, action) => {
+      state.status = 'rejected';
+      state.error = action.payload;
+    });
+
+    // ============== получение расформированных команд =================
+    builder.addCase(fetchGetClosedTeams.pending, (state) => {
+      state.error = null;
+      state.status = 'loading';
+    });
+
+    builder.addCase(fetchGetClosedTeams.fulfilled, (state, action) => {
+      state.closedTeams = action.payload.data;
+      state.error = null;
+      state.status = 'resolved';
+    });
+
+    builder.addCase(fetchGetClosedTeams.rejected, (state, action) => {
       state.status = 'rejected';
       state.error = action.payload;
     });
@@ -224,6 +246,7 @@ const teamSlice = createSlice({
 export const {
   resetTeam,
   resetTeams,
+  resetClosedTeams,
   resetPendingRiders,
   resetBannedRiders,
   resetTeamRiderResults,

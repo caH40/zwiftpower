@@ -16,6 +16,7 @@ teamRouter.get(
   team.getTeamParticipantRatingResults
 );
 teamRouter.get('/statistics/:urlSlug', team.getTeamStatistics);
+teamRouter.get('/closed', team.getClosed);
 teamRouter.get('/:urlSlug', team.get);
 teamRouter.get('/', team.getAll);
 
