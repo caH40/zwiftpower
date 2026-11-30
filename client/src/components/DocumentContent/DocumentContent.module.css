@@ -221,69 +221,6 @@
   }
 }
 
-/* Темная тема (опционально) */
-@media (prefers-color-scheme: dark) {
-  .wrapper {
-    color: #e6edf3;
-    background-color: #0d1117;
-  }
-
-  .wrapper h1,
-  .wrapper h2 {
-    border-bottom-color: #30363d;
-  }
-
-  .wrapper code {
-    background-color: rgba(110, 118, 129, 0.4);
-  }
-
-  .wrapper pre {
-    background-color: #161b22;
-  }
-
-  .wrapper blockquote {
-    color: #7d8590;
-    border-left-color: #3fb950;
-  }
-
-  .wrapper table th {
-    background-color: #161b22;
-    border-color: #30363d;
-  }
-
-  .wrapper table td {
-    border-color: #30363d;
-  }
-
-  .wrapper table tr {
-    background-color: #0d1117;
-    border-top-color: #21262d;
-  }
-
-  .wrapper table tr:nth-child(2n) {
-    background-color: #161b22;
-  }
-
-  .wrapper hr {
-    background-color: #21262d;
-  }
-
-  .wrapper a {
-    color: #2f81f7;
-  }
-
-  .wrapper img {
-    background-color: transparent;
-  }
-
-  .wrapper kbd {
-    color: #e6edf3;
-    background-color: #161b22;
-    border-color: #30363d;
-    border-bottom-color: #484f58;
-    box-shadow: inset 0 -1px 0 #30363d;
-  }
-}
 .table {
   width: 100%;
   border-collapse: collapse;
