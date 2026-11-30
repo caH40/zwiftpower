@@ -19,17 +19,21 @@ export class ServiceMessageController {
   public markMessagesAsRead = async (req: Request, res: Response): Promise<Response | void> => {
     try {
       const userId = req.user?.id;
-      const messageId = req.body.messageId;
+      const { messageId } = req.body;
 
       if (!userId) {
         return res.status(400).json({ message: 'Не получен userId' });
       }
-      if (!messageId) {
+
+      // Поддерживаются как один id, так и массив id сообщений.
+      const messageIds = Array.isArray(messageId) ? messageId : [messageId];
+
+      if (!messageIds.length || messageIds.some((id) => !id)) {
         return res.status(400).json({ message: 'Не получены messageIds' });
       }
 
       // Вызов сервиса.
-      const response = await this.serviceMessage.markMessagesAsRead(messageId);
+      const response = await this.serviceMessage.markMessagesAsRead(messageIds);
 
       // Возврат успешного ответа.
       return res.status(200).json(response);

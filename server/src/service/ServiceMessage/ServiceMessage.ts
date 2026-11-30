@@ -64,26 +64,35 @@ export class ServiceMessage {
 
   /**
    * Отмечает как прочитанные сообщения.
+   *
+   * @param {string[]} messagesIds - Массив id сообщений.
    */
-  async markMessagesAsRead(messagesId: string): Promise<{ data: null; message: string }> {
-    const sMessageDB = await ServiceMessageModel.findOneAndUpdate(
-      {
-        _id: { $in: messagesId },
-      },
+  async markMessagesAsRead(messagesIds: string[]): Promise<{ data: null; message: string }> {
+    const messagesDB = await ServiceMessageModel.find(
+      { _id: { $in: messagesIds } },
+      { recipientUser: true, text: true }
+    ).lean<Pick<TServiceMessage, 'recipientUser' | 'text'>[]>();
+
+    if (!messagesDB.length) {
+      throw new Error(`Не найдены сервисные сообщения с _id: ${messagesIds.join(', ')}`);
+    }
+
+    await ServiceMessageModel.updateMany(
+      { _id: { $in: messagesIds } },
       { $set: { isRead: true } }
     );
 
-    if (!sMessageDB) {
-      throw new Error(`Не найдено сервисное сообщение с _id: "${messagesId}"`);
-    }
-
-    // Отправка обновленных данных сервисных сообщений пользователю recipientUser.
+    // Отправка обновленных данных сервисных сообщений пользователям.
     const dispatcher = new ServiceMessageDispatcher(wsConnections);
-    dispatcher.notifyUser(sMessageDB.recipientUser.toString());
+    const recipientUserIds = [...new Set(messagesDB.map((m) => m.recipientUser.toString()))];
+
+    await Promise.all(
+      recipientUserIds.map((recipientUserId) => dispatcher.notifyUser(recipientUserId))
+    );
 
     return {
       data: null,
-      message: `Сообщение отмеченное как прочитанное (${sMessageDB.text})`,
+      message: `Отмечено прочитанными сообщений: ${messagesDB.length}`,
     };
   }
 }

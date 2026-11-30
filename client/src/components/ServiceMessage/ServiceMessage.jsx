@@ -26,9 +26,18 @@ export default function ServiceMessage() {
   const markUnreadAsRead = useCallback(() => {
     const unreadIds = serverData.filter((m) => !m.isRead).map((m) => m._id);
 
-    if (unreadIds.length) {
-      dispatch(fetchPutServiceMessages({ messageId: unreadIds }));
+    if (!unreadIds.length) {
+      return;
     }
+
+    // Оптимистичное обновление, чтобы счётчик уменьшился сразу.
+    setServerData((prev) =>
+      prev.map((message) =>
+        unreadIds.includes(message._id) ? { ...message, isRead: true } : message
+      )
+    );
+
+    dispatch(fetchPutServiceMessages({ messageId: unreadIds }));
   }, [dispatch, serverData]);
 
   const closePopup = () => {
@@ -50,6 +59,7 @@ export default function ServiceMessage() {
     <div
       className={styles.wrapper}
       onClick={togglePopup}
+      onMouseDown={(e) => e.stopPropagation()}
       onMouseEnter={() => setIsHover(true)}
       onMouseLeave={() => setIsHover(false)}
     >
