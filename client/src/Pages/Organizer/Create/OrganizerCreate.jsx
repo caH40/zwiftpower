@@ -97,12 +97,13 @@ export default function OrganizerCreate() {
 
       <div className={styles.group}>
         <InputSimple
-          label={'Короткое название (аббревиатура)'}
+          label={'Короткое название (аббревиатура, до 6 знаков)'}
           id={'organizerShortName'}
           type={'text'}
           value={shortName}
           setValue={setShortName}
           autoComplete={'off'}
+          maxLength={6}
         />
       </div>
 

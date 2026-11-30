@@ -29,6 +29,13 @@ export const getOrganizersService = async (): Promise<TOrganizer[]> => {
 };
 
 /**
+ * Максимальная длина короткого названия Организатора (аббревиатуры).
+ * Ограничение применяется только к принимаемым данным: у существующих организаторов
+ * в БД могут быть более длинные названия, их не трогаем.
+ */
+export const SHORT_NAME_MAX_LENGTH = 6;
+
+/**
  * Сервис добавления нового Организатора заезда
  */
 export const postOrganizersService = async (
@@ -36,6 +43,13 @@ export const postOrganizersService = async (
   shortName: string,
   creatorId: string
 ): Promise<{ message: string }> => {
+  // Проверка длины короткого названия (используется в таблицах сайта).
+  if (shortName.trim().length > SHORT_NAME_MAX_LENGTH) {
+    throw new Error(
+      `Короткое название должно быть не длиннее ${SHORT_NAME_MAX_LENGTH} знаков, получено "${shortName}" (${shortName.trim().length} знаков)!`
+    );
+  }
+
   // Создание уникального названия для url.
   const urlSlug = slugify(name, { lower: true, strict: true });
 

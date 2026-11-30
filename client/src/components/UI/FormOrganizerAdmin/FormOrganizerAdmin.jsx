@@ -44,9 +44,10 @@ function FormOrganizerAdmin() {
     <form>
       <CommonInput name={'название Организатора заездов'} state={name} setState={setName} />
       <CommonInput
-        name={'сокращенное название (аббревиатура)'}
+        name={'сокращенное название (аббревиатура, до 6 знаков)'}
         state={label}
         setState={setLabel}
+        maxLength={6}
       />
       <CommonInput
         name={'создатель Организатора заездов'}
