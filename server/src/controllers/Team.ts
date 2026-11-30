@@ -130,6 +130,27 @@ export class TeamController {
   };
 
   /**
+   * Расформирование (закрытие) команды её создателем.
+   */
+  public close = async (req: Request, res: Response): Promise<Response | void> => {
+    try {
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(400).json({ message: 'Не получен userId!' });
+      }
+
+      // Вызов сервиса.
+      const response = await this.teamService.close({ userId });
+
+      // Возврат успешного ответа.
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
    * Обработчик заявки на вступление.
    */
   public handleJoinRequest = async (req: Request, res: Response): Promise<Response | void> => {

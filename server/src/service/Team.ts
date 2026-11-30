@@ -163,6 +163,10 @@ export class TeamService {
       throw new Error(`Не найдена команда с urlSlug: "${urlSlug}"`);
     }
 
+    if (teamDB.status === 'closed') {
+      throw new Error('Команда расформирована, вступление в неё невозможно.');
+    }
+
     // Проверяем, не забанен ли участник в данном клубе.
     const isBannedCandidate = teamDB.bannedRiders.some((rider) =>
       rider.user.equals(candidateId)
@@ -411,6 +415,10 @@ export class TeamService {
       );
     }
 
+    if (teamDB.status === 'closed') {
+      throw new Error('Команда расформирована, изменение её настроек недоступно.');
+    }
+
     await this.assertTeamFieldUnique('name', team.name, team._id);
     await this.assertTeamFieldUnique('shortName', team.shortName, team._id);
 
@@ -462,6 +470,34 @@ export class TeamService {
       data: { urlSlug: urlSlugNew },
       message: `Обновлены данные Команды "${team.name}"!`,
     };
+  }
+
+  /**
+   * Расформирование (закрытие) команды её создателем. Все участники команды, включая создателя,
+   * удаляются из состава. Данные и страницы команды при этом сохраняются.
+   */
+  async close({ userId }: { userId: string }): Promise<{ data: null; message: string }> {
+    const teamDB = await TeamModel.findOne({ creator: userId });
+
+    if (!teamDB) {
+      throw new Error('Не найдена команда, создателем которой вы являетесь!');
+    }
+
+    if (teamDB.status === 'closed') {
+      throw new Error(`Команда "${teamDB.name}" уже расформирована!`);
+    }
+
+    // Удаление всех участников команды, включая создателя.
+    await TeamMemberModel.deleteMany({ team: teamDB._id });
+
+    // Заявки на вступление в расформированную команду неактуальны.
+    teamDB.pendingRiders = [];
+    teamDB.status = 'closed';
+    teamDB.closedAt = new Date();
+
+    await teamDB.save();
+
+    return { data: null, message: `Команда "${teamDB.name}" расформирована.` };
   }
 
   // /**

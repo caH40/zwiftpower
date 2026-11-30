@@ -31,6 +31,7 @@ export default function TeamHeader({
     socialLinks,
     mission,
     description,
+    status,
   },
 }) {
   const [isOpenDescription, setIsOpenDescription] = useState(false);
@@ -70,6 +71,11 @@ export default function TeamHeader({
           )}
 
           <h3 className={styles.title}>{createHtml.addLineBreaksAroundAmpersand(name)}</h3>
+
+          {/* Пометка о расформировании команды. */}
+          {status === 'closed' && (
+            <span className={styles.status__closed}>Команда расформирована</span>
+          )}
 
           <div className={styles.content__bottom}>
             <div className={styles.buttons__block}>

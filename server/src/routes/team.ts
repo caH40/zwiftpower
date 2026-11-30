@@ -20,6 +20,7 @@ teamRouter.get('/:urlSlug', team.get);
 teamRouter.get('/', team.getAll);
 
 teamRouter.post('/join-request', checkAuth, team.handleJoinRequest);
+teamRouter.post('/close', checkAuth, team.close);
 teamRouter.post(
   '/',
   checkAuth,

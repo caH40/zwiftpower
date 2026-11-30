@@ -959,6 +959,8 @@ export type TTeam = {
   name: string; // Название.
   shortName: string; // Короткое название.
   urlSlug: string;
+  status: 'active' | 'closed'; // Состояние команды: активна или расформирована.
+  closedAt?: Date | null; // Дата расформирования команды.
   logoFileInfo?: TFileMetadataForCloud; // Объект с URL с разными размерами изображений лого.
   posterFileInfo?: TFileMetadataForCloud; // Объект с URL с разными размерами изображений постера.
   mission?: string; // Цель.

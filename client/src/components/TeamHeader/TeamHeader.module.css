@@ -121,6 +121,15 @@
   color: var(--color-text-main);
   padding-right: 2rem;
 }
+.status__closed {
+  justify-self: start;
+  padding: 4px 10px;
+  border: 1px solid var(--color-orange-main);
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-orange-main);
+}
 .buttons__block {
   display: flex;
   flex-wrap: wrap;

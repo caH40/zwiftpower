@@ -73,6 +73,22 @@ export const fetchPutTeam = createAsyncThunk('teams/put', async ({ team }, thunk
 });
 
 /**
+ * Расформирование (закрытие) команды её создателем.
+ */
+export const fetchPostCloseTeam = createAsyncThunk('teams/close', async (_, thunkAPI) => {
+  try {
+    const response = await myAxios({
+      url: `${serverExpress}/api/teams/close`,
+      method: 'post',
+    });
+
+    return response.data;
+  } catch (error) {
+    return handlerErrorAsyncThunk({ error, thunkAPI });
+  }
+});
+
+/**
  * Заявка на вступление в команду.
  */
 export const fetchPostJoinRequestInTeam = createAsyncThunk(

@@ -55,7 +55,7 @@ export default function TeamMembersPage() {
       </div>
 
       {/* Для отображения кнопки пользователь должен быть авторизован и не должен состоять ни в одной команде */}
-      {status && !userInTeam?.id && (
+      {status && !userInTeam?.id && team?.status !== 'closed' && (
         <div className={styles.control}>
           <ButtonSimple onClick={join}>Присоединиться</ButtonSimple>
         </div>

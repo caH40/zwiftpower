@@ -22,6 +22,8 @@ const teamSchema = new Schema<TTeamDocument>(
     name: { type: String, required: true, unique: true, trim: true },
     shortName: { type: String, required: true, unique: true, trim: true },
     urlSlug: { type: String, required: true, unique: true, trim: true },
+    status: { type: String, enum: ['active', 'closed'], default: 'active' },
+    closedAt: { type: Date, default: null },
     logoFileInfo: { type: FileMetadataSchema },
     posterFileInfo: { type: FileMetadataSchema },
     mission: { type: String, trim: true },
