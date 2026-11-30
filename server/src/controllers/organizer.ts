@@ -447,20 +447,9 @@ export async function putOrganizerMain(req: Request, res: Response) {
 }
 
 /**
- * ВРЕМЕННАЯ МЕРА: самостоятельное создание Организатора закрыто до тестов на проде.
- * Для включения обратно — поставить true.
- */
-const ORGANIZER_CREATE_ENABLED: boolean = false;
-
-/**
  * Контроллер самостоятельного создания Организатора заездов пользователем.
  */
 export async function postOrganizerCreate(req: Request, res: Response) {
-  // ВРЕМЕННАЯ МЕРА: создание организатора закрыто для всех пользователей.
-  if (!ORGANIZER_CREATE_ENABLED) {
-    return res.status(403).json({ message: 'Создание организатора временно недоступно' });
-  }
-
   try {
     const { name, shortName } = req.body;
     const { userId } = req.params;
