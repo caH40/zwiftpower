@@ -8,6 +8,7 @@ import IconUsers from '../../components/icons/IconUsers';
 import NavAdmin from '../../components/UI/NavAdmin/NavAdmin';
 import IconCupRank from '../../components/icons/IconCupRank';
 import IconPrize from '../../components/icons/IconPrize';
+import OrganizerDocsLink from '../../components/UI/OrganizerDocsLink/OrganizerDocsLink';
 
 import styles from './OrganizerLayout.module.css';
 
@@ -48,6 +49,9 @@ export default function OrganizerLayout({ organizerId }) {
       {/* <h2 className={styles.title}>{organizer.name}</h2> */}
 
       <NavAdmin items={items} />
+
+      {/* Ссылка на документацию организатора на всех страницах кабинета. */}
+      <OrganizerDocsLink />
 
       <Outlet />
     </section>

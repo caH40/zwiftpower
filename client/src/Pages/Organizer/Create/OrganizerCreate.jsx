@@ -7,6 +7,7 @@ import { getAlert } from '../../../redux/features/alertMessageSlice';
 import { checkAuth } from '../../../redux/features/authSlice';
 import Button from '../../../components/UI/Button/Button';
 import InputSimple from '../../../components/UI/Input/InputSimple';
+import OrganizerDocsLink from '../../../components/UI/OrganizerDocsLink/OrganizerDocsLink';
 import useTitle from '../../../hook/useTitle';
 
 import styles from './OrganizerCreate.module.css';
@@ -34,6 +35,12 @@ export default function OrganizerCreate() {
     return (
       <section className={styles.wrapper}>
         <h1 className={styles.title}>Создание организатора</h1>
+
+        <OrganizerDocsLink
+          to={'/documentation/organizer/create?extension=md'}
+          tooltip={'Открыть инструкцию по созданию организатора'}
+        />
+
         <p className={styles.description}>
           Создание организатора доступно только пользователям с подтвержденным email.
         </p>
@@ -62,6 +69,11 @@ export default function OrganizerCreate() {
   return (
     <section className={styles.wrapper}>
       <h1 className={styles.title}>Создание организатора</h1>
+
+      <OrganizerDocsLink
+        to={'/documentation/organizer/create?extension=md'}
+        tooltip={'Открыть инструкцию по созданию организатора'}
+      />
 
       <p className={styles.description}>
         Организатор заездов — это ваш профиль на сайте: через него вы управляете клубами в
