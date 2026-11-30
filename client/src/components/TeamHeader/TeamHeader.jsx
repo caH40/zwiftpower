@@ -72,11 +72,6 @@ export default function TeamHeader({
 
           <h3 className={styles.title}>{createHtml.addLineBreaksAroundAmpersand(name)}</h3>
 
-          {/* Пометка о расформировании команды. */}
-          {status === 'closed' && (
-            <span className={styles.status__closed}>Команда расформирована</span>
-          )}
-
           <div className={styles.content__bottom}>
             <div className={styles.buttons__block}>
               {/* Кнопка на переход в клуб звифта */}
@@ -114,6 +109,15 @@ export default function TeamHeader({
             )}
           </div>
         </div>
+
+        {/* Плашка о расформировании команды */}
+        {status === 'closed' && (
+          <div className={styles.diagonalRibbon}>
+            <div className={styles.ribbonInner}>
+              <span className={styles.ribbonText}>Расформирована</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Открывающийся блок с описанием организатора */}
