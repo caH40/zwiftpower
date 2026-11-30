@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useDispatch } from 'react-redux';
 
 import { IconBell } from '../icons/IconBell';
 import { useWebSocket } from '../../hook/useWebSocket';
 import ServiceMessagePopup from '../ServiceMessagePopup/ServiceMessagePopup';
+import { fetchPutServiceMessages } from '../../redux/features/api/service-message/fetchServiceMessage';
 
 import styles from './ServiceMessage.module.css';
 
@@ -11,15 +13,43 @@ export default function ServiceMessage() {
   const [isOpen, setIsOpen] = useState(false);
   const [isHover, setIsHover] = useState(false);
 
+  const dispatch = useDispatch();
+
   const countNotReadMessages = serverData.filter((m) => !m.isRead).length;
 
   // Работа с вебсокетом.
   useWebSocket(setServerData);
 
+  /**
+   * Отметка всех непрочитанных сообщений как прочитанных (при закрытии попапа).
+   */
+  const markUnreadAsRead = useCallback(() => {
+    const unreadIds = serverData.filter((m) => !m.isRead).map((m) => m._id);
+
+    if (unreadIds.length) {
+      dispatch(fetchPutServiceMessages({ messageId: unreadIds }));
+    }
+  }, [dispatch, serverData]);
+
+  const closePopup = () => {
+    markUnreadAsRead();
+    setIsOpen(false);
+  };
+
+  const togglePopup = () => {
+    if (isOpen) {
+      markUnreadAsRead();
+      setIsOpen(false);
+      return;
+    }
+
+    setIsOpen(true);
+  };
+
   return (
     <div
       className={styles.wrapper}
-      onClick={() => setIsOpen((prev) => !prev)}
+      onClick={togglePopup}
       onMouseEnter={() => setIsHover(true)}
       onMouseLeave={() => setIsHover(false)}
     >
@@ -39,7 +69,7 @@ export default function ServiceMessage() {
       <ServiceMessagePopup
         messages={serverData}
         isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
+        onClose={closePopup}
         setIsHover={setIsHover}
       />
     </div>

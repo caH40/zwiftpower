@@ -26,6 +26,8 @@ const cx = cn.bind(styles);
  */
 export default function ServiceMessagePopup({ messages, isOpen, onClose, setIsHover }) {
   const popupRef = useRef(null);
+  // Сообщения, по которым уже отправлен запрос на отметку о прочтении.
+  const markedRef = useRef(new Set());
   const dispatch = useDispatch();
 
   // Закрытие при клике вне попапа
@@ -41,12 +43,49 @@ export default function ServiceMessagePopup({ messages, isOpen, onClose, setIsHo
 
   if (!isOpen) return null;
 
-  const handleClick = async (_id) => {
+  /**
+   * Отметка сообщения как прочитанного.
+   *
+   * @param {string} _id - Id сообщения.
+   */
+  const markAsRead = async (_id) => {
+    if (markedRef.current.has(_id)) {
+      return;
+    }
+
+    markedRef.current.add(_id);
+
     try {
-      setIsHover(false);
       await dispatch(fetchPutServiceMessages({ messageId: _id })).unwrap();
     } catch (error) {
+      markedRef.current.delete(_id);
       console.error(error); // eslint-disable-line
+    }
+  };
+
+  /**
+   * Отметка сообщения как прочитанного при наведении курсора.
+   *
+   * @param {Object} msg - Сообщение.
+   */
+  const handleMouseEnter = (msg) => {
+    if (msg.isRead) {
+      return;
+    }
+
+    markAsRead(msg._id);
+  };
+
+  /**
+   * Отметка сообщения как прочитанного при клике (для устройств без наведения).
+   *
+   * @param {Object} msg - Сообщение.
+   */
+  const handleClick = (msg) => {
+    setIsHover(false);
+
+    if (!msg.isRead) {
+      markAsRead(msg._id);
     }
   };
 
@@ -60,7 +99,8 @@ export default function ServiceMessagePopup({ messages, isOpen, onClose, setIsHo
             key={msg._id}
             to={msg.entityUrl || msg.externalEntityUrl || '#'}
             className={cx('messageContainer', { unread: !msg.isRead })}
-            onClick={() => handleClick({ isRead: msg.isRead, _id: msg._id })}
+            onMouseEnter={() => handleMouseEnter(msg)}
+            onClick={() => handleClick(msg)}
           >
             {msg.entityLogo ? (
               <img
