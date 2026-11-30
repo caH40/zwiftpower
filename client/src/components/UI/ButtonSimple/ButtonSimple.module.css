@@ -41,6 +41,23 @@
 .orange:active {
   background-color: var(--color-orange-2);
 }
+
+.red {
+  background-color: var(--error);
+  border-color: var(--error);
+  color: #fff;
+}
+.red:hover {
+  background-color: #fff;
+  color: var(--error);
+}
+.red:active {
+  background-color: var(--error-hover);
+}
+.red:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 /* ====================================================================== */
 @media screen and (max-width: 992px) {
   .button {

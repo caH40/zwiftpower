@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import FormCreateTeam from '../../../components/UI/FormTeam/FormCreateTeam';
 import ButtonSimple from '../../../components/UI/ButtonSimple/ButtonSimple';
+import PopupTeamClose from '../../../components/UI/PopupTeamClose/PopupTeamClose';
 import { fetchGetTeam, fetchPostCloseTeam } from '../../../redux/features/api/team/fetchTeam';
 import { getAlert } from '../../../redux/features/alertMessageSlice';
 import { checkAuth } from '../../../redux/features/authSlice';
@@ -21,6 +22,8 @@ export default function TeamControlEditPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
+  // Отображение модального окна расформирования команды.
+  const [isPopupOpen, setIsPopupOpen] = useState(false);
   // Статус отправки запроса на расформирование команды.
   const [loadingClose, setLoadingClose] = useState(false);
 
@@ -30,23 +33,14 @@ export default function TeamControlEditPage() {
    * Расформирование команды: все участники, включая капитана, удаляются из команды.
    */
   const closeTeam = async () => {
-    const confirm = window.confirm(
-      `Расформировать команду "${team?.name}"? Все участники, включая вас, покинут команду. Данные и страницы команды сохранятся.`
-    );
-
-    if (!confirm) {
-      dispatch(
-        getAlert({ message: 'Отмена расформирования команды', type: 'warning', isOpened: true })
-      );
-      return;
-    }
-
     try {
       setLoadingClose(true);
 
       const data = await dispatch(fetchPostCloseTeam()).unwrap();
 
       dispatch(getAlert({ message: data.message, type: 'success', isOpened: true }));
+
+      setIsPopupOpen(false);
 
       // Обновление данных авторизации (пользователь больше не состоит в команде).
       dispatch(checkAuth());
@@ -56,6 +50,16 @@ export default function TeamControlEditPage() {
     } finally {
       setLoadingClose(false);
     }
+  };
+
+  /**
+   * Закрытие модального окна без расформирования команды.
+   */
+  const cancelClose = () => {
+    setIsPopupOpen(false);
+    dispatch(
+      getAlert({ message: 'Отмена расформирования команды', type: 'warning', isOpened: true })
+    );
   };
 
   return (
@@ -68,10 +72,19 @@ export default function TeamControlEditPage() {
           После расформирования все участники, включая капитана, удаляются из состава команды.
           Страница команды и её данные сохраняются, вступление в команду становится недоступным.
         </p>
-        <ButtonSimple theme="orange" onClick={closeTeam} disabled={loadingClose}>
-          {loadingClose ? 'Расформирование...' : 'Расформировать команду'}
+        <ButtonSimple type="button" theme="red" onClick={() => setIsPopupOpen(true)}>
+          Расформировать команду
         </ButtonSimple>
       </div>
+
+      {isPopupOpen && (
+        <PopupTeamClose
+          teamName={team?.name}
+          loading={loadingClose}
+          onClose={cancelClose}
+          onConfirm={closeTeam}
+        />
+      )}
     </div>
   );
 }
