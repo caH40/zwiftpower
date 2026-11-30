@@ -107,8 +107,15 @@ export default function FormCreateTeam({
           dispatch(checkAuth());
         }, 500);
       } else {
-        // Получение обновленных данных команды.
-        onSuccessUpdate();
+        const urlSlugNew = data.data?.urlSlug;
+
+        if (urlSlugNew && team?.urlSlug && urlSlugNew !== team.urlSlug) {
+          // Переход на страницу команды с новым URL.
+          navigate(`/teams/${urlSlugNew}/control/edit`);
+        } else {
+          // Получение обновленных данных команды.
+          onSuccessUpdate();
+        }
       }
     } catch (error) {
       console.log(error); // eslint-disable-line
@@ -149,6 +156,28 @@ export default function FormCreateTeam({
             loading={loading || loadingForm}
           />
         </div>
+
+        {/* URL команды изменяется только при редактировании */}
+        {!isCreating && (
+          <div className={styles.wrapper__input}>
+            <InputAuth
+              label={'URL команды*'}
+              register={register('urlSlug', {
+                required: 'Обязательное поле',
+                minLength: { value: 2, message: 'Больше 1 символа' },
+                maxLength: { value: 60, message: 'Не больше 60 символов' },
+                pattern: {
+                  value: /^[a-z0-9-]+$/,
+                  message: 'Только строчные латинские буквы, цифры и дефис',
+                },
+              })}
+              validationText={errors.urlSlug?.message || ''}
+              input={{ id: 'urlSlug-FormTeamCreate', type: 'text' }}
+              placeholder="Например: zwift-team-belarus"
+              loading={loading || loadingForm}
+            />
+          </div>
+        )}
 
         <div className={styles.wrapper__input}>
           <InputAuth

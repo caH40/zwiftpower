@@ -30,6 +30,13 @@ export const TeamZSchema = z.object({
   _id: z.string().optional().describe('_id изменяемой команды в БД'),
   name: z.string().min(2).describe('Название'),
   shortName: z.string().min(2).describe('Короткое название'),
+  urlSlug: z
+    .string()
+    .regex(/^[a-z0-9-]+$/)
+    .min(2)
+    .max(60)
+    .optional()
+    .describe('URL-идентификатор команды'),
   mission: z.string().optional().describe('Цель'),
   description: z.string().optional().describe('Описание'),
   country: z.string().optional().describe('Страна'),

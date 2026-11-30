@@ -4,6 +4,9 @@ import slugify from 'slugify';
 
 import { TeamModel } from '../Model/Team.js';
 import { Rider } from '../Model/Rider.js';
+import { StageResultModel } from '../Model/StageResult.js';
+import { ZwiftResult } from '../Model/ZwiftResult.js';
+import { SeriesClassificationModel } from '../Model/SeriesClassification.js';
 import { TeamMemberService } from './TeamMember.js';
 import { ImagesService } from './Images.js';
 import {
@@ -411,6 +414,14 @@ export class TeamService {
     await this.assertTeamFieldUnique('name', team.name, team._id);
     await this.assertTeamFieldUnique('shortName', team.shortName, team._id);
 
+    // Изменение urlSlug команды. При создании команды urlSlug формируется из названия.
+    const urlSlugOld = teamDB.urlSlug;
+    const urlSlugNew = team.urlSlug ? this.createUrlSlug(team.urlSlug) : urlSlugOld;
+
+    if (urlSlugNew !== urlSlugOld) {
+      await this.assertTeamFieldUnique('urlSlug', urlSlugNew, team._id);
+    }
+
     // Создание название файла для изображения и сохранение файла в объектом хранилище Облака.
     const { logoFileInfo, posterFileInfo } = await this.imagesService.save({
       name: team.name,
@@ -432,6 +443,7 @@ export class TeamService {
       telegram: team.telegram,
       zwiftClubId: team.zwiftClubId,
       appearance: team.appearance,
+      ...(urlSlugNew !== urlSlugOld && { urlSlug: urlSlugNew }),
       ...(logoFileInfo && { logoFileInfo }),
       ...(posterFileInfo && { posterFileInfo }),
     };
@@ -441,7 +453,15 @@ export class TeamService {
     // Сохранение Серии в БД.
     await teamDB.save();
 
-    return { data: null, message: `Обновлены данные Команды "${team.name}"!` };
+    // Обновление urlSlug команды в сохранённых результатах и генеральных классификациях.
+    if (urlSlugNew !== urlSlugOld) {
+      await this.updateUrlSlugInResults({ urlSlugOld, urlSlugNew });
+    }
+
+    return {
+      data: { urlSlug: urlSlugNew },
+      message: `Обновлены данные Команды "${team.name}"!`,
+    };
   }
 
   // /**
@@ -463,7 +483,7 @@ export class TeamService {
    * Если передан exceptTeamId, то исключить команду с _id:exceptTeamId
    */
   private async assertTeamFieldUnique(
-    field: 'name' | 'shortName',
+    field: 'name' | 'shortName' | 'urlSlug',
     value: string,
     exceptTeamId?: string
   ): Promise<void> {
@@ -475,13 +495,19 @@ export class TeamService {
 
     const exists = await TeamModel.exists(query).collation({ locale: 'en', strength: 2 });
 
-    if (exists) {
-      throw new Error(
-        `Выбранное ${
-          field === 'name' ? 'название' : 'короткое название'
-        } команды: "${value}" уже существует!`
-      );
+    if (!exists) {
+      return;
     }
+
+    if (field === 'urlSlug') {
+      throw new Error(`URL команды: "${value}" уже занят!`);
+    }
+
+    throw new Error(
+      `Выбранное ${
+        field === 'name' ? 'название' : 'короткое название'
+      } команды: "${value}" уже существует!`
+    );
   }
 
   /**
@@ -506,6 +532,41 @@ export class TeamService {
       lower: true,
       strict: true,
     });
+  }
+
+  /**
+   * Обновление urlSlug команды в сохранённых результатах, профилях и генеральных классификациях.
+   * В этих документах хранится копия данных команды для отображения.
+   *
+   * @param {Object} params - Параметры обновления.
+   * @param {string} params.urlSlugOld - Прежний urlSlug команды.
+   * @param {string} params.urlSlugNew - Новый urlSlug команды.
+   */
+  private async updateUrlSlugInResults({
+    urlSlugOld,
+    urlSlugNew,
+  }: {
+    urlSlugOld: string;
+    urlSlugNew: string;
+  }): Promise<void> {
+    await Promise.all([
+      StageResultModel.updateMany(
+        { 'profileData.team.urlSlug': urlSlugOld },
+        { $set: { 'profileData.team.urlSlug': urlSlugNew } }
+      ),
+      ZwiftResult.updateMany(
+        { 'profileData.team.urlSlug': urlSlugOld },
+        { $set: { 'profileData.team.urlSlug': urlSlugNew } }
+      ),
+      ZwiftResult.updateMany(
+        { 'profileDataMain.team.urlSlug': urlSlugOld },
+        { $set: { 'profileDataMain.team.urlSlug': urlSlugNew } }
+      ),
+      SeriesClassificationModel.updateMany(
+        { 'stages.profileData.team.urlSlug': urlSlugOld },
+        { $set: { 'stages.profileData.team.urlSlug': urlSlugNew } }
+      ),
+    ]);
   }
 
   /**

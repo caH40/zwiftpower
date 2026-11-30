@@ -31,7 +31,7 @@ export type TCreateTeamParams = Pick<
   | 'website'
   | 'zwiftClubId'
   | 'appearance'
-> & { creator: string };
+> & { creator: string; urlSlug?: string };
 
 export type TTeamMembersForDto = TTeamMembersPublicDB & {
   rider?: RiderProfileSchema;
