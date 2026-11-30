@@ -32,6 +32,8 @@ function TableLogsErrors({ checkedTotal, arrayId, setArrayId, logs }) {
               <td onClick={() => getNavigate(log._id)}>
                 {getTimerLocal(log.timestamp, 'DDMMYYHm')}
               </td>
+              <td onClick={() => getNavigate(log._id)}>{log.method}</td>
+              <td onClick={() => getNavigate(log._id)}>{log.route || log.url}</td>
               <td onClick={() => getNavigate(log._id)}>{log.message}</td>
               <td onClick={() => getNavigate(log._id)}>{log.type}</td>
               <td onClick={() => getNavigate(log._id)}>{log.responseData}</td>

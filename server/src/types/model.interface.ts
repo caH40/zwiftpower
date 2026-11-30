@@ -541,11 +541,31 @@ export interface TokenSchema {
 //
 export interface LogsErrorSchema {
   timestamp: number; // время создания ошибки
-  type?: string; // тип ошибки
-  responseData?: string; // ответ при ошибки Axios
+  type?: string; // тип (имя) ошибки
   message: string; // краткое описание
   stack?: string; // стэк ошибки
   config?: unknown; // конфигурация при Axios ошибке
+  responseData?: string; // ответ при ошибке Axios
+  requestData?: string; // метод и адрес запроса при ошибке Axios
+  errorCode?: string; // код ошибки (Node, Mongo, Axios)
+  cause?: string; // причина ошибки (error.cause)
+  errorsDetails?: string; // детали ошибки (например, ошибки валидации Mongoose)
+
+  // Контекст HTTP-запроса, в котором произошла ошибка.
+  requestId?: string; // идентификатор запроса (заголовок X-Request-Id)
+  source?: string; // источник: http, express, cron, worker, background
+  method?: string; // HTTP-метод запроса
+  url?: string; // полный путь запроса с query-параметрами
+  route?: string; // шаблон маршрута (какая ручка обрабатывала запрос)
+  params?: string; // параметры маршрута (JSON)
+  query?: string; // query-параметры (JSON)
+  body?: string; // тело запроса (JSON, чувствительные поля скрыты)
+  userId?: string; // идентификатор пользователя
+  ip?: string; // IP-адрес клиента
+  userAgent?: string; // User-Agent клиента
+  contentType?: string; // Content-Type запроса
+  statusCode?: number; // код ответа, который получил клиент
+  durationMs?: number; // сколько времени заняла обработка до ошибки
 }
 
 /**

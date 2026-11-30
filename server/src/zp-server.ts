@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import path from 'path';
 import cookieParser from 'cookie-parser';
@@ -34,6 +35,7 @@ import { setupWebSocketWithAuth } from './ws-server.js';
 import { pollRouter } from './routes/poll.js';
 import { assetsRouter } from './routes/assets.js';
 import { prizeRouter } from './routes/prize.js';
+import { requestContextMiddleware } from './middleware/request-context.js';
 
 const __dirname = path.resolve();
 const PORT = serverPort || 5000;
@@ -58,6 +60,8 @@ app.use(
 );
 app.use(express.json());
 app.use(cookieParser());
+// Идентификатор запроса и контекст для логов ошибок.
+app.use(requestContextMiddleware);
 app.use('/api', router);
 app.use('/api/zwift', routerZwift);
 app.use('/api/race', routerRace);
@@ -95,16 +99,26 @@ app.use(
 // Остальная статика: картинки, иконки, favicon.
 app.use(express.static(clientBuildDir, { index: false, maxAge: '7d' }));
 
-app.get('*', async (req, res) => {
+app.get('*', async (req, res, next) => {
   try {
     const htmlContent = await setMetaTags(req.originalUrl);
 
     res.set('Cache-Control', 'no-cache, must-revalidate');
     res.send(htmlContent);
   } catch (error) {
-    handleAndLogError(error);
-    res.status(500).send('Внутренняя ошибка сервера');
+    next(error);
   }
+});
+
+// Общий обработчик необработанных ошибок express: логирование с контекстом запроса.
+app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  handleAndLogError(error, { source: 'express', statusCode: 500 });
+
+  return res.status(500).json({ message: 'Внутренняя ошибка сервера' });
 });
 
 export const wsConnections: Map<string, Set<WebSocket>> = new Map();
