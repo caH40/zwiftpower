@@ -52,13 +52,4 @@ export const {
   VK_AWS_ENDPOINT: endpoint,
   VK_AWS_BUCKET_NAME: bucketName,
   VK_AWS_ENDPOINT_DOMAIN: endpointDomain,
-
-  SAUCE_URL: sauceUrlEnv,
-  SAUCE_RPC_TIMEOUT_MS: sauceRpcTimeoutEnv,
 } = EnvZSchema.parse(parsed);
-
-/** Адрес локального RPC API Sauce for Zwift (по умолчанию http://localhost:1080). */
-export const sauceUrl = sauceUrlEnv ?? 'http://localhost:1080';
-
-/** Таймаут запросов к Sauce for Zwift, мс. */
-export const sauceRpcTimeoutMs = sauceRpcTimeoutEnv ?? 120_000;

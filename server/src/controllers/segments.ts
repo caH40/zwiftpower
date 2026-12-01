@@ -1,12 +1,12 @@
 import { Request, Response } from 'express';
 
 import { handleErrorInController } from '../errors/error.js';
-import { EventSegmentsService } from '../service/sauce/EventSegments.js';
+import { EventSegmentsService } from '../service/segments/EventSegments.js';
 
 /**
- * Контроллер данных по сегментам заездов из Sauce for Zwift.
+ * Контроллер данных по сегментам заездов из API Zwift.
  */
-export class SauceController {
+export class SegmentsController {
   private eventSegmentsService: EventSegmentsService;
 
   constructor() {

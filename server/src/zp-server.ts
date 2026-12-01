@@ -35,7 +35,7 @@ import { setupWebSocketWithAuth } from './ws-server.js';
 import { pollRouter } from './routes/poll.js';
 import { assetsRouter } from './routes/assets.js';
 import { prizeRouter } from './routes/prize.js';
-import { sauceRouter } from './routes/sauce.js';
+import { segmentsRouter } from './routes/segments.js';
 import { requestContextMiddleware } from './middleware/request-context.js';
 
 const __dirname = path.resolve();
@@ -82,7 +82,7 @@ app.use('/api/service-messages', serviceMessageRouter);
 app.use('/api/poll', pollRouter);
 app.use('/api/assets', assetsRouter);
 app.use('/api/prizes', prizeRouter);
-app.use('/api/sauce', sauceRouter);
+app.use('/api/segments', segmentsRouter);
 
 // Каталог собранного клиента — тот же, что используется ниже.
 const clientBuildDir = path.resolve(__dirname, '..', '..', 'client', 'build');
