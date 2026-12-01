@@ -1,0 +1,43 @@
+import { createAsyncThunk } from '@reduxjs/toolkit';
+
+import { myAxios } from '../../../../api/axios';
+import { serverExpress } from '../../../../config/environment';
+import { handlerErrorAsyncThunk } from '../utils/handler-error';
+
+/**
+ * Лучшие результаты по всем сегментам заезда (в том числе по кругам).
+ */
+export const fetchSegmentsBest = createAsyncThunk(
+  'segments/best',
+  async ({ eventId }, thunkAPI) => {
+    try {
+      const response = await myAxios({
+        url: `${serverExpress}/api/segments/events/${eventId}/best`,
+        method: 'get',
+      });
+
+      return response.data;
+    } catch (error) {
+      return handlerErrorAsyncThunk({ error, thunkAPI });
+    }
+  }
+);
+
+/**
+ * Все результаты атлета на сегментах заезда.
+ */
+export const fetchAthleteSegments = createAsyncThunk(
+  'segments/athlete',
+  async ({ eventId, athleteId }, thunkAPI) => {
+    try {
+      const response = await myAxios({
+        url: `${serverExpress}/api/segments/events/${eventId}/athletes/${athleteId}`,
+        method: 'get',
+      });
+
+      return response.data;
+    } catch (error) {
+      return handlerErrorAsyncThunk({ error, thunkAPI });
+    }
+  }
+);

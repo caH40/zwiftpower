@@ -18,6 +18,8 @@ import SkeletonTable from '../../components/SkeletonLoading/SkeletonTable/Skelet
 import AdSeriesSolo from '../../components/AdSeries/AdSeriesSolo';
 import SkeletonSeriesAd from '../../components/SkeletonLoading/SkeletonSeriesAd/SkeletonSeriesAd';
 import ButtonDraw from '../../components/UI/ButtonDraw/ButtonDraw';
+import SegmentsResults from '../../components/SegmentsResults/SegmentsResults';
+import { useUserRole } from '../../hook/useUserRole';
 import { fetchPrizesByEvent } from '../../redux/features/api/prizes/fetchPrizesByEvent';
 import { resetEventPrizes } from '../../redux/features/api/prizes/prizesSlice';
 
@@ -39,6 +41,9 @@ function RaceResults() {
 
   const { eventId } = useParams();
   const dispatch = useDispatch();
+
+  // Вкладка с сегментами доступна только администратору.
+  const { isAdmin } = useUserRole();
 
   useEffect(() => {
     dispatch(
@@ -101,15 +106,19 @@ function RaceResults() {
         )}
 
         <nav className={styles.block__nav}>
-          {/* Переключение между страницами: Результаты и Сход */}
+          {/* Переключение между страницами: Результаты, Сегменты (админ) и Сход */}
           <NavBarResultsRace />
 
-          {/* Фильтры данных в таблице */}
-          <NavBarResultsRaceTable results={resultsPrepared} hideDocsOnPage={true} />
+          {/* Фильтры данных в таблице (для вкладок результатов и схода) */}
+          {pageCurrent !== 'segments' && (
+            <NavBarResultsRaceTable results={resultsPrepared} hideDocsOnPage={true} />
+          )}
         </nav>
 
         {/* Скелетон загрузки для Таблицы */}
-        <SkeletonTable status={statusFetchResults} rows={20} height={40} />
+        {pageCurrent !== 'segments' && (
+          <SkeletonTable status={statusFetchResults} rows={20} height={40} />
+        )}
 
         {pageCurrent === 'results' && !!resultsPrepared.length && (
           <>
@@ -128,10 +137,17 @@ function RaceResults() {
           </>
         )}
 
+        {/* страница с лучшими результатами по сегментам заезда (только для админа) */}
+
+        {pageCurrent === 'segments' && isAdmin && (
+          <section className={styles.wrapper__wide}>
+            <SegmentsResults eventId={eventId} />
+          </section>
+        )}
+
         {/* страница для дисквалификации результатов */}
 
-        {pageCurrent === 'dnf' && statusFetchResults === 'resolved' && (
-          <>
+        {pageCurrent === 'dnf' && statusFetchResults === 'resolved' && (          <>
             <section className={styles.wrapper__wide}>
               <TableRaceResults
                 results={resultsPrepared.filter((result) => result.disqualification === 'DNF')}

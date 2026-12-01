@@ -90,6 +90,9 @@ const columnNameMap = new Map([
   ['Призов', IconPrize],
   ['Статус', IconStatus],
   ['Розыгрыш', IconDraw],
+  ['Сегмент', IconParamsRoute],
+  ['Круг', IconParamsLap],
+  ['Мощность', IconPower],
 ]);
 
 export default function ColumnName({ columnName, tooltip, ...props }) {
