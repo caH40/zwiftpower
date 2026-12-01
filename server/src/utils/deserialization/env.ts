@@ -55,4 +55,12 @@ export const EnvZSchema = z.object({
   VK_AWS_ENDPOINT: z.string().url(),
   VK_AWS_BUCKET_NAME: z.string().min(1),
   VK_AWS_ENDPOINT_DOMAIN: z.string(),
+
+  // Sauce for Zwift (локальный RPC API с данными сегментов заездов)
+  SAUCE_URL: z.string().url().optional(),
+  SAUCE_RPC_TIMEOUT_MS: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .optional(),
 });

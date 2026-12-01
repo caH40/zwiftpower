@@ -1,0 +1,72 @@
+import { Request, Response } from 'express';
+
+import { handleErrorInController } from '../errors/error.js';
+import { EventSegmentsService } from '../service/sauce/EventSegments.js';
+
+/**
+ * Контроллер данных по сегментам заездов из Sauce for Zwift.
+ */
+export class SauceController {
+  private eventSegmentsService: EventSegmentsService;
+
+  constructor() {
+    this.eventSegmentsService = new EventSegmentsService();
+  }
+
+  /**
+   * Атлет и все его результаты на сегментах заезда.
+   */
+  public getAthleteSegmentResults = async (
+    req: Request,
+    res: Response
+  ): Promise<Response | void> => {
+    try {
+      const eventId = this.parseId(req.params.eventId, 'eventId');
+      const athleteId = this.parseId(req.params.athleteId, 'athleteId');
+
+      const response = await this.eventSegmentsService.getAthleteSegmentResults({
+        eventId,
+        athleteId,
+      });
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
+   * Лучшие результаты по всем сегментам заезда (в том числе на каждом круге).
+   */
+  public getSegmentsBestResults = async (
+    req: Request,
+    res: Response
+  ): Promise<Response | void> => {
+    try {
+      const eventId = this.parseId(req.params.eventId, 'eventId');
+
+      const response = await this.eventSegmentsService.getSegmentsBestResults({ eventId });
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
+   * Проверка и приведение id из параметров запроса.
+   *
+   * @param {string} value - Значение параметра.
+   * @param {string} name - Название параметра для сообщения об ошибке.
+   * @returns {number} Положительное целое число.
+   */
+  private parseId(value: string | undefined, name: string): number {
+    const id = Number(value);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new Error(`Некорректный ${name}: "${value}"`);
+    }
+
+    return id;
+  }
+}
