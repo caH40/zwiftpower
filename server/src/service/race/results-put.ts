@@ -1,6 +1,8 @@
 import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
 import { loggingAdmin } from '../../logger/logger-admin.js';
+import { handleAndLogError } from '../../errors/error.js';
 import { updateResultsEvent } from '../updates/results_event/result-event.js';
+import { EventSegmentsService } from '../segments/EventSegments.js';
 
 // types
 import { EventWithSubgroup } from '../../types/types.interface.js';
@@ -27,6 +29,16 @@ export async function putResultsService(eventId: number, userId?: string) {
   });
 
   await updateResultsEvent(eventDB, token, false);
+
+  // Данные по сегментам заезда для страницы «Сегменты» получаются из API Zwift
+  // и сохраняются в БД, чтобы клиент читал их из БД, а не запрашивал при каждом открытии.
+  try {
+    const eventSegmentsService = new EventSegmentsService();
+    await eventSegmentsService.saveEventSegments({ eventId });
+  } catch (error) {
+    // Ошибка сегментов не должна отменять уже сохранённые результаты заезда.
+    handleAndLogError(error);
+  }
 
   // логирование действия
   if (userId) {

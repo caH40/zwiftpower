@@ -1,3 +1,9 @@
+.top {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
+
 .message {
   margin: 20px 0;
   font-size: 14px;

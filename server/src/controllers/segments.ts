@@ -4,7 +4,7 @@ import { handleErrorInController } from '../errors/error.js';
 import { EventSegmentsService } from '../service/segments/EventSegments.js';
 
 /**
- * Контроллер данных по сегментам заездов из API Zwift.
+ * Контроллер данных по сегментам заездов из БД.
  */
 export class SegmentsController {
   private eventSegmentsService: EventSegmentsService;
@@ -36,7 +36,7 @@ export class SegmentsController {
   };
 
   /**
-   * Лучшие результаты по всем сегментам заезда (в том числе на каждом круге).
+   * Лучшие результаты райдеров по всем сегментам заезда.
    */
   public getSegmentsBestResults = async (
     req: Request,
@@ -48,6 +48,24 @@ export class SegmentsController {
       const response = await this.eventSegmentsService.getSegmentsBestResults({ eventId });
 
       return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
+   * Временное ручное обновление данных по сегментам заезда.
+   */
+  public updateEventSegments = async (
+    req: Request,
+    res: Response
+  ): Promise<Response | void> => {
+    try {
+      const eventId = this.parseId(req.params.eventId, 'eventId');
+
+      await this.eventSegmentsService.saveEventSegments({ eventId });
+
+      return res.status(200).json({ message: 'Данные по сегментам заезда обновлены' });
     } catch (error) {
       handleErrorInController(res, error);
     }

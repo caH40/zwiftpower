@@ -1,77 +1,85 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import classnames from 'classnames/bind';
 
+import IconOpenClose from '../../icons/IconOpenClose';
+import FinishTime from '../../FinishTime/FinishTime';
 import { secondesToTimeThousandths } from '../../../utils/date-convert';
 
 import styles from '../Table.module.css';
 
 import Thead from './Thead';
 
+import ownStyles from './TableSegments.module.css';
+
 const cx = classnames.bind(styles);
 
+// Количество результатов, отображаемых до раскрытия таблицы.
+const VISIBLE_RESULTS_COUNT = 10;
+
 /**
- * Таблица лучших результатов по сегментам заезда.
+ * Таблица лучших результатов райдеров на одном сегменте заезда.
  *
  * @param {Object} props - Пропсы компонента.
- * @param {Array<Object>} props.segments - Сегменты заезда с лучшими результатами.
+ * @param {Object} props.segment - Сегмент заезда с лучшими результатами райдеров.
  * @param {(athleteId: number) => void} props.onRiderClick - Обработчик клика по строке райдера.
  */
-export default function TableSegments({ segments, onRiderClick }) {
-  // Строки таблицы: лучший результат на каждом круге (или общий лучший, если кругов нет).
-  const rows = segments.flatMap((segment) => {
-    const laps = (segment.laps ?? []).filter((item) => item.best);
+export default function TableSegments({ segment, onRiderClick }) {
+  // Раскрыта ли скрытая часть таблицы.
+  const [isOpened, setIsOpened] = useState(false);
 
-    if (!laps.length) {
-      return segment.best
-        ? [
-            {
-              key: `${segment.segmentId}-best`,
-              segmentId: segment.segmentId,
-              segmentName: segment.segmentName,
-              lap: null,
-              ...segment.best,
-            },
-          ]
-        : [];
-    }
-
-    return laps.map((item) => ({
-      key: `${segment.segmentId}-${item.lap}`,
-      segmentId: segment.segmentId,
-      segmentName: segment.segmentName,
-      lap: item.lap,
-      ...item.best,
-    }));
-  });
+  const results = segment.results ?? [];
+  const hasHiddenResults = results.length > VISIBLE_RESULTS_COUNT;
+  const visibleResults = isOpened ? results : results.slice(0, VISIBLE_RESULTS_COUNT);
 
   return (
     <table className={cx('table')}>
-      <caption className={styles.caption}>Лучшие результаты на сегментах заезда</caption>
+      <caption className={styles.caption}>
+        {segment.segmentName || `Сегмент ${segment.segmentId}`}
+      </caption>
       <Thead />
       <tbody>
-        {rows.map((row) => (
+        {visibleResults.map((result, index) => (
           <tr
             className={styles.hover}
-            key={row.key}
-            onClick={() => onRiderClick?.(row.athleteId)}
+            key={result.athleteId}
+            onClick={() => onRiderClick?.(result.athleteId)}
             title="Показать все сегменты райдера"
           >
-            <td>{row.segmentName || `Сегмент ${row.segmentId}`}</td>
-            <td className={styles.centerTd}>{row.lap ?? '—'}</td>
-            <td>{secondesToTimeThousandths(row.elapsedSeconds * 1000)}</td>
+            <td className={styles.centerTd}>{index + 1}</td>
+            <td>
+              <FinishTime time={secondesToTimeThousandths(result.elapsedSeconds * 1000)} />
+            </td>
             <td>
               <Link
                 className={styles.link}
-                to={`/profile/${row.athleteId}/results`}
+                to={`/profile/${result.athleteId}/results`}
                 onClick={(e) => e.stopPropagation()}
               >
-                {`${row.firstName ?? ''} ${row.lastName ?? ''}`.trim() ||
-                  `ZwiftId ${row.athleteId}`}
+                {`${result.firstName ?? ''} ${result.lastName ?? ''}`.trim() ||
+                  `ZwiftId ${result.athleteId}`}
               </Link>
             </td>
-            <td>{row.avgPower ?? '—'}</td>
+            <td>{result.avgPower ?? '—'}</td>
+            <td className={styles.centerTd}>{result.attempt}</td>
           </tr>
         ))}
+
+        {hasHiddenResults && (
+          <tr>
+            <td className={ownStyles.expand} colSpan={5}>
+              <div
+                className={ownStyles.expand__icon}
+                onClick={() => setIsOpened((prev) => !prev)}
+                title={
+                  isOpened ? 'Скрыть остальные результаты' : 'Показать остальные результаты'
+                }
+              >
+                <IconOpenClose isOpened={isOpened} />
+              </div>
+            </td>
+          </tr>
+        )}
       </tbody>
     </table>
   );

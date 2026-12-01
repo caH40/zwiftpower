@@ -1,20 +1,20 @@
 import { Types } from 'mongoose';
 
+import { SegmentResult } from '../../Model/SegmentResult.js';
 import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
 import { ZwiftResult } from '../../Model/ZwiftResult.js';
 
 import { getGameInfo, getSegmentResults } from './zwift-segments-api.js';
 
 // types
+import { SegmentResultSchema } from '../../types/model.interface.js';
 import {
   TAthleteSegmentResults,
   TEventSegmentResult,
   TEventSegmentsInfo,
   TSegmentBest,
-  TSegmentBestLap,
   TSegmentBestResult,
   TSegmentsBestResults,
-  TZwiftSegmentResult,
 } from '../../types/segments.types.js';
 
 // Запас окна запроса результатов до старта и после окончания заезда.
@@ -22,6 +22,8 @@ const WINDOW_BEFORE_MS = 10 * 60 * 1000;
 const WINDOW_AFTER_MS = 60 * 60 * 1000;
 // Длительность заезда по умолчанию, если в БД нет данных.
 const DEFAULT_EVENT_DURATION_MS = 4 * 60 * 60 * 1000;
+// Количество документов в одной вставке.
+const INSERT_BATCH_SIZE = 1000;
 
 type TSubgroupDB = {
   id: number;
@@ -38,16 +40,34 @@ type TEventDB = {
   eventSubgroups: TSubgroupDB[];
 };
 
-type TEventContext = {
+type TEventWindow = {
   event: TEventDB;
-  segments: Map<string, string | null>; // segmentId -> название сегмента.
   from: Date;
   to: Date;
 };
 
+type TSegmentInfo = {
+  name: string | null;
+  order: number; // Порядок сегмента в справочнике Zwift.
+};
+
+// Лучший результат райдера на сегменте (результат агрегации).
+type TSegmentBestWinner = {
+  _id: { segmentId: string; profileId: number };
+  result: SegmentResultSchema;
+};
+
+type TSegmentBestGroup = {
+  segmentId: string;
+  segmentName: string | null;
+  segmentOrder: number;
+  results: TSegmentBestResult[];
+};
+
 /**
- * Сервис данных по сегментам заезда из API Zwift (без сторонних приложений).
- * Данные берутся из серверного API Zwift, без расчётов по FIT-файлам.
+ * Сервис данных по сегментам заезда (без сторонних приложений).
+ * Данные берутся из серверного API Zwift, без расчётов по FIT-файлам,
+ * сохраняются в БД при обновлении результатов заезда и отдаются клиенту из БД.
  */
 export class EventSegmentsService {
   /**
@@ -65,88 +85,140 @@ export class EventSegmentsService {
     eventId: number;
     athleteId: number;
   }): Promise<TAthleteSegmentResults> {
-    const context = await this.getEventContext(eventId);
+    const { event, from, to } = await this.getEventWindow(eventId);
 
-    const results = await getSegmentResults({
-      segmentIds: [...context.segments.keys()],
-      from: context.from,
-      to: context.to,
-      athleteId,
-    });
-
-    const athleteResults = results.filter(
-      (result) => result.athleteId === athleteId && context.segments.has(result.segmentId)
-    );
-
-    // Нумерация прохождений сегмента (кругов) для каждого сегмента отдельно.
-    const attempts = new Map<string, number>();
-
-    const rows: TEventSegmentResult[] = athleteResults
-      .sort((a, b) => a.ts - b.ts)
-      .map((result) => {
-        const attempt = (attempts.get(result.segmentId) ?? 0) + 1;
-        attempts.set(result.segmentId, attempt);
-
-        return this.toEventSegmentResult(result, context, attempt);
-      });
+    const segmentIds = await SegmentResult.distinct('segmentId', { eventId });
+    const resultsDB = await SegmentResult.find({ eventId, profileId: athleteId })
+      .sort({ ts: 1 })
+      .lean<SegmentResultSchema[]>();
 
     return {
-      event: this.toEventInfo(context),
+      event: this.toEventInfo(event, from, to, segmentIds.length),
       athleteId,
-      results: rows,
+      results: resultsDB.map((result) => this.toEventSegmentResult(result)),
     };
   }
 
   /**
-   * Лучшие результаты по всем сегментам заезда, в том числе на каждом круге.
+   * Лучшие результаты райдеров по всем сегментам заезда.
    *
    * @param {Object} params - Параметры запроса.
    * @param {number} params.eventId - Id заезда в Zwift.
-   * @returns {Promise<TSegmentsBestResults>} Лучшие результаты по сегментам.
+   * @returns {Promise<TSegmentsBestResults>} Лучшие результаты райдеров по сегментам.
    */
   async getSegmentsBestResults({
     eventId,
   }: {
     eventId: number;
   }): Promise<TSegmentsBestResults> {
-    const context = await this.getEventContext(eventId);
-    const participantIds = await this.getParticipantIds(context.event._id);
+    const { event, from, to } = await this.getEventWindow(eventId);
+
+    // Один лучший результат каждого райдера на каждом сегменте.
+    const winners = await SegmentResult.aggregate<TSegmentBestWinner>([
+      { $match: { eventId } },
+      { $sort: { segmentId: 1, elapsedMs: 1 } },
+      {
+        $group: {
+          _id: { segmentId: '$segmentId', profileId: '$profileId' },
+          result: { $first: '$$ROOT' },
+        },
+      },
+    ]);
+
+    const groups = new Map<string, TSegmentBestGroup>();
+
+    for (const winner of winners) {
+      const { segmentId } = winner._id;
+      const group = groups.get(segmentId) ?? {
+        segmentId,
+        segmentName: winner.result.segmentName,
+        segmentOrder: winner.result.segmentOrder,
+        results: [],
+      };
+
+      group.results.push(this.toBestResult(winner.result, winner.result.lap));
+      groups.set(segmentId, group);
+    }
+
+    const segments: TSegmentBest[] = [...groups.values()]
+      .sort((a, b) => a.segmentOrder - b.segmentOrder)
+      .map((group) => ({
+        segmentId: group.segmentId,
+        segmentName: group.segmentName,
+        results: group.results.sort((a, b) => a.elapsedSeconds - b.elapsedSeconds),
+      }));
+
+    return { event: this.toEventInfo(event, from, to, segments.length), segments };
+  }
+
+  /**
+   * Получение результатов прохождения сегментов заезда из API Zwift и сохранение в БД.
+   * Выполняется при обновлении результатов заезда.
+   *
+   * @param {Object} params - Параметры запроса.
+   * @param {number} params.eventId - Id заезда в Zwift.
+   */
+  async saveEventSegments({ eventId }: { eventId: number }): Promise<void> {
+    const { event, from, to } = await this.getEventWindow(eventId);
+    const segments = await this.getEventSegments(event);
+    const participantIds = await this.getParticipantIds(event._id);
 
     const results = await getSegmentResults({
-      segmentIds: [...context.segments.keys()],
-      from: context.from,
-      to: context.to,
+      segmentIds: [...segments.keys()],
+      from,
+      to,
     });
 
     const eventResults = results.filter(
       (result) =>
-        context.segments.has(result.segmentId) &&
+        segments.has(result.segmentId) &&
         (participantIds.size === 0 || participantIds.has(result.athleteId))
     );
 
-    const segments: TSegmentBest[] = [...context.segments.entries()].map(
-      ([segmentId, segmentName]) => {
-        const segmentResults = eventResults.filter((result) => result.segmentId === segmentId);
+    // Нумерация прохождений сегмента (кругов) для каждого атлета отдельно.
+    const attempts = new Map<string, number>();
+
+    const resultsDB = eventResults
+      .sort((a, b) => a.ts - b.ts)
+      .map((result) => {
+        const segment = segments.get(result.segmentId);
+        const attemptKey = `${result.segmentId}:${result.athleteId}`;
+        const lap = (attempts.get(attemptKey) ?? 0) + 1;
+        attempts.set(attemptKey, lap);
 
         return {
-          segmentId,
-          segmentName,
-          best: this.getBestResult(segmentResults, context),
-          laps: this.getBestResultsByLap(segmentResults, context),
+          eventId,
+          segmentId: result.segmentId,
+          segmentName: segment?.name ?? null,
+          segmentOrder: segment?.order ?? 0,
+          profileId: result.athleteId,
+          firstName: result.firstName,
+          lastName: result.lastName,
+          lap,
+          ts: result.ts,
+          elapsedMs: result.elapsedMs,
+          avgPower: result.avgPower,
+          weightGrams: result.weightGrams,
+          activityId: result.activityId,
         };
-      }
-    );
+      });
 
-    return { event: this.toEventInfo(context), segments };
+    await SegmentResult.deleteMany({ eventId });
+
+    for (let index = 0; index < resultsDB.length; index += INSERT_BATCH_SIZE) {
+      await SegmentResult.insertMany(resultsDB.slice(index, index + INSERT_BATCH_SIZE), {
+        ordered: false,
+      });
+    }
   }
 
   /**
-   * Данные заезда и его сегментов (маршруты из БД, сегменты из справочника Zwift).
+   * Данные заезда и окно запроса результатов (маршруты из БД).
    *
    * @param {number} eventId - Id заезда в Zwift.
-   * @returns {Promise<TEventContext>} Данные заезда и сегментов.
+   * @returns {Promise<TEventWindow>} Данные заезда и окно запроса.
    */
-  private async getEventContext(eventId: number): Promise<TEventContext> {
+  private async getEventWindow(eventId: number): Promise<TEventWindow> {
     const event = await ZwiftEvent.findOne({ id: eventId })
       .populate<{ eventSubgroups: TSubgroupDB[] }>({
         path: 'eventSubgroups',
@@ -182,33 +254,43 @@ export class EventSegmentsService {
     const from = new Date(startMs - WINDOW_BEFORE_MS);
     const to = new Date(Math.max(endMs, startMs + DEFAULT_EVENT_DURATION_MS) + WINDOW_AFTER_MS);
 
+    return { event, from, to };
+  }
+
+  /**
+   * Сегменты заезда из справочника Zwift по маршрутам подгрупп.
+   *
+   * @param {TEventDB} event - Данные заезда.
+   * @returns {Promise<Map<string, TSegmentInfo>>} Сегменты заезда.
+   */
+  private async getEventSegments(event: TEventDB): Promise<Map<string, TSegmentInfo>> {
     const routeIds = [
       ...new Set(
-        subgroups
+        (event.eventSubgroups ?? [])
           .map((subgroup) => subgroup.routeId)
           .filter((routeId): routeId is number => routeId != null)
       ),
     ];
 
     if (!routeIds.length) {
-      throw new Error(`У заезда ${eventId} не определены маршруты подгрупп`);
+      throw new Error(`У заезда ${event.id} не определены маршруты подгрупп`);
     }
 
     const gameInfo = await getGameInfo();
 
-    const segments = new Map<string, string | null>();
+    const segments = new Map<string, TSegmentInfo>();
 
-    for (const segment of gameInfo.segments) {
+    gameInfo.segments.forEach((segment, order) => {
       if (segment.onRoutes.some((routeId) => routeIds.includes(routeId))) {
-        segments.set(segment.id, segment.name);
+        segments.set(segment.id, { name: segment.name, order });
       }
-    }
+    });
 
     if (!segments.size) {
-      throw new Error(`Не найдены сегменты для маршрутов заезда ${eventId}`);
+      throw new Error(`Не найдены сегменты для маршрутов заезда ${event.id}`);
     }
 
-    return { event, segments, from, to };
+    return segments;
   }
 
   /**
@@ -231,90 +313,19 @@ export class EventSegmentsService {
   }
 
   /**
-   * Лучший результат по сегменту среди всех прохождений участников заезда.
-   *
-   * @param {TZwiftSegmentResult[]} results - Результаты сегмента.
-   * @param {TEventContext} context - Данные заезда.
-   * @returns {TSegmentBestResult | null} Лучший результат.
-   */
-  private getBestResult(
-    results: TZwiftSegmentResult[],
-    context: TEventContext
-  ): TSegmentBestResult | null {
-    if (!results.length) {
-      return null;
-    }
-
-    const best = results.reduce((acc, current) =>
-      current.elapsedMs < acc.elapsedMs ? current : acc
-    );
-
-    return this.toBestResult(best, context, 1);
-  }
-
-  /**
-   * Лучшие результаты по сегменту на каждом круге.
-   * Круг определяется порядковым номером прохождения сегмента атлетом.
-   *
-   * @param {TZwiftSegmentResult[]} results - Результаты сегмента.
-   * @param {TEventContext} context - Данные заезда.
-   * @returns {TSegmentBestLap[]} Лучшие результаты по кругам.
-   */
-  private getBestResultsByLap(
-    results: TZwiftSegmentResult[],
-    context: TEventContext
-  ): TSegmentBestLap[] {
-    const resultsByAthlete = new Map<number, TZwiftSegmentResult[]>();
-
-    for (const result of results) {
-      const athleteResults = resultsByAthlete.get(result.athleteId) ?? [];
-      athleteResults.push(result);
-      resultsByAthlete.set(result.athleteId, athleteResults);
-    }
-
-    const bestByLap = new Map<number, { result: TZwiftSegmentResult; attempt: number }>();
-
-    for (const athleteResults of resultsByAthlete.values()) {
-      athleteResults
-        .sort((a, b) => a.ts - b.ts)
-        .forEach((result, index) => {
-          const lap = index + 1;
-          const current = bestByLap.get(lap);
-
-          if (!current || result.elapsedMs < current.result.elapsedMs) {
-            bestByLap.set(lap, { result, attempt: index + 1 });
-          }
-        });
-    }
-
-    return [...bestByLap.entries()]
-      .sort(([a], [b]) => a - b)
-      .map(([lap, { result }]) => ({
-        lap,
-        best: this.toBestResult(result, context, lap),
-      }));
-  }
-
-  /**
    * Преобразование результата сегмента к виду для клиента.
    *
-   * @param {TZwiftSegmentResult} result - Результат сегмента.
-   * @param {TEventContext} context - Данные заезда.
-   * @param {number} attempt - Номер прохождения (круг).
+   * @param {SegmentResultSchema} result - Результат прохождения сегмента.
    * @returns {TEventSegmentResult} Результат для клиента.
    */
-  private toEventSegmentResult(
-    result: TZwiftSegmentResult,
-    context: TEventContext,
-    attempt: number
-  ): TEventSegmentResult {
+  private toEventSegmentResult(result: SegmentResultSchema): TEventSegmentResult {
     return {
       segmentId: result.segmentId,
-      segmentName: context.segments.get(result.segmentId) ?? null,
-      athleteId: result.athleteId,
+      segmentName: result.segmentName,
+      athleteId: result.profileId,
       firstName: result.firstName,
       lastName: result.lastName,
-      attempt,
+      attempt: result.lap,
       ts: result.ts,
       elapsedSeconds: result.elapsedMs / 1000,
       avgPower: result.avgPower,
@@ -325,18 +336,13 @@ export class EventSegmentsService {
   /**
    * Преобразование результата сегмента к виду лучшего результата.
    *
-   * @param {TZwiftSegmentResult} result - Результат сегмента.
-   * @param {TEventContext} context - Данные заезда.
+   * @param {SegmentResultSchema} result - Результат прохождения сегмента.
    * @param {number} attempt - Номер прохождения (круг).
    * @returns {TSegmentBestResult} Лучший результат.
    */
-  private toBestResult(
-    result: TZwiftSegmentResult,
-    context: TEventContext,
-    attempt: number
-  ): TSegmentBestResult {
+  private toBestResult(result: SegmentResultSchema, attempt: number): TSegmentBestResult {
     return {
-      athleteId: result.athleteId,
+      athleteId: result.profileId,
       firstName: result.firstName,
       lastName: result.lastName,
       attempt,
@@ -349,16 +355,24 @@ export class EventSegmentsService {
   /**
    * Данные заезда для ответа клиенту.
    *
-   * @param {TEventContext} context - Данные заезда.
+   * @param {TEventDB} event - Данные заезда.
+   * @param {Date} from - Начало окна запроса результатов.
+   * @param {Date} to - Конец окна запроса результатов.
+   * @param {number} segmentsCount - Количество сегментов с результатами.
    * @returns {TEventSegmentsInfo} Данные заезда.
    */
-  private toEventInfo(context: TEventContext): TEventSegmentsInfo {
+  private toEventInfo(
+    event: TEventDB,
+    from: Date,
+    to: Date,
+    segmentsCount: number
+  ): TEventSegmentsInfo {
     return {
-      id: context.event.id,
-      name: context.event.name,
-      from: context.from.toISOString(),
-      to: context.to.toISOString(),
-      segmentsCount: context.segments.size,
+      id: event.id,
+      name: event.name,
+      from: from.toISOString(),
+      to: to.toISOString(),
+      segmentsCount,
     };
   }
 

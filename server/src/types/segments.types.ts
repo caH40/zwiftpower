@@ -59,32 +59,25 @@ export type TAthleteSegmentResults = {
   results: TEventSegmentResult[];
 };
 
-/** Лучший результат на сегменте. */
+/** Лучший результат райдера на сегменте. */
 export type TSegmentBestResult = {
   athleteId: number;
   firstName: string | null;
   lastName: string | null;
-  attempt: number;
+  attempt: number; // Круг, на котором показан лучший результат.
   ts: number;
   elapsedSeconds: number;
   avgPower: number | null;
 };
 
-/** Лучший результат на сегменте за конкретный круг. */
-export type TSegmentBestLap = {
-  lap: number;
-  best: TSegmentBestResult | null;
-};
-
-/** Лучшие результаты по сегменту заезда. */
+/** Лучшие результаты райдеров на сегменте заезда. */
 export type TSegmentBest = {
   segmentId: string;
   segmentName: string | null;
-  best: TSegmentBestResult | null;
-  laps: TSegmentBestLap[];
+  results: TSegmentBestResult[]; // По одному лучшему результату каждого райдера.
 };
 
-/** Ответ: лучшие результаты по всем сегментам заезда (в том числе по кругам). */
+/** Ответ: лучшие результаты райдеров по всем сегментам заезда. */
 export type TSegmentsBestResults = {
   event: TEventSegmentsInfo;
   segments: TSegmentBest[];

@@ -2,6 +2,7 @@ import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
 import { ZwiftEventSubgroup } from '../../Model/ZwiftEventSubgroup.js';
 import { ZwiftResult } from '../../Model/ZwiftResult.js';
 import { ZwiftSignedRiders } from '../../Model/ZwiftSignedRiders.js';
+import { SegmentResult } from '../../Model/SegmentResult.js';
 
 import { AdditionalParamsEvent, EventWithSubgroup } from '../../types/types.interface.js';
 import { loggingAdmin } from '../../logger/logger-admin.js';
@@ -27,6 +28,7 @@ export async function deleteEventService(eventId: number) {
 
   await ZwiftEvent.findByIdAndDelete(eventDB._id);
   await ZwiftResult.deleteMany({ zwiftEventId: eventDB._id });
+  await SegmentResult.deleteMany({ eventId });
 
   const additionalParams: AdditionalParamsEvent = {
     seriesId: eventDB.seriesId,
@@ -62,6 +64,7 @@ export async function deleteEventAndResultsService(eventId: number, userId: stri
   }
   await ZwiftEvent.findByIdAndDelete(eventDB._id);
   await ZwiftResult.deleteMany({ zwiftEventId: eventDB._id });
+  await SegmentResult.deleteMany({ eventId });
 
   // логирование действия
   const description = 'deleteEventDataFromDB';

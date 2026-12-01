@@ -4,13 +4,19 @@ import { useDispatch, useSelector } from 'react-redux';
 import TableSegments from '../Tables/TableSegments/TableSegments';
 import PopupSegmentsAthlete from '../PopupSegmentsAthlete/PopupSegmentsAthlete';
 import SkeletonTable from '../SkeletonLoading/SkeletonTable/SkeletonTable';
-import { fetchSegmentsBest } from '../../redux/features/api/segments/fetchSegments';
+import Button from '../UI/Button/Button';
+import { useUserRole } from '../../hook/useUserRole';
+import { getAlert } from '../../redux/features/alertMessageSlice';
+import {
+  fetchSegmentsBest,
+  fetchUpdateSegments,
+} from '../../redux/features/api/segments/fetchSegments';
 import { resetSegments } from '../../redux/features/api/segments/segmentsSlice';
 
 import styles from './SegmentsResults.module.css';
 
 /**
- * Блок с лучшими результатами по сегментам заезда (страница результатов, вкладка «Сегменты»).
+ * Блок с лучшими результатами райдеров по сегментам заезда (страница результатов, вкладка «Сегменты»).
  *
  * @param {Object} props - Пропсы компонента.
  * @param {string|number} props.eventId - Id заезда в Zwift.
@@ -19,8 +25,13 @@ export default function SegmentsResults({ eventId }) {
   const dispatch = useDispatch();
   const { best, bestStatus, error } = useSelector((state) => state.segments);
 
+  // Кнопка обновления данных по сегментам доступна только администратору.
+  const { isAdmin } = useUserRole();
+
   // Id атлета, для которого открывается окно с результатами по сегментам.
   const [athleteId, setAthleteId] = useState(null);
+  // Временное состояние кнопки обновления данных по сегментам.
+  const [isUpdating, setIsUpdating] = useState(false);
 
   useEffect(() => {
     dispatch(fetchSegmentsBest({ eventId }));
@@ -29,12 +40,36 @@ export default function SegmentsResults({ eventId }) {
   }, [dispatch, eventId]);
 
   const segments = best?.segments ?? [];
-  const hasResults = segments.some(
-    (segment) => segment.best || segment.laps?.some((lap) => lap.best)
-  );
+  const segmentsWithResults = segments.filter((segment) => segment.results?.length);
+  const hasResults = segmentsWithResults.length > 0;
+
+  // Временное ручное обновление данных по сегментам заезда из API Zwift.
+  const handleUpdateSegments = async () => {
+    setIsUpdating(true);
+
+    const result = await dispatch(fetchUpdateSegments({ eventId }));
+
+    if (result.meta.requestStatus === 'fulfilled') {
+      dispatch(
+        getAlert({ message: result.payload.message, type: 'success', isOpened: true })
+      );
+      dispatch(fetchSegmentsBest({ eventId }));
+    }
+
+    setIsUpdating(false);
+  };
 
   return (
     <>
+      {/* Временная кнопка обновления данных по сегментам заезда (только для админа). */}
+      {isAdmin && (
+        <div className={styles.top}>
+          <Button getClick={handleUpdateSegments} disabled={isUpdating}>
+            {isUpdating ? 'Обновление…' : 'Обновить данные сегментов'}
+          </Button>
+        </div>
+      )}
+
       <SkeletonTable status={bestStatus} rows={10} height={40} />
 
       {bestStatus === 'rejected' && (
@@ -47,7 +82,13 @@ export default function SegmentsResults({ eventId }) {
         <p className={styles.message}>Данных по сегментам заезда нет.</p>
       )}
 
-      {hasResults && <TableSegments segments={segments} onRiderClick={setAthleteId} />}
+      {segmentsWithResults.map((segment) => (
+        <TableSegments
+          key={segment.segmentId}
+          segment={segment}
+          onRiderClick={setAthleteId}
+        />
+      ))}
 
       {athleteId && (
         <PopupSegmentsAthlete

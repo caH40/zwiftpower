@@ -11,7 +11,7 @@ const initialState = {
 };
 
 /**
- * Слайс с данными по сегментам заезда из API Zwift.
+ * Слайс с данными по сегментам заезда из БД.
  */
 const segmentsSlice = createSlice({
   name: 'segments',

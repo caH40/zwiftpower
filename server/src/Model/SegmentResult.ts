@@ -1,0 +1,38 @@
+import { Schema, model } from 'mongoose';
+
+import { SegmentResultSchema } from '../types/model.interface.js';
+
+/**
+ * Результат прохождения сегмента атлетом в заезде.
+ * Документ = одно прохождение (атлет × сегмент × круг).
+ */
+const segmentResultSchema = new Schema<SegmentResultSchema>(
+  {
+    eventId: { type: Number, required: true },
+    segmentId: { type: String, required: true },
+    segmentName: { type: String, default: null },
+    segmentOrder: { type: Number, required: true, default: 0 },
+    profileId: { type: Number, required: true },
+    firstName: { type: String, default: null },
+    lastName: { type: String, default: null },
+    lap: { type: Number, required: true },
+    ts: { type: Number, required: true },
+    elapsedMs: { type: Number, required: true },
+    avgPower: { type: Number, default: null },
+    weightGrams: { type: Number, default: null },
+    activityId: { type: String, default: null },
+  },
+  { timestamps: true }
+);
+
+// Лучшие результаты по сегментам заезда.
+segmentResultSchema.index({ eventId: 1, segmentId: 1, elapsedMs: 1 });
+// Результаты атлета на сегментах заезда.
+segmentResultSchema.index({ eventId: 1, profileId: 1, ts: 1 });
+// Одно прохождение сегмента атлетом в конкретный момент времени.
+segmentResultSchema.index(
+  { eventId: 1, segmentId: 1, profileId: 1, ts: 1 },
+  { unique: true }
+);
+
+export const SegmentResult = model<SegmentResultSchema>('SegmentResult', segmentResultSchema);

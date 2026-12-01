@@ -5,7 +5,7 @@ import { serverExpress } from '../../../../config/environment';
 import { handlerErrorAsyncThunk } from '../utils/handler-error';
 
 /**
- * Лучшие результаты по всем сегментам заезда (в том числе по кругам).
+ * Лучшие результаты райдеров по всем сегментам заезда.
  */
 export const fetchSegmentsBest = createAsyncThunk(
   'segments/best',
@@ -33,6 +33,25 @@ export const fetchAthleteSegments = createAsyncThunk(
       const response = await myAxios({
         url: `${serverExpress}/api/segments/events/${eventId}/athletes/${athleteId}`,
         method: 'get',
+      });
+
+      return response.data;
+    } catch (error) {
+      return handlerErrorAsyncThunk({ error, thunkAPI });
+    }
+  }
+);
+
+/**
+ * Временное обновление данных по сегментам заезда из API Zwift.
+ */
+export const fetchUpdateSegments = createAsyncThunk(
+  'segments/update',
+  async ({ eventId }, thunkAPI) => {
+    try {
+      const response = await myAxios({
+        url: `${serverExpress}/api/segments/events/${eventId}`,
+        method: 'put',
       });
 
       return response.data;

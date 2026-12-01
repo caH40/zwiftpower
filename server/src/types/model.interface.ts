@@ -1144,3 +1144,26 @@ export type TUpdateLock = {
   createdAt: Date;
   updatedAt: Date;
 };
+
+/**
+ * Результат прохождения сегмента атлетом в заезде.
+ * Документ = одно прохождение (атлет × сегмент × круг).
+ */
+export interface SegmentResultSchema {
+  _id: Types.ObjectId;
+  eventId: number; // Id заезда в Zwift.
+  segmentId: string; // Id сегмента (int64 строкой).
+  segmentName: string | null; // Название сегмента на момент заезда.
+  segmentOrder: number; // Порядок сегмента в справочнике Zwift.
+  profileId: number; // Id атлета в Zwift.
+  firstName: string | null; // Имя атлета на момент заезда.
+  lastName: string | null; // Фамилия атлета на момент заезда.
+  lap: number; // Порядковый номер прохождения сегмента атлетом.
+  ts: number; // Серверное время прохождения (мс).
+  elapsedMs: number; // Время на сегменте (мс).
+  avgPower: number | null;
+  weightGrams: number | null;
+  activityId: string | null; // Id активности (uint64 строкой).
+  createdAt: Date;
+  updatedAt: Date;
+}
