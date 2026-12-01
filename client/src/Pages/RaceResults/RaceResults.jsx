@@ -19,7 +19,6 @@ import AdSeriesSolo from '../../components/AdSeries/AdSeriesSolo';
 import SkeletonSeriesAd from '../../components/SkeletonLoading/SkeletonSeriesAd/SkeletonSeriesAd';
 import ButtonDraw from '../../components/UI/ButtonDraw/ButtonDraw';
 import SegmentsResults from '../../components/SegmentsResults/SegmentsResults';
-import { useUserRole } from '../../hook/useUserRole';
 import { fetchPrizesByEvent } from '../../redux/features/api/prizes/fetchPrizesByEvent';
 import { resetEventPrizes } from '../../redux/features/api/prizes/prizesSlice';
 
@@ -41,9 +40,6 @@ function RaceResults() {
 
   const { eventId } = useParams();
   const dispatch = useDispatch();
-
-  // Вкладка с сегментами доступна только администратору.
-  const { isAdmin } = useUserRole();
 
   useEffect(() => {
     dispatch(
@@ -137,9 +133,9 @@ function RaceResults() {
           </>
         )}
 
-        {/* страница с лучшими результатами по сегментам заезда (только для админа) */}
+        {/* страница с лучшими результатами по сегментам заезда */}
 
-        {pageCurrent === 'segments' && isAdmin && (
+        {pageCurrent === 'segments' && (
           <section className={styles.wrapper__wide}>
             <SegmentsResults eventId={eventId} />
           </section>
