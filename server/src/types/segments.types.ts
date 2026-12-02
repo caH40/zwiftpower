@@ -60,11 +60,21 @@ export type TAthleteSegmentResults = {
   results: TEventSegmentResult[];
 };
 
+/** Профиль райдера для отображения в таблицах сегментов. */
+export type TSegmentRiderProfile = {
+  firstName: string | null;
+  lastName: string | null;
+  imageSrc: string | null;
+  countryAlpha3: string | null;
+  gender: string | null;
+};
+
 /** Лучший результат райдера на сегменте. */
 export type TSegmentBestResult = {
   athleteId: number;
   firstName: string | null;
   lastName: string | null;
+  profile: TSegmentRiderProfile | null;
   attempt: number; // Круг, на котором показан лучший результат.
   ts: number;
   elapsedSeconds: number;

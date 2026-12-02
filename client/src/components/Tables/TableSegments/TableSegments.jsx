@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import classnames from 'classnames/bind';
 
 import IconOpenClose from '../../icons/IconOpenClose';
 import FinishTime from '../../FinishTime/FinishTime';
 import HighlightValueMax from '../Td/HighlightValueMax';
+import TdRider from '../Td/TdRider';
 import { secondesToTimeThousandths } from '../../../utils/date-convert';
 
 import styles from '../Table.module.css';
@@ -44,23 +44,30 @@ export default function TableSegments({ segment, onRiderClick }) {
           <tr
             className={styles.hover}
             key={result.athleteId}
-            onClick={() => onRiderClick?.(result.athleteId)}
+            onClick={(e) => {
+              // Клик по ссылке райдера ведёт в профиль и не открывает окно сегментов.
+              if (e.target instanceof Element && e.target.closest('a')) {
+                return;
+              }
+
+              onRiderClick?.(result.athleteId);
+            }}
             title="Показать все сегменты райдера"
           >
-            <td className={styles.centerTd}>{index + 1}</td>
+            <td>{index + 1}</td>
             <td>
               <FinishTime time={secondesToTimeThousandths(result.elapsedSeconds * 1000)} />
             </td>
-            <td>
-              <Link
-                className={styles.link}
-                to={`/profile/${result.athleteId}/results`}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {`${result.firstName ?? ''} ${result.lastName ?? ''}`.trim() ||
-                  `ZwiftId ${result.athleteId}`}
-              </Link>
-            </td>
+            <TdRider
+              profile={{
+                firstName: result.profile?.firstName ?? result.firstName ?? '—',
+                lastName: result.profile?.lastName ?? result.lastName ?? '',
+                imageSrc: result.profile?.imageSrc ?? null,
+                countryAlpha3: result.profile?.countryAlpha3 ?? null,
+                gender: result.profile?.gender ?? null,
+              }}
+              profileId={result.athleteId}
+            />
             <td>
               {result.avgPower != null ? (
                 <HighlightValueMax valueCPRounded={result.avgPower} dimensionValue={'вт'} />
@@ -78,7 +85,7 @@ export default function TableSegments({ segment, onRiderClick }) {
                 '—'
               )}
             </td>
-            <td className={styles.centerTd}>{result.attempt}</td>
+            <td>{result.attempt}</td>
           </tr>
         ))}
 

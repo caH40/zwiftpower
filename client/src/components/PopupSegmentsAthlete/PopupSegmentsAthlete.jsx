@@ -77,7 +77,7 @@ export default function PopupSegmentsAthlete({ eventId, athleteId, onClose }) {
                     key={`${result.segmentId}-${result.attempt}`}
                   >
                     <td>{result.segmentName || `Сегмент ${result.segmentId}`}</td>
-                    <td className={cx('centerTd')}>{result.attempt}</td>
+                    <td>{result.attempt}</td>
                     <td>{secondesToTimeThousandths(result.elapsedSeconds * 1000)}</td>
                     <td>
                       {result.avgPower != null ? (

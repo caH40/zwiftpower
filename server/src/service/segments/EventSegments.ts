@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 
 import { SegmentResult } from '../../Model/SegmentResult.js';
+import { Rider } from '../../Model/Rider.js';
 import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
 import { ZwiftResult } from '../../Model/ZwiftResult.js';
 
@@ -14,6 +15,7 @@ import {
   TEventSegmentsInfo,
   TSegmentBest,
   TSegmentBestResult,
+  TSegmentRiderProfile,
   TSegmentsBestResults,
 } from '../../types/segments.types.js';
 
@@ -60,6 +62,16 @@ type TSegmentBestWinner = {
 
 // Новый документ результата сегмента (без служебных полей Mongo).
 type TNewSegmentResult = Omit<SegmentResultSchema, '_id' | 'createdAt' | 'updatedAt'>;
+
+// Профиль райдера из справочника Rider (для ячейки райдера как в таблице результатов).
+type TRiderProfileDB = {
+  zwiftId: number;
+  firstName?: string | null;
+  lastName?: string | null;
+  imageSrc?: string | null;
+  countryAlpha3?: string | null;
+  male?: boolean | null;
+};
 
 type TSegmentBestGroup = {
   segmentId: string;
@@ -136,10 +148,15 @@ export class EventSegmentsService {
       },
     ]);
 
+    // Профили райдеров для отображения (страна, аватар) как в таблице результатов заезда.
+    const ridersMap = await this.getRidersProfiles(
+      winners.map((winner) => winner._id.profileId)
+    );
+
     const groups = new Map<string, TSegmentBestGroup>();
 
     for (const winner of winners) {
-      const { segmentId } = winner._id;
+      const { segmentId, profileId } = winner._id;
 
       // Безымянные сегменты (road segments) из старых сохранённых данных не показываем.
       if (!winner.result.segmentName) {
@@ -153,7 +170,9 @@ export class EventSegmentsService {
         results: [],
       };
 
-      group.results.push(this.toBestResult(winner.result, winner.result.lap));
+      group.results.push(
+        this.toBestResult(winner.result, winner.result.lap, ridersMap.get(profileId))
+      );
       groups.set(segmentId, group);
     }
 
@@ -368,22 +387,77 @@ export class EventSegmentsService {
   }
 
   /**
+   * Профили райдеров из справочника Rider по их ZwiftId.
+   *
+   * @param {number[]} profileIds - Id атлетов в Zwift.
+   * @returns {Promise<Map<number, TRiderProfileDB>>} Профили райдеров.
+   */
+  private async getRidersProfiles(profileIds: number[]): Promise<Map<number, TRiderProfileDB>> {
+    const ids = [...new Set(profileIds)];
+
+    if (!ids.length) {
+      return new Map();
+    }
+
+    const ridersDB = await Rider.find(
+      { zwiftId: { $in: ids } },
+      {
+        _id: false,
+        zwiftId: true,
+        firstName: true,
+        lastName: true,
+        imageSrc: true,
+        countryAlpha3: true,
+        male: true,
+      }
+    ).lean<TRiderProfileDB[]>();
+
+    return new Map(ridersDB.map((rider) => [rider.zwiftId, rider]));
+  }
+
+  /**
    * Преобразование результата сегмента к виду лучшего результата.
    *
    * @param {SegmentResultSchema} result - Результат прохождения сегмента.
    * @param {number} attempt - Номер прохождения (круг).
+   * @param {TRiderProfileDB} [rider] - Профиль райдера из справочника.
    * @returns {TSegmentBestResult} Лучший результат.
    */
-  private toBestResult(result: SegmentResultSchema, attempt: number): TSegmentBestResult {
+  private toBestResult(
+    result: SegmentResultSchema,
+    attempt: number,
+    rider?: TRiderProfileDB
+  ): TSegmentBestResult {
     return {
       athleteId: result.profileId,
       firstName: result.firstName,
       lastName: result.lastName,
+      profile: this.toRiderProfile(result, rider),
       attempt,
       ts: result.ts,
       elapsedSeconds: result.elapsedMs / 1000,
       avgPower: result.avgPower,
       wattsPerKg: this.toWattsPerKg(result),
+    };
+  }
+
+  /**
+   * Профиль райдера для клиента (имя, страна, аватар, пол).
+   *
+   * @param {SegmentResultSchema} result - Результат прохождения сегмента.
+   * @param {TRiderProfileDB} [rider] - Профиль райдера из справочника.
+   * @returns {TSegmentRiderProfile} Профиль райдера.
+   */
+  private toRiderProfile(
+    result: SegmentResultSchema,
+    rider?: TRiderProfileDB
+  ): TSegmentRiderProfile {
+    return {
+      firstName: rider?.firstName ?? result.firstName,
+      lastName: rider?.lastName ?? result.lastName,
+      imageSrc: rider?.imageSrc ?? null,
+      countryAlpha3: rider?.countryAlpha3 ?? null,
+      gender: rider?.male === false ? 'FEMALE' : rider?.male ? 'MALE' : null,
     };
   }
 
