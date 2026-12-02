@@ -87,15 +87,18 @@ export class EventSegmentsService {
   }): Promise<TAthleteSegmentResults> {
     const { event, from, to } = await this.getEventWindow(eventId);
 
-    const segmentIds = await SegmentResult.distinct('segmentId', { eventId });
     const resultsDB = await SegmentResult.find({ eventId, profileId: athleteId })
       .sort({ ts: 1 })
       .lean<SegmentResultSchema[]>();
 
+    // Безымянные сегменты (road segments) в ответ не включаем.
+    const namedResults = resultsDB.filter((result) => Boolean(result.segmentName));
+    const segmentsCount = new Set(namedResults.map((result) => result.segmentId)).size;
+
     return {
-      event: this.toEventInfo(event, from, to, segmentIds.length),
+      event: this.toEventInfo(event, from, to, segmentsCount),
       athleteId,
-      results: resultsDB.map((result) => this.toEventSegmentResult(result)),
+      results: namedResults.map((result) => this.toEventSegmentResult(result)),
     };
   }
 
@@ -129,6 +132,12 @@ export class EventSegmentsService {
 
     for (const winner of winners) {
       const { segmentId } = winner._id;
+
+      // Безымянные сегменты (road segments) из старых сохранённых данных не показываем.
+      if (!winner.result.segmentName) {
+        continue;
+      }
+
       const group = groups.get(segmentId) ?? {
         segmentId,
         segmentName: winner.result.segmentName,
@@ -281,6 +290,12 @@ export class EventSegmentsService {
     const segments = new Map<string, TSegmentInfo>();
 
     gameInfo.segments.forEach((segment, order) => {
+      // Сегменты без названия в справочнике Zwift — это внутренние участки дорог
+      // (road segments), а не спринты/KOM. В таблицы сегментов заезда они не включаются.
+      if (!segment.name) {
+        return;
+      }
+
       if (segment.onRoutes.some((routeId) => routeIds.includes(routeId))) {
         segments.set(segment.id, { name: segment.name, order });
       }
