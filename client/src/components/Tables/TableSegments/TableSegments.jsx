@@ -33,7 +33,7 @@ export default function TableSegments({ segment, onRiderClick }) {
   const visibleResults = isOpened ? results : results.slice(0, VISIBLE_RESULTS_COUNT);
 
   return (
-    <table className={cx('table')}>
+    <table className={cx('table', ownStyles.tableLeft)}>
       <caption className={styles.caption}>
         {segment.segmentName || `Сегмент ${segment.segmentId}`}
       </caption>
@@ -61,13 +61,14 @@ export default function TableSegments({ segment, onRiderClick }) {
               </Link>
             </td>
             <td>{result.avgPower ?? '—'}</td>
+            <td>{result.wattsPerKg ?? '—'}</td>
             <td className={styles.centerTd}>{result.attempt}</td>
           </tr>
         ))}
 
         {hasHiddenResults && (
           <tr>
-            <td className={ownStyles.expand} colSpan={5}>
+            <td className={ownStyles.expand} colSpan={6}>
               <div
                 className={ownStyles.expand__icon}
                 onClick={() => setIsOpened((prev) => !prev)}

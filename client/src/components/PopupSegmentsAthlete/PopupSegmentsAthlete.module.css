@@ -38,6 +38,9 @@
   font-size: 14px;
   margin: 10px 0;
 }
+.tableLeft {
+  text-align: left;
+}
 .wrapper__table {
   overflow: auto;
   min-height: 0;

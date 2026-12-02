@@ -40,6 +40,7 @@ export type TEventSegmentResult = {
   ts: number;
   elapsedSeconds: number;
   avgPower: number | null;
+  wattsPerKg: number | null;
   weightKg: number | null;
 };
 
@@ -68,6 +69,7 @@ export type TSegmentBestResult = {
   ts: number;
   elapsedSeconds: number;
   avgPower: number | null;
+  wattsPerKg: number | null;
 };
 
 /** Лучшие результаты райдеров на сегменте заезда. */
@@ -82,4 +84,5 @@ export type TSegmentsBestResults = {
   event: TEventSegmentsInfo;
   segments: TSegmentBest[];
 };
+
 

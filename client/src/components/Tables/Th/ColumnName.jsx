@@ -93,6 +93,7 @@ const columnNameMap = new Map([
   ['Сегмент', IconParamsRoute],
   ['Круг', IconParamsLap],
   ['Мощность', IconPower],
+  ['Удельная мощность', IconPowerKg],
 ]);
 
 export default function ColumnName({ columnName, tooltip, ...props }) {

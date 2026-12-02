@@ -59,13 +59,14 @@ export default function PopupSegmentsAthlete({ eventId, athleteId, onClose }) {
 
         {!!results.length && (
           <div className={styles.wrapper__table}>
-            <table className={cx('table')}>
+            <table className={cx('table', styles.tableLeft)}>
               <thead>
                 <tr>
                   <th>Сегмент</th>
                   <th>Круг</th>
                   <th>Время</th>
                   <th>Мощность</th>
+                  <th>Удельная мощность</th>
                 </tr>
               </thead>
               <tbody>
@@ -78,6 +79,7 @@ export default function PopupSegmentsAthlete({ eventId, athleteId, onClose }) {
                     <td className={cx('centerTd')}>{result.attempt}</td>
                     <td>{secondesToTimeThousandths(result.elapsedSeconds * 1000)}</td>
                     <td>{result.avgPower ?? '—'}</td>
+                    <td>{result.wattsPerKg ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>

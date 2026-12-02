@@ -44,6 +44,7 @@ type TEventWindow = {
   event: TEventDB;
   from: Date;
   to: Date;
+  lapsLimit: number | null; // Количество кругов заезда (для отсечения результатов после финиша).
 };
 
 type TSegmentInfo = {
@@ -56,6 +57,9 @@ type TSegmentBestWinner = {
   _id: { segmentId: string; profileId: number };
   result: SegmentResultSchema;
 };
+
+// Новый документ результата сегмента (без служебных полей Mongo).
+type TNewSegmentResult = Omit<SegmentResultSchema, '_id' | 'createdAt' | 'updatedAt'>;
 
 type TSegmentBestGroup = {
   segmentId: string;
@@ -85,14 +89,18 @@ export class EventSegmentsService {
     eventId: number;
     athleteId: number;
   }): Promise<TAthleteSegmentResults> {
-    const { event, from, to } = await this.getEventWindow(eventId);
+    const { event, from, to, lapsLimit } = await this.getEventWindow(eventId);
 
     const resultsDB = await SegmentResult.find({ eventId, profileId: athleteId })
       .sort({ ts: 1 })
       .lean<SegmentResultSchema[]>();
 
-    // Безымянные сегменты (road segments) в ответ не включаем.
-    const namedResults = resultsDB.filter((result) => Boolean(result.segmentName));
+    // Безымянные сегменты (road segments) и прохождения после финиша (вне кругов заезда)
+    // в ответ не включаем.
+    const namedResults = resultsDB.filter(
+      (result) =>
+        Boolean(result.segmentName) && (!lapsLimit || result.lap <= lapsLimit)
+    );
     const segmentsCount = new Set(namedResults.map((result) => result.segmentId)).size;
 
     return {
@@ -114,11 +122,11 @@ export class EventSegmentsService {
   }: {
     eventId: number;
   }): Promise<TSegmentsBestResults> {
-    const { event, from, to } = await this.getEventWindow(eventId);
+    const { event, from, to, lapsLimit } = await this.getEventWindow(eventId);
 
-    // Один лучший результат каждого райдера на каждом сегменте.
+    // Один лучший результат каждого райдера на каждом сегменте (в пределах кругов заезда).
     const winners = await SegmentResult.aggregate<TSegmentBestWinner>([
-      { $match: { eventId } },
+      { $match: { eventId, ...(lapsLimit ? { lap: { $lte: lapsLimit } } : {}) } },
       { $sort: { segmentId: 1, elapsedMs: 1 } },
       {
         $group: {
@@ -168,7 +176,7 @@ export class EventSegmentsService {
    * @param {number} params.eventId - Id заезда в Zwift.
    */
   async saveEventSegments({ eventId }: { eventId: number }): Promise<void> {
-    const { event, from, to } = await this.getEventWindow(eventId);
+    const { event, from, to, lapsLimit } = await this.getEventWindow(eventId);
     const segments = await this.getEventSegments(event);
     const participantIds = await this.getParticipantIds(event._id);
 
@@ -185,32 +193,39 @@ export class EventSegmentsService {
     );
 
     // Нумерация прохождений сегмента (кругов) для каждого атлета отдельно.
+    // Прохождения сверх количества кругов заезда (райдер продолжил кататься по маршруту
+    // после финиша) не сохраняются.
     const attempts = new Map<string, number>();
+    const rows: TNewSegmentResult[] = [];
 
-    const resultsDB = eventResults
-      .sort((a, b) => a.ts - b.ts)
-      .map((result) => {
-        const segment = segments.get(result.segmentId);
-        const attemptKey = `${result.segmentId}:${result.athleteId}`;
-        const lap = (attempts.get(attemptKey) ?? 0) + 1;
-        attempts.set(attemptKey, lap);
+    for (const result of eventResults.sort((a, b) => a.ts - b.ts)) {
+      const segment = segments.get(result.segmentId);
+      const attemptKey = `${result.segmentId}:${result.athleteId}`;
+      const lap = (attempts.get(attemptKey) ?? 0) + 1;
+      attempts.set(attemptKey, lap);
 
-        return {
-          eventId,
-          segmentId: result.segmentId,
-          segmentName: segment?.name ?? null,
-          segmentOrder: segment?.order ?? 0,
-          profileId: result.athleteId,
-          firstName: result.firstName,
-          lastName: result.lastName,
-          lap,
-          ts: result.ts,
-          elapsedMs: result.elapsedMs,
-          avgPower: result.avgPower,
-          weightGrams: result.weightGrams,
-          activityId: result.activityId,
-        };
+      if (lapsLimit && lap > lapsLimit) {
+        continue;
+      }
+
+      rows.push({
+        eventId,
+        segmentId: result.segmentId,
+        segmentName: segment?.name ?? null,
+        segmentOrder: segment?.order ?? 0,
+        profileId: result.athleteId,
+        firstName: result.firstName,
+        lastName: result.lastName,
+        lap,
+        ts: result.ts,
+        elapsedMs: result.elapsedMs,
+        avgPower: result.avgPower,
+        weightGrams: result.weightGrams,
+        activityId: result.activityId,
       });
+    }
+
+    const resultsDB = rows;
 
     await SegmentResult.deleteMany({ eventId });
 
@@ -263,7 +278,10 @@ export class EventSegmentsService {
     const from = new Date(startMs - WINDOW_BEFORE_MS);
     const to = new Date(Math.max(endMs, startMs + DEFAULT_EVENT_DURATION_MS) + WINDOW_AFTER_MS);
 
-    return { event, from, to };
+    // Количество кругов заезда: по нему отсекаются прохождения сегментов после финиша.
+    const lapsLimit = Math.max(0, ...subgroups.map((subgroup) => Number(subgroup.laps) || 0)) || null;
+
+    return { event, from, to, lapsLimit };
   }
 
   /**
@@ -344,6 +362,7 @@ export class EventSegmentsService {
       ts: result.ts,
       elapsedSeconds: result.elapsedMs / 1000,
       avgPower: result.avgPower,
+      wattsPerKg: this.toWattsPerKg(result),
       weightKg: result.weightGrams != null ? result.weightGrams / 1000 : null,
     };
   }
@@ -364,7 +383,22 @@ export class EventSegmentsService {
       ts: result.ts,
       elapsedSeconds: result.elapsedMs / 1000,
       avgPower: result.avgPower,
+      wattsPerKg: this.toWattsPerKg(result),
     };
+  }
+
+  /**
+   * Удельная мощность (Вт/кг) по данным результата сегмента.
+   *
+   * @param {SegmentResultSchema} result - Результат прохождения сегмента.
+   * @returns {number | null} Удельная мощность или null.
+   */
+  private toWattsPerKg(result: SegmentResultSchema): number | null {
+    if (result.avgPower == null || !result.weightGrams) {
+      return null;
+    }
+
+    return Math.round((result.avgPower / (result.weightGrams / 1000)) * 100) / 100;
   }
 
   /**
