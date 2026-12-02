@@ -186,7 +186,7 @@ export class EventSegmentsLiveService {
 
     try {
       const segments = await this.getEventSegments(window.event);
-      const participants = await this.getParticipantIds(window.event);
+      const participants = await this.getParticipantIds(window.event, now);
 
       if (!participants.size) {
         return {
@@ -227,6 +227,14 @@ export class EventSegmentsLiveService {
       const rows: TNewSegmentResult[] = [];
 
       for (const result of uniqResults.sort((a, b) => a.ts - b.ts)) {
+        // Подгруппы стартуют в разное время: прохождения до старта своей подгруппы
+        // (разминка на маршруте) в зачёт заезда не идут.
+        const subgroupStart = participants.get(result.athleteId);
+
+        if (subgroupStart == null || result.ts < subgroupStart) {
+          continue;
+        }
+
         const segment = segments.get(result.segmentId);
         const attemptKey = `${result.segmentId}:${result.athleteId}`;
         const lap = (attempts.get(attemptKey) ?? 0) + 1;
@@ -356,34 +364,33 @@ export class EventSegmentsLiveService {
   }
 
   /**
-   * Id участников заезда: зарегистрировавшиеся в игре после старта заезда.
-   * Список сохраняется в коллекцию зарегистрированных райдеров.
+   * Участники заезда: зарегистрировавшиеся в игре, с временем старта их подгруппы.
+   * Список запрашивается только по подгруппам, которые уже стартовали, и сохраняется
+   * в коллекцию зарегистрированных райдеров (ZwiftSignedRiders).
    *
    * @param {TEventDB} event - Данные заезда.
-   * @returns {Promise<Set<number>>} Id атлетов.
+   * @param {number} now - Текущее время, мс.
+   * @returns {Promise<Map<number, number>>} Id атлета → время старта его подгруппы (мс).
    */
-  private async getParticipantIds(event: TEventDB): Promise<Set<number>> {
-    const registered = await this.getRegisteredRiders(event);
+  private async getParticipantIds(
+    event: TEventDB,
+    now: number
+  ): Promise<Map<number, number>> {
+    const participants = new Map<number, number>();
 
-    if (registered.size) {
-      return registered;
-    }
+    // Подгруппы в порядке старта: у атлета остаётся более раннее время старта.
+    const subgroups = event.eventSubgroups
+      .map((subgroup) => ({
+        subgroup,
+        startMs: this.toMs(subgroup.eventSubgroupStart),
+      }))
+      .filter(
+        (item): item is { subgroup: TSubgroupDB; startMs: number } => item.startMs != null
+      )
+      .filter((item) => now >= item.startMs)
+      .sort((a, b) => a.startMs - b.startMs);
 
-    // Если API Zwift не отдал список зарегистрировавшихся, используем сохранённые данные.
-    return this.getStoredParticipantIds(event);
-  }
-
-  /**
-   * Зарегистрировавшиеся в игре участники из API Zwift.
-   * Найденные райдеры сохраняются в коллекцию зарегистрированных (ZwiftSignedRiders).
-   *
-   * @param {TEventDB} event - Данные заезда.
-   * @returns {Promise<Set<number>>} Id атлетов.
-   */
-  private async getRegisteredRiders(event: TEventDB): Promise<Set<number>> {
-    const ids = new Set<number>();
-
-    let token: string;
+    let token: string | null = null;
 
     try {
       token = await getTokenForEvent({
@@ -393,24 +400,39 @@ export class EventSegmentsLiveService {
     } catch (error) {
       // Без токена организатора API Zwift недоступно — работаем на сохранённых данных.
       handleAndLogError(error);
-      return ids;
     }
 
-    for (const subgroup of event.eventSubgroups) {
+    for (const { subgroup, startMs } of subgroups) {
+      if (!token) {
+        break;
+      }
+
       try {
         const riders = await this.fetchRegisteredRiders(subgroup.id, token);
 
         await this.saveRegisteredRiders(subgroup, riders);
 
         for (const rider of riders) {
-          ids.add(rider.id);
+          if (!participants.has(rider.id)) {
+            participants.set(rider.id, startMs);
+          }
         }
       } catch (error) {
         handleAndLogError(error);
       }
     }
 
-    return ids;
+    // Дополняем сохранёнными данными: часть райдеров могла не попасть в ответ API
+    // (нет токена, поздний вход, ошибка запроса).
+    const stored = await this.getStoredParticipants(event, now);
+
+    for (const [athleteId, startMs] of stored) {
+      if (!participants.has(athleteId)) {
+        participants.set(athleteId, startMs);
+      }
+    }
+
+    return participants;
   }
 
   /**
@@ -493,36 +515,66 @@ export class EventSegmentsLiveService {
 
   /**
    * Участники по сохранённым данным: зарегистрированные и уже имеющие результаты заезда.
+   * Время старта берётся из подгруппы атлета; ещё не стартовавшие подгруппы не учитываются.
    *
    * @param {TEventDB} event - Данные заезда.
-   * @returns {Promise<Set<number>>} Id атлетов.
+   * @param {number} now - Текущее время, мс.
+   * @returns {Promise<Map<number, number>>} Id атлета → время старта его подгруппы (мс).
    */
-  private async getStoredParticipantIds(event: TEventDB): Promise<Set<number>> {
-    const subgroupIds = event.eventSubgroups.map((subgroup) => subgroup._id);
+  private async getStoredParticipants(
+    event: TEventDB,
+    now: number
+  ): Promise<Map<number, number>> {
+    const startBySubgroup = new Map<string, number>();
 
-    const [signedRiders, results] = await Promise.all([
-      ZwiftSignedRiders.find({ subgroup: { $in: subgroupIds } }, { id: true, _id: false }).lean<
-        { id: number }[]
-      >(),
-      ZwiftResult.find(
-        { zwiftEventId: event._id },
-        { profileId: true, _id: false }
-      ).lean<{ profileId: number | null }[]>(),
-    ]);
+    for (const subgroup of event.eventSubgroups) {
+      const startMs = this.toMs(subgroup.eventSubgroupStart);
 
-    const ids = new Set<number>();
-
-    for (const rider of signedRiders) {
-      ids.add(rider.id);
-    }
-
-    for (const result of results) {
-      if (result.profileId != null) {
-        ids.add(result.profileId);
+      if (startMs != null && now >= startMs) {
+        startBySubgroup.set(String(subgroup._id), startMs);
       }
     }
 
-    return ids;
+    if (!startBySubgroup.size) {
+      return new Map();
+    }
+
+    const subgroupIds = event.eventSubgroups.map((subgroup) => subgroup._id);
+
+    const [signedRiders, results] = await Promise.all([
+      ZwiftSignedRiders.find(
+        { subgroup: { $in: subgroupIds } },
+        { id: true, subgroup: true, _id: false }
+      ).lean<{ id: number; subgroup: Types.ObjectId }[]>(),
+      ZwiftResult.find(
+        { zwiftEventId: event._id },
+        { profileId: true, subgroupId: true, _id: false }
+      ).lean<{ profileId: number | null; subgroupId?: Types.ObjectId | null }[]>(),
+    ]);
+
+    const participants = new Map<number, number>();
+
+    for (const rider of signedRiders) {
+      const startMs = startBySubgroup.get(String(rider.subgroup));
+
+      if (startMs != null && !participants.has(rider.id)) {
+        participants.set(rider.id, startMs);
+      }
+    }
+
+    for (const result of results) {
+      if (result.profileId == null || !result.subgroupId) {
+        continue;
+      }
+
+      const startMs = startBySubgroup.get(String(result.subgroupId));
+
+      if (startMs != null && !participants.has(result.profileId)) {
+        participants.set(result.profileId, startMs);
+      }
+    }
+
+    return participants;
   }
 
   /**
