@@ -8,9 +8,10 @@ export const getSegmentsColumns = () => {
     { name: 'Место', id: 0 },
     { name: 'Время', id: 1 },
     { name: 'Райдер', id: 2 },
-    { name: 'Мощность', id: 3 },
-    { name: 'Удельная мощность', id: 4 },
-    { name: 'Круг', id: 5 },
+    { name: 'Категория', id: 3 },
+    { name: 'Мощность', id: 4 },
+    { name: 'Удельная мощность', id: 5 },
+    { name: 'Круг', id: 6 },
   ];
 };
 

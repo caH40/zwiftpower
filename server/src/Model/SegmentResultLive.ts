@@ -16,6 +16,7 @@ const segmentResultLiveSchema = new Schema<SegmentResultSchema>(
     profileId: { type: Number, required: true },
     firstName: { type: String, default: null },
     lastName: { type: String, default: null },
+    subgroupLabel: { type: String, default: null },
     lap: { type: Number, required: true },
     ts: { type: Number, required: true },
     elapsedMs: { type: Number, required: true },

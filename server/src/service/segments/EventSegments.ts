@@ -153,6 +153,8 @@ export class EventSegmentsService {
     const ridersMap = await this.getRidersProfiles(
       winners.map((winner) => winner._id.profileId)
     );
+    // Категории (подгруппы) райдеров заезда.
+    const categoriesMap = await this.getRiderCategories(event._id);
 
     const groups = new Map<string, TSegmentBestGroup>();
 
@@ -172,7 +174,12 @@ export class EventSegmentsService {
       };
 
       group.results.push(
-        this.toBestResult(winner.result, winner.result.lap, ridersMap.get(profileId))
+        this.toBestResult(
+          winner.result,
+          winner.result.lap,
+          ridersMap.get(profileId),
+          categoriesMap.get(profileId)
+        )
       );
       groups.set(segmentId, group);
     }
@@ -421,23 +428,51 @@ export class EventSegmentsService {
   }
 
   /**
+   * Категории (подгруппы) райдеров заезда по сохранённым результатам.
+   *
+   * @param {Types.ObjectId} zwiftEventId - _id заезда в БД сайта.
+   * @returns {Promise<Map<number, string>>} Id атлета → категория.
+   */
+  private async getRiderCategories(zwiftEventId: Types.ObjectId): Promise<Map<number, string>> {
+    const results = await ZwiftResult.find(
+      { zwiftEventId },
+      { profileId: true, subgroupLabel: true, _id: false }
+    ).lean<{ profileId: number | null; subgroupLabel?: string | null }[]>();
+
+    const categories = new Map<number, string>();
+
+    for (const result of results) {
+      if (result.profileId == null || !result.subgroupLabel) {
+        continue;
+      }
+
+      categories.set(result.profileId, result.subgroupLabel);
+    }
+
+    return categories;
+  }
+
+  /**
    * Преобразование результата сегмента к виду лучшего результата.
    *
    * @param {SegmentResultSchema} result - Результат прохождения сегмента.
    * @param {number} attempt - Номер прохождения (круг).
    * @param {TRiderProfileDB} [rider] - Профиль райдера из справочника.
+   * @param {string} [category] - Категория (подгруппа) райдера.
    * @returns {TSegmentBestResult} Лучший результат.
    */
   private toBestResult(
     result: SegmentResultSchema,
     attempt: number,
-    rider?: TRiderProfileDB
+    rider?: TRiderProfileDB,
+    category?: string
   ): TSegmentBestResult {
     return {
       athleteId: result.profileId,
       firstName: result.firstName,
       lastName: result.lastName,
       profile: this.toRiderProfile(result, rider),
+      category: category ?? null,
       attempt,
       ts: result.ts,
       elapsedSeconds: result.elapsedMs / 1000,

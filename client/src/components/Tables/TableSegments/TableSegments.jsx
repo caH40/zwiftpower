@@ -75,6 +75,7 @@ export default function TableSegments({ segment, onRiderClick }) {
               }}
               profileId={result.athleteId}
             />
+            <td>{result.category ?? '—'}</td>
             <td>
               {result.avgPower != null ? (
                 <HighlightValueMax valueCPRounded={result.avgPower} dimensionValue={'вт'} />
@@ -98,7 +99,7 @@ export default function TableSegments({ segment, onRiderClick }) {
 
         {hasHiddenResults && (
           <tr>
-            <td className={ownStyles.expand} colSpan={6}>
+            <td className={ownStyles.expand} colSpan={7}>
               <div
                 className={ownStyles.expand__icon}
                 onClick={() => setIsOpened((prev) => !prev)}

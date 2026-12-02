@@ -75,6 +75,7 @@ export type TSegmentBestResult = {
   firstName: string | null;
   lastName: string | null;
   profile: TSegmentRiderProfile | null;
+  category: string | null; // Категория (подгруппа) заезда атлета.
   attempt: number; // Круг, на котором показан лучший результат.
   ts: number;
   elapsedSeconds: number;

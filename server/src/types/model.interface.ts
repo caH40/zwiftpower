@@ -1173,6 +1173,7 @@ export interface SegmentResultSchema {
   profileId: number; // Id атлета в Zwift.
   firstName: string | null; // Имя атлета на момент заезда.
   lastName: string | null; // Фамилия атлета на момент заезда.
+  subgroupLabel?: string | null; // Категория (подгруппа) заезда атлета.
   lap: number; // Порядковый номер прохождения сегмента атлетом.
   ts: number; // Серверное время прохождения (мс).
   elapsedMs: number; // Время на сегменте (мс).

@@ -17,17 +17,27 @@ import { resetSegments } from '../../redux/features/api/segments/segmentsSlice';
 
 import styles from './SegmentsResults.module.css';
 
-// Варианты периода автообновления онлайн-результатов, секунды.
+// Варианты периода автообновления онлайн-результатов, минуты.
 const LIVE_INTERVALS = [
-  { value: 0, name: 'выкл' },
-  { value: 15, name: '15 сек' },
-  { value: 30, name: '30 сек' },
-  { value: 60, name: '1 мин' },
-  { value: 300, name: '5 мин' },
+  { value: 1, name: '1 мин' },
+  { value: 5, name: '5 мин' },
 ];
 
-// Период автообновления онлайн-результатов по умолчанию.
-const DEFAULT_LIVE_INTERVAL = 60;
+// Период автообновления онлайн-результатов по умолчанию, минуты.
+const DEFAULT_LIVE_INTERVAL = 5;
+
+/**
+ * Формат обратного отсчёта до обновления (мм:сс).
+ *
+ * @param {number} seconds - Осталось секунд.
+ * @returns {string} Время в формате мм:сс.
+ */
+function formatCountdown(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+
+  return `${minutes}:${String(rest).padStart(2, '0')}`;
+}
 
 /**
  * Блок с лучшими результатами райдеров по сегментам заезда (страница результатов, вкладка «Сегменты»).
@@ -42,8 +52,9 @@ export default function SegmentsResults({ eventId }) {
     (state) => state.segments
   );
 
-  // Кнопка обновления данных по сегментам доступна только администратору.
-  const { isAdmin } = useUserRole();
+  // Управление онлайн-сегментами доступно администратору, организатору и модератору клуба.
+  const { isAdmin, isOrganizer, isClubModerator } = useUserRole();
+  const canManageLive = isAdmin || isOrganizer || isClubModerator;
 
   // Id атлета, для которого открывается окно с результатами по сегментам.
   const [athleteId, setAthleteId] = useState(null);
@@ -51,8 +62,10 @@ export default function SegmentsResults({ eventId }) {
   const [isUpdating, setIsUpdating] = useState(false);
   // Временное состояние кнопки обновления онлайн-результатов.
   const [isLiveUpdating, setIsLiveUpdating] = useState(false);
-  // Период автообновления онлайн-результатов, секунды (0 — выключено).
+  // Период автообновления онлайн-результатов, минуты.
   const [liveInterval, setLiveInterval] = useState(DEFAULT_LIVE_INTERVAL);
+  // Осталось секунд до следующего автообновления онлайн-результатов.
+  const [secondsLeft, setSecondsLeft] = useState(DEFAULT_LIVE_INTERVAL * 60);
 
   useEffect(() => {
     dispatch(fetchSegmentsBest({ eventId }));
@@ -75,18 +88,30 @@ export default function SegmentsResults({ eventId }) {
   // Онлайн-блок показываем и после финиша, пока не появились итоговые результаты заезда.
   const showLive = isLive || (!hasResults && liveSegments.length > 0);
 
-  // Автообновление онлайн-результатов по выбранному периоду.
+  // Обратный отсчёт до следующего автообновления онлайн-результатов.
   useEffect(() => {
-    if (!isLive || !liveInterval) {
+    if (!isLive) {
       return undefined;
     }
 
+    setSecondsLeft(liveInterval * 60);
+
     const timer = setInterval(() => {
-      dispatch(fetchSegmentsLive({ eventId }));
-    }, liveInterval * 1000);
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
 
     return () => clearInterval(timer);
-  }, [dispatch, eventId, isLive, liveInterval]);
+  }, [isLive, liveInterval]);
+
+  // Автообновление онлайн-результатов по выбранному периоду.
+  useEffect(() => {
+    if (!isLive || secondsLeft > 0) {
+      return;
+    }
+
+    dispatch(fetchSegmentsLive({ eventId }));
+    setSecondsLeft(liveInterval * 60);
+  }, [dispatch, eventId, isLive, liveInterval, secondsLeft]);
 
   // Временное ручное обновление данных по сегментам заезда из API Zwift.
   const handleUpdateSegments = async () => {
@@ -104,15 +129,17 @@ export default function SegmentsResults({ eventId }) {
     setIsUpdating(false);
   };
 
-  // Ручное обновление онлайн-результатов: администратор запускает сбор данных из API Zwift.
+  // Ручное обновление онлайн-результатов: сбор данных из API Zwift запускают
+  // администратор, организатор или модератор клуба.
   const handleLiveRefresh = async () => {
     setIsLiveUpdating(true);
 
-    if (isAdmin) {
+    if (canManageLive) {
       await dispatch(fetchUpdateSegmentsLive({ eventId }));
     }
 
     await dispatch(fetchSegmentsLive({ eventId }));
+    setSecondsLeft(liveInterval * 60);
     setIsLiveUpdating(false);
   };
 
@@ -133,31 +160,43 @@ export default function SegmentsResults({ eventId }) {
           <div className={styles.live__head}>
             <h3 className={styles.live__title}>Онлайн-результаты на сегментах</h3>
 
-            {liveUpdatedAt && (
-              <span className={styles.live__updated}>обновлено в {liveUpdatedAt}</span>
-            )}
+            <div className={styles.live__status}>
+              {liveUpdatedAt && (
+                <span className={styles.live__updated}>
+                  обновлено в {liveUpdatedAt}
+                </span>
+              )}
+
+              {isLive && (
+                <span className={styles.live__countdown}>
+                  до обновления {formatCountdown(secondsLeft)}
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className={styles.live__controls}>
-            <label className={styles.live__label}>
-              Обновление
-              <select
-                className={styles.live__select}
-                value={liveInterval}
-                onChange={(e) => setLiveInterval(Number(e.target.value))}
-              >
-                {LIVE_INTERVALS.map((interval) => (
-                  <option key={interval.value} value={interval.value}>
-                    {interval.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {canManageLive && (
+            <div className={styles.live__controls}>
+              <label className={styles.live__label}>
+                Обновление
+                <select
+                  className={styles.live__select}
+                  value={liveInterval}
+                  onChange={(e) => setLiveInterval(Number(e.target.value))}
+                >
+                  {LIVE_INTERVALS.map((interval) => (
+                    <option key={interval.value} value={interval.value}>
+                      {interval.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-            <Button getClick={handleLiveRefresh} disabled={isLiveUpdating}>
-              {isLiveUpdating ? 'Обновление…' : 'Обновить'}
-            </Button>
-          </div>
+              <Button getClick={handleLiveRefresh} disabled={isLiveUpdating}>
+                {isLiveUpdating ? 'Обновление…' : 'Обновить'}
+              </Button>
+            </div>
+          )}
 
           {/* Скелетон только при первой загрузке: при автообновлении таблицы не скрываем. */}
           <SkeletonTable status={live ? null : liveStatus} rows={10} height={40} />

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import { authAdmin } from '../middleware/authRole.js';
+import { authAdmin, authModeratorClub } from '../middleware/authRole.js';
 import { SegmentsController } from '../controllers/segments.js';
 
 export const segmentsRouter = Router();
@@ -19,8 +19,8 @@ segmentsRouter.get('/events/:eventId/best', segments.getSegmentsBestResults);
 // Онлайн-результаты райдеров на сегментах текущего заезда.
 segmentsRouter.get('/events/:eventId/live', segments.getLiveSegmentsBest);
 
-// Ручное обновление онлайн-результатов сегментов заезда из API Zwift.
-segmentsRouter.put('/events/:eventId/live', authAdmin, segments.refreshLiveSegments);
+// Ручное обновление онлайн-результатов сегментов заезда из API Zwift (admin, organizer, moderator-club).
+segmentsRouter.put('/events/:eventId/live', authModeratorClub, segments.refreshLiveSegments);
 
 // Временное ручное обновление данных по сегментам заезда (кнопка на странице «Сегменты»).
 segmentsRouter.put('/events/:eventId', authAdmin, segments.updateEventSegments);

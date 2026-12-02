@@ -37,7 +37,19 @@
   font-size: 18px;
 }
 
+.live__status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: baseline;
+}
+
 .live__updated {
+  font-size: 13px;
+  color: #ff4444;
+}
+
+.live__countdown {
   font-size: 13px;
   color: var(--color-blue-5);
 }
