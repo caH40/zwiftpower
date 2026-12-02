@@ -22,7 +22,7 @@
   <noscript>You need to enable JavaScript to run this app.</noscript>
 
   <div id="root">
-    <p style="padding:20px;font:14px Roboto,Arial,sans-serif">
+    <p id="root-placeholder" style="padding:20px;font:14px Roboto,Arial,sans-serif">
       Загрузка… Если сообщение не исчезло, обновите страницу.
     </p>
   </div>
@@ -31,6 +31,16 @@
     (function () {
       // Экранный блок включается только вручную: ?debug=1. Обычным посетителям не мешает.
       var isDebug = window.location.search.indexOf('debug=1') !== -1;
+
+      // Клиентские ошибки уходят на сервер (POST /api/logs/client-error) и попадают в общий
+      // лог ошибок (/admin/logs/errors → коллекция logserrors). Ограничения ниже нужны,
+      // чтобы одна «шумная» страница не забила БД.
+      var REPORT_URL = '/api/logs/client-error';
+      var MAX_REPORTS = 8;
+      var MAX_MESSAGE_LENGTH = 1000;
+      var MAX_STACK_LENGTH = 8000;
+      var sentCount = 0;
+      var sentKeys = {};
 
       function show(text) {
         var pre = document.getElementById('diag-box');
@@ -48,12 +58,132 @@
         pre.textContent += text + '\n';
       }
 
-      function report(kind, text) {
+      // Имя собранного бандла: по нему видно, какую сборку реально загрузил браузер
+      // (пользователь с устаревшей закэшированной страницей присылает старое имя).
+      function getBundleName() {
+        var scripts = document.getElementsByTagName('script');
+
+        for (var i = 0; i < scripts.length; i++) {
+          var src = scripts[i].src || '';
+          var match = src.match(/\/assets\/(v2-index-[^\/?#]+\.js)/);
+
+          if (match) {
+            return match[1];
+          }
+        }
+
+        return '';
+      }
+
+      // В Safari при запрете cookie/данных сайтов обращение к localStorage бросает SecurityError.
+      function isStorageBlocked() {
+        try {
+          window.localStorage.setItem('__zp_probe__', '1');
+          window.localStorage.removeItem('__zp_probe__');
+          return false;
+        } catch (error) {
+          return true;
+        }
+      }
+
+      // Что из бандла успело загрузиться — помогает при белом экране без текста ошибки.
+      function getLoadedResources() {
+        try {
+          var entries = performance.getEntriesByType('resource') || [];
+          var names = [];
+
+          for (var i = 0; i < entries.length && names.length < 20; i++) {
+            var name = entries[i].name || '';
+            var index = name.indexOf('/assets/');
+
+            if (index !== -1) {
+              names.push(name.slice(index));
+            }
+          }
+
+          return names.join(' ');
+        } catch (error) {
+          return '';
+        }
+      }
+
+      function sendReport(kind, text, extra) {
+        if (sentCount >= MAX_REPORTS) {
+          return;
+        }
+
+        var message = String(text).slice(0, MAX_MESSAGE_LENGTH);
+        var key = kind + '|' + message;
+
+        // одинаковые ошибки с одной страницы повторно не отправляем
+        if (sentKeys[key]) {
+          return;
+        }
+
+        sentKeys[key] = true;
+        sentCount += 1;
+
+        var payload = {
+          kind: kind,
+          message: message,
+          pageUrl: window.location.href,
+          bundle: getBundleName(),
+          language: navigator.language || '',
+          screen: (window.screen && window.screen.width + 'x' + window.screen.height) || '',
+          storageBlocked: isStorageBlocked(),
+          cookieEnabled: navigator.cookieEnabled !== false,
+          readyState: document.readyState,
+        };
+
+        if (extra) {
+          for (var field in extra) {
+            if (Object.prototype.hasOwnProperty.call(extra, field) && extra[field] !== undefined) {
+              payload[field] = extra[field];
+            }
+          }
+        }
+
+        var body;
+
+        try {
+          body = JSON.stringify(payload);
+        } catch (error) {
+          return;
+        }
+
+        // sendBeacon доживает до выгрузки страницы; если его нет — обычный fetch.
+        try {
+          if (navigator.sendBeacon) {
+            var blob = new Blob([body], { type: 'application/json' });
+
+            if (navigator.sendBeacon(REPORT_URL, blob)) {
+              return;
+            }
+          }
+        } catch (error) {
+          // переходим к fetch
+        }
+
+        try {
+          fetch(REPORT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: body,
+            keepalive: true,
+          })['catch'](function () {});
+        } catch (error) {
+          // отправить не удалось — приложение из-за этого падать не должно
+        }
+      }
+
+      function report(kind, text, extra) {
         console.error('[diag][' + kind + '] ' + text); // eslint-disable-line no-console
 
         if (isDebug) {
           show(kind + ': ' + text);
         }
+
+        sendReport(kind, text, extra);
       }
 
       window.addEventListener(
@@ -67,7 +197,10 @@
             var src = target.src || target.href || '';
 
             if (tag === 'script') {
-              report('script', 'не загрузился ' + src);
+              report('resource', 'не загрузился ' + src, {
+                resourceUrl: src,
+                resources: getLoadedResources(),
+              });
               return;
             }
 
@@ -76,10 +209,19 @@
             return;
           }
 
+          var error = event.error || null;
+
           report(
             'error',
             (event.message || 'нет сообщения') +
-            ' | ' + (event.filename || 'без файла') + ':' + (event.lineno || 0)
+            ' | ' + (event.filename || 'без файла') + ':' + (event.lineno || 0),
+            {
+              name: error && error.name ? String(error.name) : '',
+              stack: error && error.stack ? String(error.stack).slice(0, MAX_STACK_LENGTH) : '',
+              source: event.filename || '',
+              line: event.lineno || 0,
+              column: event.colno || 0,
+            }
           );
         },
         true
@@ -90,8 +232,23 @@
         var text =
           (reason && (reason.message || reason.name || String(reason))) || 'промис отклонён без описания';
 
-        report('promise', text);
+        report('unhandledrejection', text, {
+          name: reason && reason.name ? String(reason.name) : '',
+          stack: reason && reason.stack ? String(reason.stack).slice(0, MAX_STACK_LENGTH) : '',
+        });
       });
+
+      // Если бандл так и не смонтировал приложение (белый экран без исключения),
+      // placeholder «Загрузка…» остаётся в #root — сообщаем об этом один раз.
+      setTimeout(function () {
+        if (!document.getElementById('root-placeholder')) {
+          return;
+        }
+
+        report('app_stuck', 'приложение не смонтировалось за 15 секунд', {
+          resources: getLoadedResources(),
+        });
+      }, 15000);
     })();
   </script>
 
