@@ -141,7 +141,8 @@ export class EventSegmentsLiveService {
       .map(({ segmentId, segmentName, results: segmentResults }) => ({
         segmentId,
         segmentName,
-        results: segmentResults,
+        // Сначала лучший результат: сортировка по времени прохождения сегмента.
+        results: segmentResults.sort((a, b) => a.elapsedSeconds - b.elapsedSeconds),
       }));
 
     return {

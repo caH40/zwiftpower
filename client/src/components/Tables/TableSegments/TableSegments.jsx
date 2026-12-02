@@ -31,7 +31,10 @@ export default function TableSegments({ segment, onRiderClick }) {
   // Раскрыта ли скрытая часть таблицы.
   const [isOpened, setIsOpened] = useState(false);
 
-  const results = segment.results ?? [];
+  // Сортировка по времени: сначала лучший результат.
+  const results = [...(segment.results ?? [])].sort(
+    (a, b) => a.elapsedSeconds - b.elapsedSeconds
+  );
   const hasHiddenResults = results.length > VISIBLE_RESULTS_COUNT;
   const visibleResults = isOpened ? results : results.slice(0, VISIBLE_RESULTS_COUNT);
 
