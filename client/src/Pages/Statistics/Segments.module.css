@@ -55,3 +55,116 @@
   font-size: 11px;
   color: var(--color-text-minor);
 }
+
+/* Переключение вариантов отображения */
+.switcher {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.switchButton {
+  font-family: 'Roboto';
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  padding: 0.3em 0.7em;
+  border: 1px solid var(--color-blue-main);
+  border-radius: 0.4em;
+  background-color: var(--color-text-main);
+  color: var(--color-border-minor);
+  cursor: pointer;
+}
+
+.switchButton:hover {
+  background-color: var(--color-border-minor);
+  color: var(--color-text-minor);
+}
+
+.switchButton_active,
+.switchButton_active:hover {
+  background-color: var(--color-yellow-5);
+  color: var(--color-text-dark);
+}
+
+/* Вариант «Карточками»: карточки миров, сегменты сгруппированы по типам */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 15px;
+  align-items: start;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-blue-main);
+  border-radius: 6px;
+  background-color: var(--color-bg-minor);
+  overflow: hidden;
+}
+
+.cardHead {
+  position: relative;
+  height: 86px;
+  background-color: var(--color-bg-minor);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.cardHeadline {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.6) 100%);
+}
+
+.cardTitle {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.cardCount {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.cardBody {
+  padding: 10px 12px 12px;
+}
+
+.typeGroup + .typeGroup {
+  margin-top: 10px;
+}
+
+.typeTitle {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-minor);
+  margin-bottom: 4px;
+}
+
+.typeList {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media screen and (max-width: 576px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+
