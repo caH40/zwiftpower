@@ -199,6 +199,12 @@ export class EventSegmentsService {
     const segments = await this.getEventSegments(event);
     const participantIds = await this.getParticipantIds(event._id);
 
+    // Пока результаты заезда не сохранены в БД, участники неизвестны: сегменты не сохраняем,
+    // иначе в таблицы попадут райдеры, не участвовавшие в заезде.
+    if (!participantIds.size) {
+      return;
+    }
+
     const results = await getSegmentResults({
       segmentIds: [...segments.keys()],
       from,
@@ -207,8 +213,7 @@ export class EventSegmentsService {
 
     const eventResults = results.filter(
       (result) =>
-        segments.has(result.segmentId) &&
-        (participantIds.size === 0 || participantIds.has(result.athleteId))
+        segments.has(result.segmentId) && participantIds.has(result.athleteId)
     );
 
     // Нумерация прохождений сегмента (кругов) для каждого атлета отдельно.

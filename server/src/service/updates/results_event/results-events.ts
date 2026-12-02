@@ -5,6 +5,7 @@ import { updateResultsEvent } from './result-event.js';
 import { millisecondsIn2Hours, millisecondsIn30Minutes } from '../../../assets/date.js';
 import { getTokenForEvent } from '../../zwift/token.js';
 import { acquireLock, getLockKey, releaseLock } from '../../jobs/lock.js';
+import { EventSegmentsService } from '../../segments/EventSegments.js';
 
 // types
 import { EventWithSubgroup } from '../../../types/types.interface.js';
@@ -54,6 +55,16 @@ export async function scheduleResultsUpdate() {
             });
             const isFast = !isLastUpdate;
             await updateResultsEvent(event, token, isFast);
+
+            // Данные по сегментам заезда сохраняются в БД после каждого обновления результатов,
+            // в том числе при быстром обновлении, чтобы клиент читал их из БД.
+            try {
+              const eventSegmentsService = new EventSegmentsService();
+              await eventSegmentsService.saveEventSegments({ eventId: event.id });
+            } catch (error) {
+              // Ошибка сегментов не должна отменять уже сохранённые результаты заезда.
+              handleAndLogError(error);
+            }
           } finally {
             await releaseLock({ key, jobId });
           }
