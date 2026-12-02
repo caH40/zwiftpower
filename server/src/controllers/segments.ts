@@ -2,16 +2,32 @@ import { Request, Response } from 'express';
 
 import { handleErrorInController } from '../errors/error.js';
 import { EventSegmentsService } from '../service/segments/EventSegments.js';
+import { SegmentsCatalogService } from '../service/segments/SegmentsCatalog.js';
 
 /**
  * Контроллер данных по сегментам заездов из БД.
  */
 export class SegmentsController {
   private eventSegmentsService: EventSegmentsService;
+  private segmentsCatalogService: SegmentsCatalogService;
 
   constructor() {
     this.eventSegmentsService = new EventSegmentsService();
+    this.segmentsCatalogService = new SegmentsCatalogService();
   }
+
+  /**
+   * Справочник всех сегментов Zwift, сгруппированных по мирам.
+   */
+  public getSegmentsCatalog = async (req: Request, res: Response): Promise<Response | void> => {
+    try {
+      const response = await this.segmentsCatalogService.getByWorlds();
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
 
   /**
    * Атлет и все его результаты на сегментах заезда.

@@ -24,6 +24,25 @@ export const fetchSegmentsBest = createAsyncThunk(
 );
 
 /**
+ * Справочник всех сегментов Zwift, сгруппированных по мирам.
+ */
+export const fetchSegmentsCatalog = createAsyncThunk(
+  'segments/catalog',
+  async (_, thunkAPI) => {
+    try {
+      const response = await myAxios({
+        url: `${serverExpress}/api/segments/catalog`,
+        method: 'get',
+      });
+
+      return response.data;
+    } catch (error) {
+      return handlerErrorAsyncThunk({ error, thunkAPI });
+    }
+  }
+);
+
+/**
  * Все результаты атлета на сегментах заезда.
  */
 export const fetchAthleteSegments = createAsyncThunk(

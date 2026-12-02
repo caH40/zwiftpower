@@ -1,12 +1,14 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-import { fetchAthleteSegments, fetchSegmentsBest } from './fetchSegments';
+import { fetchAthleteSegments, fetchSegmentsBest, fetchSegmentsCatalog } from './fetchSegments';
 
 const initialState = {
   best: null,
   bestStatus: null,
   athlete: null,
   athleteStatus: null,
+  catalog: null,
+  catalogStatus: null,
   error: null,
 };
 
@@ -22,11 +24,17 @@ const segmentsSlice = createSlice({
       state.bestStatus = initialState.bestStatus;
       state.athlete = initialState.athlete;
       state.athleteStatus = initialState.athleteStatus;
+      state.catalog = initialState.catalog;
+      state.catalogStatus = initialState.catalogStatus;
       state.error = initialState.error;
     },
     resetAthleteSegments(state) {
       state.athlete = initialState.athlete;
       state.athleteStatus = initialState.athleteStatus;
+    },
+    resetSegmentsCatalog(state) {
+      state.catalog = initialState.catalog;
+      state.catalogStatus = initialState.catalogStatus;
     },
   },
 
@@ -64,9 +72,27 @@ const segmentsSlice = createSlice({
       state.athleteStatus = 'rejected';
       state.error = action.payload;
     });
+
+    // Справочник сегментов по мирам.
+    builder.addCase(fetchSegmentsCatalog.pending, (state) => {
+      state.catalogStatus = 'loading';
+      state.error = null;
+    });
+
+    builder.addCase(fetchSegmentsCatalog.fulfilled, (state, action) => {
+      state.catalog = action.payload;
+      state.catalogStatus = 'resolved';
+      state.error = null;
+    });
+
+    builder.addCase(fetchSegmentsCatalog.rejected, (state, action) => {
+      state.catalogStatus = 'rejected';
+      state.error = action.payload;
+    });
   },
 });
 
-export const { resetSegments, resetAthleteSegments } = segmentsSlice.actions;
+export const { resetSegments, resetAthleteSegments, resetSegmentsCatalog } =
+  segmentsSlice.actions;
 
 export default segmentsSlice.reducer;

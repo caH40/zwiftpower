@@ -95,4 +95,25 @@ export type TSegmentsBestResults = {
   segments: TSegmentBest[];
 };
 
+/** Сегмент в справочнике (для страницы всех сегментов). */
+export type TSegmentCatalogItem = {
+  segmentId: string;
+  name: string;
+  direction: string | null; // forward | reverse.
+};
+
+/** Сегменты, сгруппированные по миру Zwift. */
+export type TSegmentWorldGroup = {
+  worldId: number;
+  worldName: string;
+  worldSlug: string | null;
+  imageUrl: string | null;
+  segments: TSegmentCatalogItem[];
+};
+
+/** Справочник сегментов по мирам Zwift. */
+export type TSegmentsCatalog = {
+  worlds: TSegmentWorldGroup[];
+};
+
 

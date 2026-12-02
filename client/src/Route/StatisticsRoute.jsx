@@ -7,6 +7,7 @@ const LeadersInIntervals = lazy(() => import('../Pages/Statistics/LeadersInInter
 const RidersTotalFTP = lazy(() => import('../Pages/Statistics/RidersTotalFTP'));
 const RidersTotalRacingScore = lazy(() => import('../Pages/Statistics/RidersTotalRacingScore'));
 const TeamsStatistics = lazy(() => import('../Pages/Statistics/Teams'));
+const Segments = lazy(() => import('../Pages/Statistics/Segments'));
 
 export function StatisticsRoute() {
   return (
@@ -18,6 +19,7 @@ export function StatisticsRoute() {
         <Route path="riders-ftp" element={<RidersTotalFTP />} />
         <Route path="riders-racing-score" element={<RidersTotalRacingScore />} />
         <Route path="teams" element={<TeamsStatistics />} />
+        <Route path="segments" element={<Segments />} />
       </Route>
     </>
   );

@@ -7,6 +7,9 @@ export const segmentsRouter = Router();
 
 const segments = new SegmentsController();
 
+// Справочник всех сегментов Zwift, сгруппированных по мирам.
+segmentsRouter.get('/catalog', segments.getSegmentsCatalog);
+
 // Атлет и все его результаты на сегментах заезда.
 segmentsRouter.get('/events/:eventId/athletes/:athleteId', segments.getAthleteSegmentResults);
 

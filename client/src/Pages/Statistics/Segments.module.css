@@ -1,0 +1,57 @@
+.title {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.03em;
+  margin-bottom: 10px;
+}
+
+.subtitle {
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+.message {
+  margin: 20px 0;
+  font-size: 14px;
+}
+
+.world {
+  margin-bottom: 25px;
+}
+
+.worldTitle {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.link {
+  color: var(--color-blue-4);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.direction {
+  font-size: 11px;
+  color: var(--color-text-minor);
+}
