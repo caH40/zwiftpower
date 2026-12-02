@@ -1,4 +1,5 @@
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import cn from 'classnames';
 
 import { getNavStyle } from '../../../hook/getNavStyle';
@@ -11,12 +12,45 @@ import styles from './NavBarProfile.module.css';
 
 function NavBarStatistics({ addCls }) {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
+  const [isSelectOpened, setIsSelectOpened] = useState(false);
+  const selectRef = useRef(null);
 
   // Текущий раздел статистики (для выпадающего списка на узких экранах).
   const activeButton =
     buttons.find((buttonLink) => getActivePage(pathname, buttonLink.page, 'main', 'leaders')) ??
     buttons[0];
+
+  // Закрытие выпадающего списка при переходе в другой раздел.
+  useEffect(() => {
+    setIsSelectOpened(false);
+  }, [pathname]);
+
+  // Закрытие выпадающего списка по клику вне его и по нажатию Escape.
+  useEffect(() => {
+    if (!isSelectOpened) {
+      return undefined;
+    }
+
+    const handleClickOutside = (event) => {
+      if (selectRef.current && !selectRef.current.contains(event.target)) {
+        setIsSelectOpened(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setIsSelectOpened(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isSelectOpened]);
 
   return (
     <nav className={cn(styles.box, cns(styles, addCls))}>
@@ -40,24 +74,39 @@ function NavBarStatistics({ addCls }) {
         ))}
       </div>
 
-      {/* Выпадающий список разделов (на узких экранах, когда кнопки не помещаются) */}
-      <div className={styles.selectWrapper}>
+      {/* Выпадающий список разделов на узких экранах, когда кнопки не помещаются.
+          Показывается весь список целиком, без внутренней прокрутки. */}
+      <div className={styles.selectWrapper} ref={selectRef}>
         <div className={styles.selectBox}>
-          <select
-            className={styles.select}
+          <button
+            type="button"
+            className={cn(styles.select, styles.select__button)}
             aria-label="Раздел статистики"
-            value={activeButton.page}
-            onChange={(event) => navigate(`/race/statistics/${event.target.value}`)}
+            aria-expanded={isSelectOpened}
+            onClick={() => setIsSelectOpened((prev) => !prev)}
           >
-            {buttons.map((buttonLink) => (
-              <option key={buttonLink.id} value={buttonLink.page}>
-                {buttonLink.name}
-              </option>
-            ))}
-          </select>
+            {activeButton.name}
+          </button>
 
-          {/* Стрелка как на кнопке «Данные CP» — подсказывает, что это выпадающий список */}
-          <IconOpenClose isOpened={false} />
+          {/* Стрелка подсказывает, что это выпадающий список */}
+          <IconOpenClose isOpened={isSelectOpened} />
+
+          {isSelectOpened && (
+            <ul className={styles.selectList}>
+              {buttons.map((buttonLink) => (
+                <li key={buttonLink.id}>
+                  <NavLink
+                    className={cn(styles.selectList__item, {
+                      [styles.selectList__item_active]: buttonLink.page === activeButton.page,
+                    })}
+                    to={`/race/statistics/${buttonLink.page}`}
+                  >
+                    {buttonLink.name}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </nav>

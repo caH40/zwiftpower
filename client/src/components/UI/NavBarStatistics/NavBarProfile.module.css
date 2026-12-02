@@ -33,6 +33,43 @@
   outline: 2px solid var(--color-yellow-5);
   outline-offset: 1px;
 }
+/* Кнопка, открывающая список разделов */
+.select__button {
+  display: block;
+  text-align: left;
+}
+/* Список разделов показывается целиком, без внутренней прокрутки */
+.selectList {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border: 1px solid var(--color-blue-main);
+  border-radius: 0.4em;
+  background-color: var(--color-text-main);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+.selectList__item {
+  display: block;
+  padding: 0.45em 0.8em;
+  font-family: 'Roboto';
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  color: var(--color-text-dark);
+}
+.selectList__item:hover {
+  background-color: var(--color-border-minor);
+  transition: 0.2s;
+}
+.selectList__item_active {
+  background-color: var(--color-yellow-5);
+}
 /* Стрелка не должна перехватывать клик по селекту */
 .selectBox > div {
   pointer-events: none;
