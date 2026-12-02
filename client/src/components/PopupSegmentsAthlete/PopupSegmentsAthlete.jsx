@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import classnames from 'classnames/bind';
 
 import ButtonClose from '../UI/ButtonClose/ButtonClose';
+import HighlightValueMax from '../Tables/Td/HighlightValueMax';
 import { fetchAthleteSegments } from '../../redux/features/api/segments/fetchSegments';
 import { resetAthleteSegments } from '../../redux/features/api/segments/segmentsSlice';
 import { secondesToTimeThousandths } from '../../utils/date-convert';
@@ -78,8 +79,26 @@ export default function PopupSegmentsAthlete({ eventId, athleteId, onClose }) {
                     <td>{result.segmentName || `Сегмент ${result.segmentId}`}</td>
                     <td className={cx('centerTd')}>{result.attempt}</td>
                     <td>{secondesToTimeThousandths(result.elapsedSeconds * 1000)}</td>
-                    <td>{result.avgPower ?? '—'}</td>
-                    <td>{result.wattsPerKg ?? '—'}</td>
+                    <td>
+                      {result.avgPower != null ? (
+                        <HighlightValueMax
+                          valueCPRounded={result.avgPower}
+                          dimensionValue={'вт'}
+                        />
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td>
+                      {result.wattsPerKg != null ? (
+                        <HighlightValueMax
+                          valueCPRounded={result.wattsPerKg}
+                          dimensionValue={'вт/кг'}
+                        />
+                      ) : (
+                        '—'
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

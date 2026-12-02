@@ -4,6 +4,7 @@ import classnames from 'classnames/bind';
 
 import IconOpenClose from '../../icons/IconOpenClose';
 import FinishTime from '../../FinishTime/FinishTime';
+import HighlightValueMax from '../Td/HighlightValueMax';
 import { secondesToTimeThousandths } from '../../../utils/date-convert';
 
 import styles from '../Table.module.css';
@@ -60,8 +61,23 @@ export default function TableSegments({ segment, onRiderClick }) {
                   `ZwiftId ${result.athleteId}`}
               </Link>
             </td>
-            <td>{result.avgPower ?? '—'}</td>
-            <td>{result.wattsPerKg ?? '—'}</td>
+            <td>
+              {result.avgPower != null ? (
+                <HighlightValueMax valueCPRounded={result.avgPower} dimensionValue={'вт'} />
+              ) : (
+                '—'
+              )}
+            </td>
+            <td>
+              {result.wattsPerKg != null ? (
+                <HighlightValueMax
+                  valueCPRounded={result.wattsPerKg}
+                  dimensionValue={'вт/кг'}
+                />
+              ) : (
+                '—'
+              )}
+            </td>
             <td className={styles.centerTd}>{result.attempt}</td>
           </tr>
         ))}
