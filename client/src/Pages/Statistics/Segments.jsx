@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import cn from 'classnames';
 
@@ -10,6 +10,9 @@ import { HelmetComponent } from '../../components/Helmets/HelmetComponent';
 import { STATISTICS_HELMET_PROPS } from '../../assets/helmet-props';
 
 import styles from './Segments.module.css';
+
+// Ключ хранения выбранного варианта отображения в localStorage.
+const VIEW_STORAGE_KEY = 'segments-view';
 
 // Типы сегментов для группировки в варианте «Карточками».
 const SEGMENT_TYPES = ['Спринты', 'KOM', 'Круги и прочее'];
@@ -54,8 +57,15 @@ export default function Segments() {
   const dispatch = useDispatch();
   const { catalog, catalogStatus, error } = useSelector((state) => state.segments);
 
-  const [searchParams, setSearchParams] = useSearchParams();
-  const view = searchParams.get('view') === 'cards' ? 'cards' : 'list';
+  // Выбранный вариант отображения хранится в localStorage.
+  const [view, setView] = useState(
+    () => (window.localStorage.getItem(VIEW_STORAGE_KEY) === 'cards' ? 'cards' : 'list')
+  );
+
+  const changeView = (nextView) => {
+    setView(nextView);
+    window.localStorage.setItem(VIEW_STORAGE_KEY, nextView);
+  };
 
   useEffect(() => {
     dispatch(fetchSegmentsCatalog());
@@ -81,14 +91,14 @@ export default function Segments() {
         <button
           type="button"
           className={cn(styles.switchButton, { [styles.switchButton_active]: view === 'list' })}
-          onClick={() => setSearchParams({})}
+          onClick={() => changeView('list')}
         >
           Списком
         </button>
         <button
           type="button"
           className={cn(styles.switchButton, { [styles.switchButton_active]: view === 'cards' })}
-          onClick={() => setSearchParams({ view: 'cards' })}
+          onClick={() => changeView('cards')}
         >
           Карточками
         </button>
@@ -189,6 +199,7 @@ export default function Segments() {
     </section>
   );
 }
+
 
 
 

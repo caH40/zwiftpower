@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import cn from 'classnames';
 
@@ -28,7 +28,6 @@ export default function Segment() {
   const gender = searchParams.get('gender') === 'female' ? 'female' : 'male';
 
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   const { segmentPage, segmentPageStatus, error } = useSelector((state) => state.segments);
 
   const segment = segmentPage?.segment;
@@ -44,15 +43,6 @@ export default function Segment() {
 
   const rows = (gender === 'female' ? segmentPage?.female : segmentPage?.male) ?? [];
   const rowsTotal = (gender === 'female' ? segmentPage?.femaleTotal : segmentPage?.maleTotal) ?? 0;
-  // Возврат по истории браузера (если истории нет — к списку сегментов).
-  const handleBack = () => {
-    if (window.history.length > 1) {
-      navigate(-1);
-      return;
-    }
-
-    navigate('/race/statistics/segments');
-  };
 
   return (
     <section>
@@ -71,9 +61,6 @@ export default function Segment() {
         image="/images/open_graph/statistics.png"
       />
 
-      <button type="button" className={styles.back} onClick={handleBack}>
-        ← Назад
-      </button>
 
       <h2 className={styles.title}>{segment?.name ?? 'Сегмент'}</h2>
 
@@ -122,4 +109,5 @@ export default function Segment() {
     </section>
   );
 }
+
 

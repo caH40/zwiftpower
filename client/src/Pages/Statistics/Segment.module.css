@@ -1,20 +1,3 @@
-.back {
-  display: inline-block;
-  margin-bottom: 10px;
-  padding: 0;
-  border: none;
-  background: none;
-  font-family: inherit;
-  font-size: 13px;
-  color: var(--color-blue-4);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.back:hover {
-  text-decoration: underline;
-}
-
 .title {
   font-size: 22px;
   font-weight: 700;
@@ -73,4 +56,5 @@
   margin: 20px 0;
   font-size: 14px;
 }
+
 
