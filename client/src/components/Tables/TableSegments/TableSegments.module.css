@@ -4,11 +4,11 @@
 
 /* Фиксированные ширины первых четырёх столбцов: место, время, категория, райдер. */
 .colRank {
-  width: 56px;
+  width: 40px;
 }
 
 .colTime {
-  width: 110px;
+  width: 120px;
 }
 
 .colCategory {
