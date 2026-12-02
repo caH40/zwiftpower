@@ -36,7 +36,7 @@ export default function TableSegments({ segment, onRiderClick }) {
   const visibleResults = isOpened ? results : results.slice(0, VISIBLE_RESULTS_COUNT);
 
   return (
-    <table className={cx('table', ownStyles.tableLeft)} style={{ width: 'auto' }}>
+    <table className={cx('table', ownStyles.tableLeft)}>
       <caption className={styles.caption}>
         <Link
           className={styles.link}
@@ -49,6 +49,8 @@ export default function TableSegments({ segment, onRiderClick }) {
       <colgroup>
         <col className={ownStyles.colRank} />
         <col className={ownStyles.colTime} />
+        <col className={ownStyles.colCategory} />
+        <col className={ownStyles.colRider} />
       </colgroup>
       <Thead />
       <tbody>
