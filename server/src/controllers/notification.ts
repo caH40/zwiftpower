@@ -8,6 +8,7 @@ import {
   postNotificationService,
   unsubscribeNotifications,
 } from '../service/notifications/notofocations.js';
+import { saveNotificationImageService } from '../service/notifications/notification-images.js';
 import { TQueryParamsNotifications } from '../types/http.interface.js';
 import { TEventForMailingPreviewDto } from '../types/dto.interface.js';
 import { ObjectIdStrZSchema } from '../utils/deserialization/objectId.js';
@@ -87,6 +88,29 @@ export async function createNotificationLetter(req: Request, res: Response) {
       subject,
       title,
     });
+
+    return res.status(200).json(response);
+  } catch (error) {
+    handleAndLogError(error);
+    const message = error instanceof Error ? error.message : 'Неизвестная ошибка';
+    return res.status(400).json({ message });
+  }
+}
+
+/**
+ * Контроллер сохранения изображения для письма-оповещения в облачном хранилище.
+ * Возвращает адрес сохраненного изображения для вставки его в текст письма.
+ */
+export async function postNotificationImage(req: Request, res: Response) {
+  try {
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+    const imageFile = files?.imageFile?.[0];
+
+    if (!imageFile) {
+      throw new Error('Не получен файл изображения!');
+    }
+
+    const response = await saveNotificationImageService(imageFile);
 
     return res.status(200).json(response);
   } catch (error) {

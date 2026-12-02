@@ -50,6 +50,30 @@ export const getNotificationLetterPreview = createAsyncThunk(
 );
 
 /**
+ * Загрузка изображения для письма-оповещения в облачное хранилище.
+ * В ответ приходит адрес сохраненного изображения для вставки в текст письма.
+ */
+export const uploadNotificationImage = createAsyncThunk(
+  'users/uploadNotificationImage',
+  async function ({ imageFile }, thunkAPI) {
+    try {
+      const formData = new FormData();
+      formData.append('imageFile', imageFile);
+
+      const response = await myAxios({
+        url: `${serverExpress}/api/admin/notification/image`,
+        method: 'post',
+        data: formData,
+      });
+
+      return response.data;
+    } catch (error) {
+      return handlerErrorAsyncThunk({ error, thunkAPI });
+    }
+  }
+);
+
+/**
  * Запрос на письма-оповещения для предварительного просмотра и контроля содержимого.
  */
 export const postEventsEmailPreview = createAsyncThunk(

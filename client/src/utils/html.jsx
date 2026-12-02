@@ -1,4 +1,9 @@
 /**
+ * Разметка изображения в тексте письма-оповещения: ![подпись](url).
+ */
+const imageMarkupRegex = /!\[[^\]]*\]\(https?:\/\/[^\s)]+\)/g;
+
+/**
  * Форматирование обычного текста в HTML
  */
 export const createHtml = {
@@ -7,8 +12,24 @@ export const createHtml = {
     if (!text) {
       return '';
     }
-    const htmlWithLink = this.replaceWithUrl(text);
-    return this.replaceWithBr(htmlWithLink);
+    // Разметка изображений временно скрывается, чтобы адрес картинки не превратился в ссылку <a>.
+    const { textWithPlaceholders, images } = this.extractImages(text);
+    const htmlWithLink = this.replaceWithUrl(textWithPlaceholders);
+    const htmlWithBr = this.replaceWithBr(htmlWithLink);
+
+    return htmlWithBr.replace(/@@IMAGE_(\d+)@@/g, (_match, index) => images[Number(index)]);
+  },
+
+  // замена разметки изображений на временные метки
+  extractImages: function (text) {
+    const images = [];
+
+    const textWithPlaceholders = text.replace(imageMarkupRegex, (markup) => {
+      images.push(markup);
+      return `@@IMAGE_${images.length - 1}@@`;
+    });
+
+    return { textWithPlaceholders, images };
   },
 
   // замена перевода строки \n на Тэг <br>

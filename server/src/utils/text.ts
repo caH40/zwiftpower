@@ -70,6 +70,17 @@ export const content = {
     ),
 
   /**
+   * Заменяет разметку изображения ![подпись](url) на html тэг <img>.
+   * Используется в письмах-оповещениях: подпись попадает в alt, url — в src.
+   */
+  replaceImagesToTags: (text: string): string =>
+    text.replace(
+      /!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/gi,
+      (_match: string, alt: string, url: string) =>
+        `<img src="${url}" alt="${alt.replace(/["<>]/g, '')}" width="540" style="display: block; width: 100%; max-width: 540px; height: auto; margin: 16px auto; border: 0; border-radius: 8px; outline: none; text-decoration: none;" />`
+    ),
+
+  /**
    * Заменяет Тэг <a> с соответствующим url на url (https://www.link.ru).
    */
   replaceWithPlainUrl: (text: string): string =>
