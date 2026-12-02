@@ -1,0 +1,12 @@
+.expand {
+  padding: 8px 0;
+  text-align: center;
+}
+
+.expand__icon {
+  position: relative;
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+}

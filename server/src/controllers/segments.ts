@@ -2,16 +2,50 @@ import { Request, Response } from 'express';
 
 import { handleErrorInController } from '../errors/error.js';
 import { EventSegmentsService } from '../service/segments/EventSegments.js';
+import { SegmentsCatalogService } from '../service/segments/SegmentsCatalog.js';
+import { SegmentPageService } from '../service/segments/SegmentPage.js';
 
 /**
  * Контроллер данных по сегментам заездов из БД.
  */
 export class SegmentsController {
   private eventSegmentsService: EventSegmentsService;
+  private segmentsCatalogService: SegmentsCatalogService;
+  private segmentPageService: SegmentPageService;
 
   constructor() {
     this.eventSegmentsService = new EventSegmentsService();
+    this.segmentsCatalogService = new SegmentsCatalogService();
+    this.segmentPageService = new SegmentPageService();
   }
+
+  /**
+   * Страница сегмента: лучшие результаты райдеров по полу.
+   */
+  public getSegmentPage = async (req: Request, res: Response): Promise<Response | void> => {
+    try {
+      const segmentId = this.parseSegmentId(req.params.segmentId);
+
+      const response = await this.segmentPageService.getSegmentPage({ segmentId });
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
+   * Справочник всех сегментов Zwift, сгруппированных по мирам.
+   */
+  public getSegmentsCatalog = async (req: Request, res: Response): Promise<Response | void> => {
+    try {
+      const response = await this.segmentsCatalogService.getByWorlds();
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
 
   /**
    * Атлет и все его результаты на сегментах заезда.
@@ -70,6 +104,20 @@ export class SegmentsController {
       handleErrorInController(res, error);
     }
   };
+
+  /**
+   * Проверка id сегмента (signed int64 строкой).
+   *
+   * @param {string} value - Значение параметра.
+   * @returns {string} Id сегмента.
+   */
+  private parseSegmentId(value: string | undefined): string {
+    if (!value || !/^-?\d+$/.test(value)) {
+      throw new Error(`Некорректный segmentId: "${value}"`);
+    }
+
+    return value;
+  }
 
   /**
    * Проверка и приведение id из параметров запроса.

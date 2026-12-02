@@ -5,7 +5,8 @@ import { Rider } from '../../Model/Rider.js';
 import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
 import { ZwiftResult } from '../../Model/ZwiftResult.js';
 
-import { getGameInfo, getSegmentResults } from './zwift-segments-api.js';
+import { getSegmentResults } from './zwift-segments-api.js';
+import { SegmentsCatalogService } from './SegmentsCatalog.js';
 
 // types
 import { SegmentResultSchema } from '../../types/model.interface.js';
@@ -327,21 +328,20 @@ export class EventSegmentsService {
       throw new Error(`У заезда ${event.id} не определены маршруты подгрупп`);
     }
 
-    const gameInfo = await getGameInfo();
+    const segmentsCatalogService = new SegmentsCatalogService();
+    const segmentsDB = await segmentsCatalogService.getForRoutes(routeIds);
 
     const segments = new Map<string, TSegmentInfo>();
 
-    gameInfo.segments.forEach((segment, order) => {
+    for (const segment of segmentsDB) {
       // Сегменты без названия в справочнике Zwift — это внутренние участки дорог
       // (road segments), а не спринты/KOM. В таблицы сегментов заезда они не включаются.
       if (!segment.name) {
-        return;
+        continue;
       }
 
-      if (segment.onRoutes.some((routeId) => routeIds.includes(routeId))) {
-        segments.set(segment.id, { name: segment.name, order });
-      }
-    });
+      segments.set(segment.id, { name: segment.name, order: segment.order });
+    }
 
     if (!segments.size) {
       throw new Error(`Не найдены сегменты для маршрутов заезда ${event.id}`);

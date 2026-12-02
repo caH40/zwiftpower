@@ -109,6 +109,13 @@ export async function getGameInfo(): Promise<TGameInfo> {
 
   gameInfoCache = { value, expiresAt: Date.now() + GAME_INFO_TTL_MS };
 
+  // Неудачный запрос не должен кэшироваться: следующий вызов повторит попытку.
+  value.catch(() => {
+    if (gameInfoCache?.value === value) {
+      gameInfoCache = null;
+    }
+  });
+
   return value;
 }
 

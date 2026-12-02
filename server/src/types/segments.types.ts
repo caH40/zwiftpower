@@ -95,4 +95,58 @@ export type TSegmentsBestResults = {
   segments: TSegmentBest[];
 };
 
+/** Сегмент в справочнике (для страницы всех сегментов). */
+export type TSegmentCatalogItem = {
+  segmentId: string;
+  name: string;
+  direction: string | null; // forward | reverse.
+};
 
+/** Сегменты, сгруппированные по миру Zwift. */
+export type TSegmentWorldGroup = {
+  worldId: number;
+  worldName: string;
+  worldSlug: string | null;
+  imageUrl: string | null;
+  segments: TSegmentCatalogItem[];
+};
+
+/** Справочник сегментов по мирам Zwift. */
+export type TSegmentsCatalog = {
+  worlds: TSegmentWorldGroup[];
+};
+
+
+
+/** Информация о сегменте для страницы сегмента. */
+export type TSegmentPageInfo = {
+  segmentId: string;
+  name: string | null;
+  direction: string | null;
+  worlds: Array<{ id: number; name: string }>;
+};
+
+/** Строка таблицы результатов на сегменте (лучший результат райдера). */
+export type TSegmentPageRow = {
+  place: number;
+  athleteId: number;
+  firstName: string | null;
+  lastName: string | null;
+  profile: TSegmentRiderProfile | null;
+  elapsedSeconds: number;
+  avgPower: number | null;
+  wattsPerKg: number | null;
+  lap: number;
+  eventId: number;
+  eventName: string | null;
+  eventStart: string | null;
+};
+
+/** Данные страницы сегмента: лучшие результаты райдеров по полу. */
+export type TSegmentPage = {
+  segment: TSegmentPageInfo;
+  male: TSegmentPageRow[];
+  female: TSegmentPageRow[];
+  maleTotal: number;
+  femaleTotal: number;
+};

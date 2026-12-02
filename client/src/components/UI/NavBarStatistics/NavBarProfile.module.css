@@ -2,6 +2,41 @@
   display: flex;
   justify-content: flex-end;
 }
+.buttons {
+  display: flex;
+}
+/* Выпадающий список разделов для узких экранов */
+.selectWrapper {
+  display: none;
+}
+.selectBox {
+  position: relative;
+  width: 100%;
+  max-width: 260px;
+}
+.select {
+  width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  font-family: 'Roboto';
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  padding: 0.4em 30px 0.4em 0.8em;
+  border: 1px solid var(--color-blue-main);
+  border-radius: 0.4em;
+  background-color: var(--color-text-main);
+  color: var(--color-text-dark);
+  cursor: pointer;
+}
+.select:focus {
+  outline: 2px solid var(--color-yellow-5);
+  outline-offset: 1px;
+}
+/* Стрелка не должна перехватывать клик по селекту */
+.selectBox > div {
+  pointer-events: none;
+}
 .button {
   display: flex;
   align-items: center;
@@ -61,5 +96,18 @@
 @media screen and (max-width: 360px) {
   .button {
     padding: 0.2em 0.45em;
+  }
+}
+/* На узких экранах кнопки не помещаются — показывается выпадающий список разделов */
+@media screen and (max-width: 576px) {
+  .buttons {
+    display: none;
+  }
+  .selectWrapper {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .selectBox {
+    width: 100%;
   }
 }

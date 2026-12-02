@@ -1146,6 +1146,21 @@ export type TUpdateLock = {
 };
 
 /**
+ * Сегмент Zwift (справочник, сохраняется в БД на случай недоступности API Zwift).
+ */
+export interface TSegment {
+  _id: Types.ObjectId;
+  id: string; // Id сегмента (signed int64 строкой).
+  name: string | null; // Название сегмента.
+  direction: string | null; // forward | reverse.
+  worlds: number[]; // Id миров Zwift, где встречается сегмент.
+  order: number; // Порядок сегмента в справочнике игры Zwift.
+  onRoutes: number[]; // Id маршрутов, на которых встречается сегмент.
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
  * Результат прохождения сегмента атлетом в заезде.
  * Документ = одно прохождение (атлет × сегмент × круг).
  */
