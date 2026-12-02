@@ -50,7 +50,6 @@ export default function TableSegments({ segment, onRiderClick }) {
         <col className={ownStyles.colRank} />
         <col className={ownStyles.colTime} />
         <col className={ownStyles.colCategory} />
-        <col className={ownStyles.colRider} />
       </colgroup>
       <Thead />
       <tbody>
