@@ -6,6 +6,7 @@ import IconOpenClose from '../../icons/IconOpenClose';
 import FinishTime from '../../FinishTime/FinishTime';
 import HighlightValueMax from '../Td/HighlightValueMax';
 import TdRider from '../Td/TdRider';
+import CategoryBox from '../../CategoryBox/CategoryBox';
 import { secondesToTimeThousandths } from '../../../utils/date-convert';
 
 import styles from '../Table.module.css';
@@ -65,6 +66,13 @@ export default function TableSegments({ segment, onRiderClick }) {
             <td>
               <FinishTime time={secondesToTimeThousandths(result.elapsedSeconds * 1000)} />
             </td>
+            <td>
+              {result.category ? (
+                <CategoryBox showLabel={true} label={result.category} circle={true} />
+              ) : (
+                '—'
+              )}
+            </td>
             <TdRider
               profile={{
                 firstName: result.profile?.firstName ?? result.firstName ?? '—',
@@ -75,7 +83,6 @@ export default function TableSegments({ segment, onRiderClick }) {
               }}
               profileId={result.athleteId}
             />
-            <td>{result.category ?? '—'}</td>
             <td>
               {result.avgPower != null ? (
                 <HighlightValueMax valueCPRounded={result.avgPower} dimensionValue={'вт'} />

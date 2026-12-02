@@ -27,7 +27,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
 }
@@ -40,18 +40,40 @@
 .live__status {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  align-items: baseline;
+  gap: 8px;
+  align-items: stretch;
 }
 
-.live__updated {
-  font-size: 13px;
-  color: #ff4444;
+/* Блоки «обновлено» и «до обновления»: чёрный текст на светлом фоне, время цветное. */
+.live__badge {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 110px;
+  padding: 6px 12px;
+  color: var(--color-text-dark);
+  background-color: var(--color-bg-minor);
+  border-radius: 8px;
 }
 
-.live__countdown {
-  font-size: 13px;
-  color: var(--color-blue-5);
+.live__badgeLabel {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--color-text-dark);
+}
+
+.live__badgeTimeRed {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #e53935;
+}
+
+.live__badgeTimeGreen {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #2e7d32;
 }
 
 .live__controls {
@@ -59,7 +81,7 @@
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 16px;
 }
 
 .live__label {

@@ -162,15 +162,19 @@ export default function SegmentsResults({ eventId }) {
 
             <div className={styles.live__status}>
               {liveUpdatedAt && (
-                <span className={styles.live__updated}>
-                  обновлено в {liveUpdatedAt}
-                </span>
+                <div className={styles.live__badge}>
+                  <span className={styles.live__badgeLabel}>обновлено в</span>
+                  <span className={styles.live__badgeTimeRed}>{liveUpdatedAt}</span>
+                </div>
               )}
 
               {isLive && (
-                <span className={styles.live__countdown}>
-                  до обновления {formatCountdown(secondsLeft)}
-                </span>
+                <div className={styles.live__badge}>
+                  <span className={styles.live__badgeLabel}>до обновления</span>
+                  <span className={styles.live__badgeTimeGreen}>
+                    {formatCountdown(secondsLeft)}
+                  </span>
+                </div>
               )}
             </div>
           </div>
