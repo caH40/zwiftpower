@@ -42,6 +42,12 @@ export const urlsStatic = `
 </url>
 
 <url>
+<loc>https://zwiftpower.ru/race/statistics/segments</loc>
+<priority>0.3</priority>
+<changefreq>weekly</changefreq>
+</url>
+
+<url>
 <loc>https://zwiftpower.ru/race/statistics/leaders/male</loc>
 <priority>0.1</priority>
 <changefreq>always</changefreq>
@@ -83,3 +89,4 @@ export const urlsStatic = `
 <changefreq>monthly</changefreq>
 </url>
 `;
+

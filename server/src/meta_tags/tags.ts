@@ -74,6 +74,19 @@ export const getStatisticsMeta = (url: string): MetaTags => {
 /**
  * Формирование Мета тегов для страницы "Рейтинг райдеров по мощности"
  */
+/**
+ * Формирование Мета тегов для страницы "Сегменты Zwift"
+ */
+export const getSegmentsMeta = (url: string): MetaTags => {
+  const title = 'Сегменты Zwift (Звифт): спринты и KOM по мирам';
+  const canonical = serverWoWWW + url;
+  const description =
+    'Все спринты и KOM в Zwift (Звифт), разбитые по мирам: Watopia, London, France, Makuri Islands и другие. Названия сегментов и переход к их результатам.';
+  const image = 'https://zwiftpower.ru/images/open_graph/statistics.png';
+  const recommendationsTag = 'segments';
+
+  return { title, canonical, description, image, recommendationsTag };
+};
 export const getLeadersMeta = (url: string): MetaTags => {
   const gender = url.replace('/race/statistics/leaders/', '');
   const genderStr = gender === 'female' ? 'женщин' : 'мужчин';
@@ -296,3 +309,4 @@ export const getPrizesAllMeta = (url: string): MetaTags => {
 
   return { title, canonical, description, image, recommendationsTag };
 };
+

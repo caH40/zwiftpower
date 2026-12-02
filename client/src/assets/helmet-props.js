@@ -171,6 +171,16 @@ export const STATISTICS_HELMET_PROPS = {
     imageAlt: 'Статистика Racing Score - рейтинговые очки гонщиков',
     noindex: false,
   },
+
+  SEGMENTS: {
+    title: 'Сегменты Zwift (Звифт): спринты и KOM по мирам',
+    canonical: '/race/statistics/segments',
+    description:
+      'Все спринты и KOM в Zwift (Звифт), разбитые по мирам: Watopia, London, France, Makuri Islands и другие. Названия сегментов и переход к их результатам.',
+    image: '/images/open_graph/statistics.png',
+    imageAlt: 'Сегменты Zwift по мирам - спринты и KOM',
+    noindex: false,
+  },
 };
 
 export const SCHEDULE_HELMET_PROPS = {

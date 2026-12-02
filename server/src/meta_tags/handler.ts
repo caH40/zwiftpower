@@ -30,6 +30,7 @@ import {
   getRidersMeta,
   getScheduleListMeta,
   getSeriesMeta,
+  getSegmentsMeta,
   getStatisticsMeta,
   getStreamsMeta,
   getTeamRankingMeta,
@@ -41,6 +42,7 @@ export const metaHandlers: Record<string, (url: string) => Promise<MetaTags> | M
   '/race/schedule': getScheduleListMeta,
   '/race/results': getResultListMeta,
   '/race/statistics/main': getStatisticsMeta,
+  '/race/statistics/segments': getSegmentsMeta,
   '/race/statistics/riders-ftp': getFTPMeta,
   '/race/statistics/riders-racing-score': getRacingScoreMeta,
   '/race/statistics/teams': getTeamRankingMeta,
@@ -97,3 +99,4 @@ export const getMetaTags = async (url: string): Promise<MetaTags> => {
 
   return getMetaOtherPages(url);
 };
+

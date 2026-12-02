@@ -5,6 +5,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import useTitle from '../../hook/useTitle';
 import { fetchSegmentsCatalog } from '../../redux/features/api/segments/fetchSegments';
 import { resetSegmentsCatalog } from '../../redux/features/api/segments/segmentsSlice';
+import { HelmetComponent } from '../../components/Helmets/HelmetComponent';
+import { STATISTICS_HELMET_PROPS } from '../../assets/helmet-props';
 
 import styles from './Segments.module.css';
 
@@ -27,6 +29,8 @@ export default function Segments() {
 
   return (
     <section>
+      <HelmetComponent {...STATISTICS_HELMET_PROPS.SEGMENTS} />
+
       <h2 className={styles.title}>Сегменты Zwift</h2>
 
       <p className={styles.subtitle}>
