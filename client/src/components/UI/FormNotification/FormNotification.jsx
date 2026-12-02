@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
@@ -50,6 +50,8 @@ export default function FormNotification({ loading }) {
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [recipientsLoading, setRecipientsLoading] = useState(false);
   const [recipientsTypes, setRecipientsTypes] = useState(''); // типы, по которым загружен список.
+  const [sortKey, setSortKey] = useState(''); // поле сортировки списка получателей.
+  const [sortDirection, setSortDirection] = useState('asc'); // направление сортировки.
   const inputFileRef = useRef(null);
   const dispatch = useDispatch();
 
@@ -230,6 +232,60 @@ export default function FormNotification({ loading }) {
     return recipients
       .filter((user) => !selectedIds.has(user.id))
       .map((user) => user.id);
+  };
+
+  // Сортировка списка получателей.
+  const sortedRecipients = useMemo(() => {
+    if (!recipients || !sortKey) {
+      return recipients ?? [];
+    }
+
+    const direction = sortDirection === 'asc' ? 1 : -1;
+
+    return [...recipients].sort((first, second) => {
+      if (sortKey === 'zwiftId') {
+        const firstId = first.zwiftId ?? Number.MAX_SAFE_INTEGER;
+        const secondId = second.zwiftId ?? Number.MAX_SAFE_INTEGER;
+
+        return (firstId - secondId) * direction;
+      }
+
+      if (sortKey === 'lastName') {
+        const firstFullName = `${first.lastName} ${first.firstName}`.trim();
+        const secondFullName = `${second.lastName} ${second.firstName}`.trim();
+
+        return (
+          firstFullName.localeCompare(secondFullName, 'ru', { sensitivity: 'base' }) * direction
+        );
+      }
+
+      return (
+        (first.email || '').localeCompare(second.email || '', 'ru', {
+          sensitivity: 'base',
+        }) * direction
+      );
+    });
+  }, [recipients, sortKey, sortDirection]);
+
+  // Переключение сортировки по клику на заголовок столбца.
+  const handleSort = (key) => {
+    if (sortKey === key) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+
+      return;
+    }
+
+    setSortKey(key);
+    setSortDirection('asc');
+  };
+
+  // Индикатор направления сортировки в заголовке столбца.
+  const getSortIndicator = (key) => {
+    if (sortKey !== key) {
+      return '';
+    }
+
+    return sortDirection === 'asc' ? '▲' : '▼';
   };
 
   // Отправка запроса на получение письма для проверки содержания перед отправкой.
@@ -512,71 +568,101 @@ export default function FormNotification({ loading }) {
             </div>
 
             {recipients.length > 0 ? (
-              <ul className={styles.recipients__list}>
-                {recipients.map((user) => {
-                  const isSelected = selectedIds.has(user.id);
+              <div className={styles.recipients__table}>
+                <div className={styles.recipients__head}>
+                  <span />
+                  <span />
+                  <button
+                    className={styles.recipients__sort}
+                    type="button"
+                    onClick={() => handleSort('lastName')}
+                  >
+                    Фамилия {getSortIndicator('lastName')}
+                  </button>
+                  <button
+                    className={styles.recipients__sort}
+                    type="button"
+                    onClick={() => handleSort('email')}
+                  >
+                    E-mail {getSortIndicator('email')}
+                  </button>
+                  <button
+                    className={styles.recipients__sort}
+                    type="button"
+                    onClick={() => handleSort('zwiftId')}
+                  >
+                    Zwift ID {getSortIndicator('zwiftId')}
+                  </button>
+                  <span />
+                  <span />
+                </div>
 
-                  return (
-                    <li
-                      className={cx('recipients__item', {
-                        recipients__item_excluded: !isSelected,
-                      })}
-                      key={user.id}
-                    >
-                      <label className={styles.recipients__label}>
-                        <input
-                          className={styles.recipients__checkbox}
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => handleToggleRecipient(user.id)}
-                          disabled={busy}
-                        />
-                        <span className={styles.recipients__logo}>
-                          {(user.imageSrc || user.firstName || user.lastName) && (
-                            <LogoRider
-                              source={user.imageSrc}
-                              firstName={user.firstName}
-                              lastName={user.lastName}
-                            />
-                          )}
-                        </span>
-                        {user.zwiftId ? (
-                          <Link
-                            className={`link ${styles.recipients__name}`}
-                            to={`/profile/${user.zwiftId}/results`}
-                            title={user.name || user.email}
-                          >
-                            {user.name || user.email}
-                          </Link>
-                        ) : (
-                          <span
-                            className={styles.recipients__name}
-                            title={user.name || user.email}
-                          >
-                            {user.name || user.email}
+                <ul className={styles.recipients__list}>
+                  {sortedRecipients.map((user) => {
+                    const isSelected = selectedIds.has(user.id);
+
+                    return (
+                      <li
+                        className={cx('recipients__item', {
+                          recipients__item_excluded: !isSelected,
+                        })}
+                        key={user.id}
+                      >
+                        <label className={styles.recipients__label}>
+                          <input
+                            className={styles.recipients__checkbox}
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => handleToggleRecipient(user.id)}
+                            disabled={busy}
+                          />
+                          <span className={styles.recipients__logo}>
+                            {(user.imageSrc || user.firstName || user.lastName) && (
+                              <LogoRider
+                                source={user.imageSrc}
+                                firstName={user.firstName}
+                                lastName={user.lastName}
+                              />
+                            )}
                           </span>
-                        )}
-                        <span className={styles.recipients__email}>{user.email}</span>
-                        <span className={styles.recipients__zwiftId}>
-                          {user.zwiftId ?? '—'}
-                        </span>
-                        <span className={styles.recipients__types}>
-                          {orderedKeys
-                            .filter((key) => user.notifications?.[key])
-                            .map((key) => (
-                              <span className={styles.recipients__type} key={key}>
-                                {getTranslation(key)}
-                              </span>
-                            ))}
-                        </span>
-                        {!isSelected && (
-                          <span className={styles.recipients__excluded}>исключён</span>
-                        )}
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
+                          {user.zwiftId ? (
+                            <Link
+                              className={`link ${styles.recipients__name}`}
+                              to={`/profile/${user.zwiftId}/results`}
+                              title={user.name || user.email}
+                            >
+                              {user.name || user.email}
+                            </Link>
+                          ) : (
+                            <span
+                              className={styles.recipients__name}
+                              title={user.name || user.email}
+                            >
+                              {user.name || user.email}
+                            </span>
+                          )}
+                          <span className={styles.recipients__email}>{user.email}</span>
+                          <span className={styles.recipients__zwiftId}>
+                            {user.zwiftId ?? '—'}
+                          </span>
+                          <span className={styles.recipients__types}>
+                            {orderedKeys
+                              .filter((key) => user.notifications?.[key])
+                              .map((key) => (
+                                <span className={styles.recipients__type} key={key}>
+                                  {getTranslation(key)}
+                                </span>
+                              ))}
+                          </span>
+                          {!isSelected && (
+                            <span className={styles.recipients__excluded}>исключён</span>
+                          )}
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             ) : (
               <p className={styles.hint}>
                 По выбранным типам оповещений получателей не найдено.
