@@ -95,6 +95,20 @@ export type TSegmentsBestResults = {
   segments: TSegmentBest[];
 };
 
+/** Ответ: онлайн-результаты райдеров на сегментах текущего заезда. */
+export type TLiveSegmentsBestResults = TSegmentsBestResults & {
+  isLive: boolean; // Идёт ли заезд в данный момент.
+  updatedAt: string | null; // Время последнего обновления онлайн-результатов (ISO).
+};
+
+/** Результат обновления онлайн-результатов сегментов заезда. */
+export type TLiveSegmentsRefreshResult = {
+  isLive: boolean;
+  updatedAt: string | null;
+  participants: number; // Количество участников, за которыми ведётся наблюдение.
+  results: number; // Количество сохранённых прохождений сегментов.
+};
+
 /** Сегмент в справочнике (для страницы всех сегментов). */
 export type TSegmentCatalogItem = {
   segmentId: string;

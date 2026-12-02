@@ -16,6 +16,12 @@ segmentsRouter.get('/events/:eventId/athletes/:athleteId', segments.getAthleteSe
 // Лучшие результаты райдеров по всем сегментам заезда.
 segmentsRouter.get('/events/:eventId/best', segments.getSegmentsBestResults);
 
+// Онлайн-результаты райдеров на сегментах текущего заезда.
+segmentsRouter.get('/events/:eventId/live', segments.getLiveSegmentsBest);
+
+// Ручное обновление онлайн-результатов сегментов заезда из API Zwift.
+segmentsRouter.put('/events/:eventId/live', authAdmin, segments.refreshLiveSegments);
+
 // Временное ручное обновление данных по сегментам заезда (кнопка на странице «Сегменты»).
 segmentsRouter.put('/events/:eventId', authAdmin, segments.updateEventSegments);
 

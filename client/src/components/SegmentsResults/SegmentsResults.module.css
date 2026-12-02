@@ -13,3 +13,55 @@
   margin: 20px 0;
   font-size: 14px;
 }
+
+/* Онлайн-результаты идущего заезда. */
+.live {
+  margin-bottom: 24px;
+  padding: 16px;
+  background-color: rgba(67, 128, 211, 0.08);
+  border: 1px solid var(--color-blue-4);
+  border-radius: 8px;
+}
+
+.live__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.live__title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.live__updated {
+  font-size: 13px;
+  color: var(--color-blue-5);
+}
+
+.live__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.live__label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.live__select {
+  padding: 6px 8px;
+  color: var(--color-text-main);
+  cursor: pointer;
+  background-color: var(--color-blue-3);
+  border: 1px solid var(--color-blue-4);
+  border-radius: 4px;
+}

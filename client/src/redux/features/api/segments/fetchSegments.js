@@ -62,6 +62,44 @@ export const fetchAthleteSegments = createAsyncThunk(
 );
 
 /**
+ * Онлайн-результаты райдеров на сегментах текущего заезда.
+ */
+export const fetchSegmentsLive = createAsyncThunk(
+  'segments/live',
+  async ({ eventId }, thunkAPI) => {
+    try {
+      const response = await myAxios({
+        url: `${serverExpress}/api/segments/events/${eventId}/live`,
+        method: 'get',
+      });
+
+      return response.data;
+    } catch (error) {
+      return handlerErrorAsyncThunk({ error, thunkAPI });
+    }
+  }
+);
+
+/**
+ * Обновление онлайн-результатов сегментов заезда из API Zwift.
+ */
+export const fetchUpdateSegmentsLive = createAsyncThunk(
+  'segments/live/update',
+  async ({ eventId }, thunkAPI) => {
+    try {
+      const response = await myAxios({
+        url: `${serverExpress}/api/segments/events/${eventId}/live`,
+        method: 'put',
+      });
+
+      return response.data;
+    } catch (error) {
+      return handlerErrorAsyncThunk({ error, thunkAPI });
+    }
+  }
+);
+
+/**
  * Временное обновление данных по сегментам заезда из API Zwift.
  */
 export const fetchUpdateSegments = createAsyncThunk(

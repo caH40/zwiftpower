@@ -4,6 +4,7 @@ import { controlConfirmEmail } from './authentication/control-confirm-email.js';
 import { controlNewPasswords } from './authentication/control-newpassword.js';
 import { updateAllPowerCurve } from './updates/power-curve.js';
 import { scheduleResultsUpdate } from './updates/results_event/results-events.js';
+import { EventSegmentsLiveService } from './segments/EventSegmentsLive.js';
 import { updateScheduleEvents } from './updates/schedule/events.js';
 import { updateStartInfo } from './updates/schedule/start.js';
 // import { updateAccessToken } from './zwift/token.js';
@@ -58,6 +59,15 @@ export async function setTimers() {
       handleAndLogError(error);
     }
   }, millisecondsIn10Minutes);
+
+  // обновление онлайн-результатов на сегментах заездов, которые идут в данный момент
+  setInterval(async () => {
+    try {
+      await new EventSegmentsLiveService().updateActiveEvents();
+    } catch (error) {
+      handleAndLogError(error);
+    }
+  }, 60 * 1000);
 
   // запуск обновления фитфалов мощности в 2 часа каждую ночь
   new CronJob(

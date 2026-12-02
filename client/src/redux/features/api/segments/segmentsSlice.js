@@ -5,11 +5,14 @@ import {
   fetchSegmentPage,
   fetchSegmentsBest,
   fetchSegmentsCatalog,
+  fetchSegmentsLive,
 } from './fetchSegments';
 
 const initialState = {
   best: null,
   bestStatus: null,
+  live: null,
+  liveStatus: null,
   athlete: null,
   athleteStatus: null,
   catalog: null,
@@ -29,6 +32,8 @@ const segmentsSlice = createSlice({
     resetSegments(state) {
       state.best = initialState.best;
       state.bestStatus = initialState.bestStatus;
+      state.live = initialState.live;
+      state.liveStatus = initialState.liveStatus;
       state.athlete = initialState.athlete;
       state.athleteStatus = initialState.athleteStatus;
       state.catalog = initialState.catalog;
@@ -66,6 +71,23 @@ const segmentsSlice = createSlice({
 
     builder.addCase(fetchSegmentsBest.rejected, (state, action) => {
       state.bestStatus = 'rejected';
+      state.error = action.payload;
+    });
+
+    // Онлайн-результаты райдеров на сегментах текущего заезда.
+    builder.addCase(fetchSegmentsLive.pending, (state) => {
+      state.liveStatus = 'loading';
+      state.error = null;
+    });
+
+    builder.addCase(fetchSegmentsLive.fulfilled, (state, action) => {
+      state.live = action.payload;
+      state.liveStatus = 'resolved';
+      state.error = null;
+    });
+
+    builder.addCase(fetchSegmentsLive.rejected, (state, action) => {
+      state.liveStatus = 'rejected';
       state.error = action.payload;
     });
 

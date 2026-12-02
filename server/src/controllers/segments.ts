@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 
 import { handleErrorInController } from '../errors/error.js';
 import { EventSegmentsService } from '../service/segments/EventSegments.js';
+import { EventSegmentsLiveService } from '../service/segments/EventSegmentsLive.js';
 import { SegmentsCatalogService } from '../service/segments/SegmentsCatalog.js';
 import { SegmentPageService } from '../service/segments/SegmentPage.js';
 
@@ -10,11 +11,13 @@ import { SegmentPageService } from '../service/segments/SegmentPage.js';
  */
 export class SegmentsController {
   private eventSegmentsService: EventSegmentsService;
+  private eventSegmentsLiveService: EventSegmentsLiveService;
   private segmentsCatalogService: SegmentsCatalogService;
   private segmentPageService: SegmentPageService;
 
   constructor() {
     this.eventSegmentsService = new EventSegmentsService();
+    this.eventSegmentsLiveService = new EventSegmentsLiveService();
     this.segmentsCatalogService = new SegmentsCatalogService();
     this.segmentPageService = new SegmentPageService();
   }
@@ -100,6 +103,42 @@ export class SegmentsController {
       await this.eventSegmentsService.saveEventSegments({ eventId });
 
       return res.status(200).json({ message: 'Данные по сегментам заезда обновлены' });
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
+   * Онлайн-результаты райдеров на сегментах текущего заезда.
+   */
+  public getLiveSegmentsBest = async (
+    req: Request,
+    res: Response
+  ): Promise<Response | void> => {
+    try {
+      const eventId = this.parseId(req.params.eventId, 'eventId');
+
+      const response = await this.eventSegmentsLiveService.getLiveSegmentsBest({ eventId });
+
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
+   * Обновление онлайн-результатов по сегментам текущего заезда из API Zwift.
+   */
+  public refreshLiveSegments = async (
+    req: Request,
+    res: Response
+  ): Promise<Response | void> => {
+    try {
+      const eventId = this.parseId(req.params.eventId, 'eventId');
+
+      const response = await this.eventSegmentsLiveService.refreshLiveSegments({ eventId });
+
+      return res.status(200).json(response);
     } catch (error) {
       handleErrorInController(res, error);
     }
