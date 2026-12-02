@@ -82,13 +82,17 @@ export default function SegmentsResults({ eventId }) {
         <p className={styles.message}>Данных по сегментам заезда нет.</p>
       )}
 
-      {segmentsWithResults.map((segment) => (
-        <TableSegments
-          key={segment.segmentId}
-          segment={segment}
-          onRiderClick={setAthleteId}
-        />
-      ))}
+      {!!segmentsWithResults.length && (
+        <div className={styles.list}>
+          {segmentsWithResults.map((segment) => (
+            <TableSegments
+              key={segment.segmentId}
+              segment={segment}
+              onRiderClick={setAthleteId}
+            />
+          ))}
+        </div>
+      )}
 
       {athleteId && (
         <PopupSegmentsAthlete

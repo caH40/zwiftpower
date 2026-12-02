@@ -4,6 +4,11 @@
   margin-bottom: 20px;
 }
 
+/* Отступ таблиц сегментов от кнопок переключения страниц. */
+.list {
+  margin-top: 20px;
+}
+
 .message {
   margin: 20px 0;
   font-size: 14px;
