@@ -5,6 +5,7 @@ import { getNavStyle } from '../../../hook/getNavStyle';
 import { getActivePage } from '../../../hook/getActivePage';
 import { addClasses as cns } from '../../../utils/additional-classes';
 import { statisticsButtons as buttons } from '../../../assets/statistics-buttons';
+import IconOpenClose from '../../icons/IconOpenClose';
 
 import styles from './NavBarProfile.module.css';
 
@@ -41,18 +42,23 @@ function NavBarStatistics({ addCls }) {
 
       {/* Выпадающий список разделов (на узких экранах, когда кнопки не помещаются) */}
       <div className={styles.selectWrapper}>
-        <select
-          className={styles.select}
-          aria-label="Раздел статистики"
-          value={activeButton.page}
-          onChange={(event) => navigate(`/race/statistics/${event.target.value}`)}
-        >
-          {buttons.map((buttonLink) => (
-            <option key={buttonLink.id} value={buttonLink.page}>
-              {buttonLink.name}
-            </option>
-          ))}
-        </select>
+        <div className={styles.selectBox}>
+          <select
+            className={styles.select}
+            aria-label="Раздел статистики"
+            value={activeButton.page}
+            onChange={(event) => navigate(`/race/statistics/${event.target.value}`)}
+          >
+            {buttons.map((buttonLink) => (
+              <option key={buttonLink.id} value={buttonLink.page}>
+                {buttonLink.name}
+              </option>
+            ))}
+          </select>
+
+          {/* Стрелка как на кнопке «Данные CP» — подсказывает, что это выпадающий список */}
+          <IconOpenClose isOpened={false} />
+        </div>
       </div>
     </nav>
   );
