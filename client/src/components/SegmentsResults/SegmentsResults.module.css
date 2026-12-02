@@ -83,6 +83,7 @@
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
+  justify-content: flex-end;
   margin-bottom: 8px;
 }
 

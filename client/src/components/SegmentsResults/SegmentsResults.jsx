@@ -85,8 +85,9 @@ export default function SegmentsResults({ eventId }) {
     ? new Date(live.updatedAt).toLocaleTimeString('ru-RU')
     : null;
 
-  // Онлайн-блок показываем и после финиша, пока не появились итоговые результаты заезда.
-  const showLive = isLive || (!hasResults && liveSegments.length > 0);
+  // Онлайн-блок скрываем, как только появились итоговые таблицы сегментов.
+  // После финиша он остаётся, пока итоговых результатов ещё нет.
+  const showLive = !hasResults && (isLive || liveSegments.length > 0);
 
   // Обратный отсчёт до следующего автообновления онлайн-результатов.
   useEffect(() => {
