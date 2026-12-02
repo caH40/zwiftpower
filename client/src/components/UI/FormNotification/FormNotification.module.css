@@ -161,3 +161,111 @@
   font-size: 12px;
   color: var(--error);
 }
+.recipients {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border-minor);
+  border-radius: 10px;
+  background-color: var(--color-bg-minor);
+}
+.recipients__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.recipients__counts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.recipients__bulk {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.warning {
+  font-size: 12px;
+  color: var(--error);
+}
+.recipients__list {
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border-minor);
+  border-radius: 8px;
+  background-color: var(--color-bg);
+}
+.recipients__item {
+  border-bottom: 1px solid var(--color-border-minor);
+  transition: opacity 0.2s ease;
+}
+.recipients__item:last-child {
+  border-bottom: none;
+}
+.recipients__item_excluded {
+  opacity: 0.55;
+}
+.recipients__label {
+  display: grid;
+  grid-template-columns: 22px minmax(120px, 1fr) minmax(160px, 1.4fr) 60px minmax(120px, 1fr) 80px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.recipients__label:hover {
+  background-color: var(--color-bg-minor-3);
+}
+.recipients__checkbox {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--color-blue-4);
+  cursor: pointer;
+}
+.recipients__name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recipients__email {
+  color: var(--color-text-minor);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recipients__zwiftId {
+  color: var(--color-text-minor);
+  text-align: center;
+}
+.recipients__types {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.recipients__type {
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid var(--color-border-minor);
+  border-radius: 10px;
+  background-color: var(--color-bg-minor);
+  color: var(--color-text-minor);
+  white-space: nowrap;
+}
+.recipients__excluded {
+  font-size: 11px;
+  color: var(--error);
+  text-align: right;
+  white-space: nowrap;
+}

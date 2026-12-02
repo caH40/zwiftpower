@@ -25,6 +25,7 @@ import {
   postEventsPreviewController,
   postNotification,
   postNotificationImage,
+  postNotificationRecipients,
 } from '../controllers/notification.js';
 import { FinishProtocolController } from '../controllers/finish-protocol.js';
 
@@ -57,6 +58,7 @@ routerAdmin.post(
   postNotificationImage
 );
 routerAdmin.post('/notification/letter-preview', authAdmin, createNotificationLetter);
+routerAdmin.post('/notification/recipients', authAdmin, postNotificationRecipients);
 routerAdmin.post('/notification/events-preview', authAdmin, postEventsPreviewController);
 routerAdmin.get(
   '/finish-protocols/:organizerId?',
