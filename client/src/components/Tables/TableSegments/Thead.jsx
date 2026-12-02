@@ -1,5 +1,7 @@
 import ColumnName from '../Th/ColumnName';
 
+import styles from '../Table.module.css';
+
 import { getSegmentsColumns } from './column-titles';
 
 function Thead() {
@@ -8,7 +10,9 @@ function Thead() {
       <tr>
         {getSegmentsColumns().map((column) => (
           <th key={column.id}>
-            <ColumnName columnName={column.name} />
+            <div className={styles.th__box}>
+              <ColumnName columnName={column.name} />
+            </div>
           </th>
         ))}
       </tr>

@@ -62,10 +62,7 @@ export default function TableSegments({ segment, onRiderClick }) {
             }}
             title="Показать все сегменты райдера"
           >
-            <td>{index + 1}</td>
-            <td>
-              <FinishTime time={secondesToTimeThousandths(result.elapsedSeconds * 1000)} />
-            </td>
+            <td className={cx('centerTd')}>{index + 1}</td>
             <td>
               {result.category ? (
                 <CategoryBox showLabel={true} label={result.category} circle={true} />
@@ -83,6 +80,9 @@ export default function TableSegments({ segment, onRiderClick }) {
               }}
               profileId={result.athleteId}
             />
+            <td>
+              <FinishTime time={secondesToTimeThousandths(result.elapsedSeconds * 1000)} />
+            </td>
             <td>
               {result.avgPower != null ? (
                 <HighlightValueMax valueCPRounded={result.avgPower} dimensionValue={'вт'} />
