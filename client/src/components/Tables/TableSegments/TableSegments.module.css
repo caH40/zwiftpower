@@ -2,29 +2,13 @@
   text-align: left;
 }
 
-/* Фиксированные ширины столбцов, чтобы данные не растягивались на всю ширину. */
+/* Фиксированные ширины первых двух столбцов: место и категория. */
 .colRank {
   width: 56px;
 }
 
 .colCategory {
   width: 78px;
-}
-
-.colTime {
-  width: 110px;
-}
-
-.colPower {
-  width: 96px;
-}
-
-.colPowerKg {
-  width: 110px;
-}
-
-.colLap {
-  width: 58px;
 }
 
 .expand {
