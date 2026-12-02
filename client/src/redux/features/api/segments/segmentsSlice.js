@@ -1,6 +1,11 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-import { fetchAthleteSegments, fetchSegmentsBest, fetchSegmentsCatalog } from './fetchSegments';
+import {
+  fetchAthleteSegments,
+  fetchSegmentPage,
+  fetchSegmentsBest,
+  fetchSegmentsCatalog,
+} from './fetchSegments';
 
 const initialState = {
   best: null,
@@ -9,6 +14,8 @@ const initialState = {
   athleteStatus: null,
   catalog: null,
   catalogStatus: null,
+  segmentPage: null,
+  segmentPageStatus: null,
   error: null,
 };
 
@@ -26,6 +33,8 @@ const segmentsSlice = createSlice({
       state.athleteStatus = initialState.athleteStatus;
       state.catalog = initialState.catalog;
       state.catalogStatus = initialState.catalogStatus;
+      state.segmentPage = initialState.segmentPage;
+      state.segmentPageStatus = initialState.segmentPageStatus;
       state.error = initialState.error;
     },
     resetAthleteSegments(state) {
@@ -35,6 +44,10 @@ const segmentsSlice = createSlice({
     resetSegmentsCatalog(state) {
       state.catalog = initialState.catalog;
       state.catalogStatus = initialState.catalogStatus;
+    },
+    resetSegmentPage(state) {
+      state.segmentPage = initialState.segmentPage;
+      state.segmentPageStatus = initialState.segmentPageStatus;
     },
   },
 
@@ -89,10 +102,31 @@ const segmentsSlice = createSlice({
       state.catalogStatus = 'rejected';
       state.error = action.payload;
     });
+
+    // Страница сегмента: лучшие результаты по полу.
+    builder.addCase(fetchSegmentPage.pending, (state) => {
+      state.segmentPageStatus = 'loading';
+      state.error = null;
+    });
+
+    builder.addCase(fetchSegmentPage.fulfilled, (state, action) => {
+      state.segmentPage = action.payload;
+      state.segmentPageStatus = 'resolved';
+      state.error = null;
+    });
+
+    builder.addCase(fetchSegmentPage.rejected, (state, action) => {
+      state.segmentPageStatus = 'rejected';
+      state.error = action.payload;
+    });
   },
 });
 
-export const { resetSegments, resetAthleteSegments, resetSegmentsCatalog } =
-  segmentsSlice.actions;
+export const {
+  resetSegments,
+  resetAthleteSegments,
+  resetSegmentsCatalog,
+  resetSegmentPage,
+} = segmentsSlice.actions;
 
 export default segmentsSlice.reducer;

@@ -18,3 +18,6 @@ segmentsRouter.get('/events/:eventId/best', segments.getSegmentsBestResults);
 
 // Временное ручное обновление данных по сегментам заезда (кнопка на странице «Сегменты»).
 segmentsRouter.put('/events/:eventId', authAdmin, segments.updateEventSegments);
+
+// Страница сегмента: лучшие результаты райдеров по полу.
+segmentsRouter.get('/:segmentId', segments.getSegmentPage);

@@ -117,3 +117,36 @@ export type TSegmentsCatalog = {
 };
 
 
+
+/** Информация о сегменте для страницы сегмента. */
+export type TSegmentPageInfo = {
+  segmentId: string;
+  name: string | null;
+  direction: string | null;
+  worlds: Array<{ id: number; name: string }>;
+};
+
+/** Строка таблицы результатов на сегменте (лучший результат райдера). */
+export type TSegmentPageRow = {
+  place: number;
+  athleteId: number;
+  firstName: string | null;
+  lastName: string | null;
+  profile: TSegmentRiderProfile | null;
+  elapsedSeconds: number;
+  avgPower: number | null;
+  wattsPerKg: number | null;
+  lap: number;
+  eventId: number;
+  eventName: string | null;
+  eventStart: string | null;
+};
+
+/** Данные страницы сегмента: лучшие результаты райдеров по полу. */
+export type TSegmentPage = {
+  segment: TSegmentPageInfo;
+  male: TSegmentPageRow[];
+  female: TSegmentPageRow[];
+  maleTotal: number;
+  femaleTotal: number;
+};

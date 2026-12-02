@@ -79,3 +79,22 @@ export const fetchUpdateSegments = createAsyncThunk(
     }
   }
 );
+
+/**
+ * Страница сегмента: лучшие результаты всех райдеров на сегменте по полу.
+ */
+export const fetchSegmentPage = createAsyncThunk(
+  'segments/page',
+  async ({ segmentId }, thunkAPI) => {
+    try {
+      const response = await myAxios({
+        url: `${serverExpress}/api/segments/${segmentId}`,
+        method: 'get',
+      });
+
+      return response.data;
+    } catch (error) {
+      return handlerErrorAsyncThunk({ error, thunkAPI });
+    }
+  }
+);

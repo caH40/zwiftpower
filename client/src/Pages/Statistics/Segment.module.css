@@ -1,0 +1,70 @@
+.back {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--color-blue-4);
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.meta {
+  font-size: 13px;
+  color: var(--color-text-minor);
+  margin-bottom: 15px;
+}
+
+.top {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 15px;
+}
+
+.switch {
+  display: flex;
+}
+
+.switchButton {
+  font-family: 'Roboto';
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  padding: 0.3em 0.8em;
+  border: 1px solid var(--color-blue-main);
+  background-color: var(--color-text-main);
+  color: var(--color-border-minor);
+  cursor: pointer;
+}
+
+.switchButton:first-child {
+  border-radius: 0.4em 0 0 0.4em;
+}
+
+.switchButton:last-child {
+  border-radius: 0 0.4em 0.4em 0;
+  border-left: none;
+}
+
+.switchButton:not(.switchButton_active):hover {
+  background-color: var(--color-border-minor);
+  color: var(--color-text-minor);
+}
+
+.switchButton_active,
+.switchButton_active:hover {
+  background-color: var(--color-yellow-5);
+  color: var(--color-text-dark);
+}
+
+.message {
+  margin: 20px 0;
+  font-size: 14px;
+}

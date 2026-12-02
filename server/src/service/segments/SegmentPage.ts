@@ -1,0 +1,238 @@
+import { worlds } from '../../assets/zwift/lib/cjs/worlds.js';
+
+import { Rider } from '../../Model/Rider.js';
+import { Segment } from '../../Model/Segment.js';
+import { SegmentResult } from '../../Model/SegmentResult.js';
+import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
+
+// types
+import { SegmentResultSchema, TSegment } from '../../types/model.interface.js';
+import {
+  TSegmentPage,
+  TSegmentPageInfo,
+  TSegmentPageRow,
+  TSegmentRiderProfile,
+} from '../../types/segments.types.js';
+
+// Количество результатов в таблице по каждому полу.
+const RESULTS_LIMIT = 100;
+
+/** Лучший результат райдера на сегменте (результат агрегации). */
+type TSegmentWinner = {
+  _id: number; // ZwiftId райдера.
+  result: SegmentResultSchema;
+};
+
+/** Профиль райдера из справочника. */
+type TRiderDB = {
+  zwiftId: number;
+  firstName?: string | null;
+  lastName?: string | null;
+  imageSrc?: string | null;
+  countryAlpha3?: string | null;
+  male?: boolean | null;
+};
+
+/** Заезд, в котором был установлен результат. */
+type TEventDB = {
+  id: number;
+  name?: string | null;
+  eventStart?: string | null;
+};
+
+/**
+ * Сервис страницы сегмента: лучшие результаты всех райдеров на сегменте
+ * с разделением по полу.
+ */
+export class SegmentPageService {
+  /**
+   * Лучшие результаты райдеров на сегменте, разделённые по полу.
+   *
+   * @param {Object} params - Параметры запроса.
+   * @param {string} params.segmentId - Id сегмента (signed int64 строкой).
+   * @returns {Promise<TSegmentPage>} Данные страницы сегмента.
+   */
+  async getSegmentPage({ segmentId }: { segmentId: string }): Promise<TSegmentPage> {
+    const segmentDB = await Segment.findOne({ id: segmentId }).lean<TSegment | null>();
+
+    if (!segmentDB) {
+      throw new Error(`Сегмент ${segmentId} не найден в справочнике сегментов`);
+    }
+
+    // Один лучший результат каждого райдера на сегменте (по всем заездам).
+    const winners = await SegmentResult.aggregate<TSegmentWinner>([
+      { $match: { segmentId } },
+      { $sort: { elapsedMs: 1 } },
+      { $group: { _id: '$profileId', result: { $first: '$$ROOT' } } },
+    ]);
+
+    const profileIds = winners.map((winner) => winner._id);
+    const ridersMap = await this.getRidersProfiles(profileIds);
+    const eventsMap = await this.getEvents(winners);
+
+    const rows = winners.map((winner) => {
+      const rider = ridersMap.get(winner._id);
+
+      return {
+        row: this.toRow(winner, rider, eventsMap.get(winner.result.eventId)),
+        gender: this.getGender(rider),
+      };
+    });
+
+    // Разделение по полу: без данных о поле райдер попадает в мужскую таблицу.
+    const male = rows
+      .filter((item) => item.gender !== 'FEMALE')
+      .map((item) => item.row);
+    const female = rows
+      .filter((item) => item.gender === 'FEMALE')
+      .map((item) => item.row);
+
+    const sortByTime = (a: TSegmentPageRow, b: TSegmentPageRow) =>
+      a.elapsedSeconds - b.elapsedSeconds;
+
+    return {
+      segment: this.toSegmentInfo(segmentDB),
+      male: male.sort(sortByTime).slice(0, RESULTS_LIMIT).map(this.withPlace),
+      female: female.sort(sortByTime).slice(0, RESULTS_LIMIT).map(this.withPlace),
+      maleTotal: male.length,
+      femaleTotal: female.length,
+    };
+  }
+
+  /**
+   * Номер места в таблице.
+   *
+   * @param {TSegmentPageRow} row - Строка таблицы.
+   * @param {number} index - Индекс строки.
+   * @returns {TSegmentPageRow} Строка с местом.
+   */
+  private withPlace(row: TSegmentPageRow, index: number): TSegmentPageRow {
+    return { ...row, place: index + 1 };
+  }
+
+  /**
+   * Данные сегмента для заголовка страницы.
+   *
+   * @param {TSegment} segmentDB - Сегмент из справочника.
+   * @returns {TSegmentPageInfo} Данные сегмента.
+   */
+  private toSegmentInfo(segmentDB: TSegment): TSegmentPageInfo {
+    const worldsMap = new Map(worlds.map((world) => [world.id, world.name]));
+
+    return {
+      segmentId: segmentDB.id,
+      name: segmentDB.name,
+      direction: segmentDB.direction,
+      worlds: (segmentDB.worlds ?? []).map((worldId) => ({
+        id: worldId,
+        name: worldsMap.get(worldId) ?? `Мир ${worldId}`,
+      })),
+    };
+  }
+
+  /**
+   * Преобразование результата агрегации в строку таблицы.
+   *
+   * @param {TSegmentWinner} winner - Лучший результат райдера.
+   * @param {TRiderDB} [rider] - Профиль райдера.
+   * @param {TEventDB} [event] - Заезд результата.
+   * @returns {TSegmentPageRow} Строка таблицы.
+   */
+  private toRow(
+    winner: TSegmentWinner,
+    rider?: TRiderDB,
+    event?: TEventDB
+  ): TSegmentPageRow {
+    const { result } = winner;
+    const weightKg = result.weightGrams != null ? result.weightGrams / 1000 : null;
+    const wattsPerKg =
+      result.avgPower != null && weightKg
+        ? Math.round((result.avgPower / weightKg) * 100) / 100
+        : null;
+
+    const profile: TSegmentRiderProfile = {
+      firstName: rider?.firstName ?? result.firstName,
+      lastName: rider?.lastName ?? result.lastName,
+      imageSrc: rider?.imageSrc ?? null,
+      countryAlpha3: rider?.countryAlpha3 ?? null,
+      gender: this.getGender(rider),
+    };
+
+    return {
+      place: 0,
+      athleteId: result.profileId,
+      firstName: result.firstName,
+      lastName: result.lastName,
+      profile,
+      elapsedSeconds: result.elapsedMs / 1000,
+      avgPower: result.avgPower,
+      wattsPerKg,
+      lap: result.lap,
+      eventId: result.eventId,
+      eventName: event?.name ?? null,
+      eventStart: event?.eventStart ?? null,
+    };
+  }
+
+  /**
+   * Пол райдера по справочнику.
+   *
+   * @param {TRiderDB} [rider] - Профиль райдера.
+   * @returns {string | null} FEMALE | MALE | null.
+   */
+  private getGender(rider?: TRiderDB): string | null {
+    if (rider?.male === false) {
+      return 'FEMALE';
+    }
+
+    return rider?.male ? 'MALE' : null;
+  }
+
+  /**
+   * Профили райдеров из справочника Rider.
+   *
+   * @param {number[]} profileIds - ZwiftId райдеров.
+   * @returns {Promise<Map<number, TRiderDB>>} Профили райдеров.
+   */
+  private async getRidersProfiles(profileIds: number[]): Promise<Map<number, TRiderDB>> {
+    if (!profileIds.length) {
+      return new Map();
+    }
+
+    const ridersDB = await Rider.find(
+      { zwiftId: { $in: profileIds } },
+      {
+        _id: false,
+        zwiftId: true,
+        firstName: true,
+        lastName: true,
+        imageSrc: true,
+        countryAlpha3: true,
+        male: true,
+      }
+    ).lean<TRiderDB[]>();
+
+    return new Map(ridersDB.map((rider) => [rider.zwiftId, rider]));
+  }
+
+  /**
+   * Заезды, в которых были установлены результаты.
+   *
+   * @param {TSegmentWinner[]} winners - Лучшие результаты райдеров.
+   * @returns {Promise<Map<number, TEventDB>>} Заезды по их Zwift id.
+   */
+  private async getEvents(winners: TSegmentWinner[]): Promise<Map<number, TEventDB>> {
+    const eventIds = [...new Set(winners.map((winner) => winner.result.eventId))];
+
+    if (!eventIds.length) {
+      return new Map();
+    }
+
+    const eventsDB = await ZwiftEvent.find(
+      { id: { $in: eventIds } },
+      { _id: false, id: true, name: true, eventStart: true }
+    ).lean<TEventDB[]>();
+
+    return new Map(eventsDB.map((event) => [event.id, event]));
+  }
+}
