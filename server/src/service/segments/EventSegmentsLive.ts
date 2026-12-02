@@ -22,6 +22,7 @@ import {
   TSegmentBestResult,
   TSegmentRiderProfile,
   TSegmentsBestResults,
+  TZwiftSegmentResult,
 } from '../../types/segments.types.js';
 import { SignedRiderFromZwiftAPI } from '../../types/zwiftAPI/signedRidersFromZwift.interface.js';
 
@@ -72,6 +73,14 @@ type TEventWindow = {
 type TSegmentInfo = {
   name: string | null;
   order: number;
+};
+
+// Подгруппа, по которой собираются онлайн-результаты.
+type TLiveSubgroup = {
+  subgroup: TSubgroupDB;
+  startMs: number; // Время старта подгруппы, мс.
+  participants: Set<number>; // Зарегистрировавшиеся в игре участники подгруппы.
+  segments: Map<string, TSegmentInfo>; // Сегменты маршрута подгруппы.
 };
 
 type TSegmentBestWinner = {
@@ -185,10 +194,9 @@ export class EventSegmentsLiveService {
     }
 
     try {
-      const segments = await this.getEventSegments(window.event);
-      const participants = await this.getParticipantIds(window.event, now);
+      const liveSubgroups = await this.getLiveSubgroups(window.event, now);
 
-      if (!participants.size) {
+      if (!liveSubgroups.length) {
         return {
           isLive: this.isLiveWindow(window, now),
           updatedAt: null,
@@ -197,68 +205,80 @@ export class EventSegmentsLiveService {
         };
       }
 
-      const results = await getSegmentResults({
-        segmentIds: [...segments.keys()],
-        from: window.from,
-        to: window.to,
-      });
-
-      const eventResults = results.filter(
-        (result) => segments.has(result.segmentId) && participants.has(result.athleteId)
-      );
-
-      // Одно прохождение сегмента атлетом может прийти в ответе дважды — дедупликация.
-      const uniqKeys = new Set<string>();
-      const uniqResults = eventResults.filter((result) => {
-        const key = `${result.segmentId}:${result.athleteId}:${result.ts}`;
-
-        if (uniqKeys.has(key)) {
-          return false;
-        }
-
-        uniqKeys.add(key);
-
-        return true;
-      });
-
       // Нумерация прохождений сегмента (кругов) для каждого атлета отдельно.
       // Прохождения сверх количества кругов заезда не сохраняются.
       const attempts = new Map<string, number>();
+      const seenResults = new Set<string>();
+      const participants = new Set<number>();
       const rows: TNewSegmentResult[] = [];
 
-      for (const result of uniqResults.sort((a, b) => a.ts - b.ts)) {
-        // Подгруппы стартуют в разное время: прохождения до старта своей подгруппы
-        // (разминка на маршруте) в зачёт заезда не идут.
-        const subgroupStart = participants.get(result.athleteId);
+      for (const liveSubgroup of liveSubgroups) {
+        const { startMs, segments } = liveSubgroup;
 
-        if (subgroupStart == null || result.ts < subgroupStart) {
+        if (!liveSubgroup.participants.size || !segments.size) {
           continue;
         }
 
-        const segment = segments.get(result.segmentId);
-        const attemptKey = `${result.segmentId}:${result.athleteId}`;
-        const lap = (attempts.get(attemptKey) ?? 0) + 1;
-        attempts.set(attemptKey, lap);
+        for (const athleteId of liveSubgroup.participants) {
+          participants.add(athleteId);
+        }
 
-        if (window.lapsLimit && lap > window.lapsLimit) {
+        let results: TZwiftSegmentResult[];
+
+        try {
+          // Окно запроса начинается со старта подгруппы: прохождения до её старта
+          // (разминка на маршруте) в зачёт заезда не идут. Подгруппы стартуют в разное время,
+          // поэтому запрос выполняется отдельно по каждой подгруппе.
+          results = await getSegmentResults({
+            segmentIds: [...segments.keys()],
+            from: new Date(startMs),
+            to: window.to,
+          });
+        } catch (error) {
+          handleAndLogError(error);
           continue;
         }
 
-        rows.push({
-          eventId,
-          segmentId: result.segmentId,
-          segmentName: segment?.name ?? null,
-          segmentOrder: segment?.order ?? 0,
-          profileId: result.athleteId,
-          firstName: result.firstName,
-          lastName: result.lastName,
-          lap,
-          ts: result.ts,
-          elapsedMs: result.elapsedMs,
-          avgPower: result.avgPower,
-          weightGrams: result.weightGrams,
-          activityId: result.activityId,
-        });
+        for (const result of results.sort((a, b) => a.ts - b.ts)) {
+          const segment = segments.get(result.segmentId);
+
+          if (!segment || !liveSubgroup.participants.has(result.athleteId)) {
+            continue;
+          }
+
+          // Одно прохождение сегмента атлетом может прийти в ответе дважды.
+          const resultKey = `${result.segmentId}:${result.athleteId}:${result.ts}`;
+
+          if (seenResults.has(resultKey)) {
+            continue;
+          }
+
+          seenResults.add(resultKey);
+
+          const attemptKey = `${result.segmentId}:${result.athleteId}`;
+          const lap = (attempts.get(attemptKey) ?? 0) + 1;
+          attempts.set(attemptKey, lap);
+
+          if (window.lapsLimit && lap > window.lapsLimit) {
+            continue;
+          }
+
+          rows.push({
+            eventId,
+            segmentId: result.segmentId,
+            segmentName: segment.name,
+            segmentOrder: segment.order,
+            profileId: result.athleteId,
+            firstName: result.firstName,
+            lastName: result.lastName,
+            lap,
+            ts: result.ts,
+            elapsedMs: result.elapsedMs,
+            avgPower: result.avgPower,
+            weightGrams: result.weightGrams,
+            activityId: result.activityId,
+          });
+        }
       }
 
       await SegmentResultLive.deleteMany({ eventId });
@@ -290,18 +310,27 @@ export class EventSegmentsLiveService {
    */
   async updateActiveEvents(): Promise<void> {
     const now = Date.now();
+    const sixHoursAgo = now - 6 * 60 * 60 * 1000;
+
+    // Флаг started обновляется раз в 63 минуты, поэтому заезд может быть ещё не отмечен
+    // стартовавшим. Отбираем по времени старта, а не по флагу.
     const eventsDB = await ZwiftEvent.find(
-      {
-        started: true,
-        hasResults: false,
-        eventStart: { $gte: new Date(now - 6 * 60 * 60 * 1000).toISOString() },
-      },
+      { hasResults: false },
       { _id: false, id: true, eventStart: true }
     )
-      .limit(5)
+      .sort({ eventStart: -1 })
+      .limit(50)
       .lean<{ id: number; eventStart: string | null }[]>();
 
-    for (const event of eventsDB) {
+    const activeEvents = eventsDB
+      .filter((event) => {
+        const startMs = event.eventStart ? +new Date(event.eventStart) : NaN;
+
+        return Number.isFinite(startMs) && startMs >= sixHoursAgo && startMs <= now;
+      })
+      .slice(0, 5);
+
+    for (const event of activeEvents) {
       try {
         await this.refreshLiveSegments({ eventId: event.id });
       } catch (error) {
@@ -364,22 +393,17 @@ export class EventSegmentsLiveService {
   }
 
   /**
-   * Участники заезда: зарегистрировавшиеся в игре, с временем старта их подгруппы.
-   * Список запрашивается только по подгруппам, которые уже стартовали, и сохраняется
+   * Подгруппы, которые уже стартовали: участники (зарегистрировавшиеся в игре)
+   * и сегменты маршрута каждой подгруппы.
+   * Список участников запрашивается только после старта подгруппы и сохраняется
    * в коллекцию зарегистрированных райдеров (ZwiftSignedRiders).
    *
    * @param {TEventDB} event - Данные заезда.
    * @param {number} now - Текущее время, мс.
-   * @returns {Promise<Map<number, number>>} Id атлета → время старта его подгруппы (мс).
+   * @returns {Promise<TLiveSubgroup[]>} Подгруппы для сбора онлайн-результатов.
    */
-  private async getParticipantIds(
-    event: TEventDB,
-    now: number
-  ): Promise<Map<number, number>> {
-    const participants = new Map<number, number>();
-
-    // Подгруппы в порядке старта: у атлета остаётся более раннее время старта.
-    const subgroups = event.eventSubgroups
+  private async getLiveSubgroups(event: TEventDB, now: number): Promise<TLiveSubgroup[]> {
+    const startedSubgroups = event.eventSubgroups
       .map((subgroup) => ({
         subgroup,
         startMs: this.toMs(subgroup.eventSubgroupStart),
@@ -390,49 +414,113 @@ export class EventSegmentsLiveService {
       .filter((item) => now >= item.startMs)
       .sort((a, b) => a.startMs - b.startMs);
 
-    let token: string | null = null;
+    if (!startedSubgroups.length) {
+      return [];
+    }
 
+    const segmentsByRoute = await this.getSegmentsByRoute(
+      startedSubgroups.map((item) => item.subgroup.routeId)
+    );
+    const token = await this.getOrganizerToken(event);
+    const storedParticipants = await this.getStoredParticipants(event, now);
+
+    const liveSubgroups: TLiveSubgroup[] = [];
+
+    for (const { subgroup, startMs } of startedSubgroups) {
+      const participants = new Set<number>();
+
+      if (token) {
+        try {
+          const riders = await this.fetchRegisteredRiders(subgroup.id, token);
+
+          await this.saveRegisteredRiders(subgroup, riders);
+
+          for (const rider of riders) {
+            participants.add(rider.id);
+          }
+        } catch (error) {
+          handleAndLogError(error);
+        }
+      }
+
+      // Дополняем сохранёнными данными: часть райдеров могла не попасть в ответ API
+      // (нет токена, поздний вход, ошибка запроса).
+      const storedIds = storedParticipants.get(String(subgroup._id));
+
+      if (storedIds) {
+        for (const athleteId of storedIds) {
+          participants.add(athleteId);
+        }
+      }
+
+      liveSubgroups.push({
+        subgroup,
+        startMs,
+        participants,
+        segments: segmentsByRoute.get(subgroup.routeId ?? -1) ?? new Map(),
+      });
+    }
+
+    return liveSubgroups;
+  }
+
+  /**
+   * Сегменты по маршрутам подгрупп.
+   *
+   * @param {Array<number | null>} routeIds - Id маршрутов Zwift.
+   * @returns {Promise<Map<number, Map<string, TSegmentInfo>>>} Сегменты по каждому маршруту.
+   */
+  private async getSegmentsByRoute(
+    routeIds: Array<number | null>
+  ): Promise<Map<number, Map<string, TSegmentInfo>>> {
+    const ids = [...new Set(routeIds)].filter((routeId): routeId is number => routeId != null);
+    const segmentsByRoute = new Map<number, Map<string, TSegmentInfo>>();
+
+    for (const routeId of ids) {
+      segmentsByRoute.set(routeId, new Map());
+    }
+
+    if (!ids.length) {
+      return segmentsByRoute;
+    }
+
+    const segmentsCatalogService = new SegmentsCatalogService();
+    const segmentsDB = await segmentsCatalogService.getForRoutes(ids);
+
+    for (const segment of segmentsDB) {
+      // Безымянные сегменты — внутренние участки дорог, в таблицы не включаются.
+      if (!segment.name) {
+        continue;
+      }
+
+      for (const routeId of segment.onRoutes ?? []) {
+        segmentsByRoute.get(routeId)?.set(segment.id, {
+          name: segment.name,
+          order: segment.order,
+        });
+      }
+    }
+
+    return segmentsByRoute;
+  }
+
+  /**
+   * Токен организатора заезда для запросов в API Zwift.
+   *
+   * @param {TEventDB} event - Данные заезда.
+   * @returns {Promise<string | null>} Токен или null.
+   */
+  private async getOrganizerToken(event: TEventDB): Promise<string | null> {
     try {
-      token = await getTokenForEvent({
+      return await getTokenForEvent({
         organizerLabel: event.organizer ?? undefined,
         organizerId: event.organizerId ?? undefined,
       });
     } catch (error) {
       // Без токена организатора API Zwift недоступно — работаем на сохранённых данных.
       handleAndLogError(error);
+      return null;
     }
-
-    for (const { subgroup, startMs } of subgroups) {
-      if (!token) {
-        break;
-      }
-
-      try {
-        const riders = await this.fetchRegisteredRiders(subgroup.id, token);
-
-        await this.saveRegisteredRiders(subgroup, riders);
-
-        for (const rider of riders) {
-          if (!participants.has(rider.id)) {
-            participants.set(rider.id, startMs);
-          }
-        }
-      } catch (error) {
-        handleAndLogError(error);
-      }
-    }
-
-    // Дополняем сохранёнными данными: часть райдеров могла не попасть в ответ API
-    // (нет токена, поздний вход, ошибка запроса).
-    const stored = await this.getStoredParticipants(event, now);
-
-    for (const [athleteId, startMs] of stored) {
-      if (!participants.has(athleteId)) {
-        participants.set(athleteId, startMs);
-      }
-    }
-
-    return participants;
   }
 
   /**
@@ -514,32 +602,30 @@ export class EventSegmentsLiveService {
   }
 
   /**
-   * Участники по сохранённым данным: зарегистрированные и уже имеющие результаты заезда.
-   * Время старта берётся из подгруппы атлета; ещё не стартовавшие подгруппы не учитываются.
+   * Участники по сохранённым данным: зарегистрированные и уже имеющие результаты заезда,
+   * сгруппированные по подгруппам. Ещё не стартовавшие подгруппы не учитываются.
    *
    * @param {TEventDB} event - Данные заезда.
    * @param {number} now - Текущее время, мс.
-   * @returns {Promise<Map<number, number>>} Id атлета → время старта его подгруппы (мс).
+   * @returns {Promise<Map<string, Set<number>>>} Id подгруппы → id атлетов.
    */
   private async getStoredParticipants(
     event: TEventDB,
     now: number
-  ): Promise<Map<number, number>> {
-    const startBySubgroup = new Map<string, number>();
-
-    for (const subgroup of event.eventSubgroups) {
+  ): Promise<Map<string, Set<number>>> {
+    const startedSubgroups = event.eventSubgroups.filter((subgroup) => {
       const startMs = this.toMs(subgroup.eventSubgroupStart);
 
-      if (startMs != null && now >= startMs) {
-        startBySubgroup.set(String(subgroup._id), startMs);
-      }
+      return startMs != null && now >= startMs;
+    });
+
+    const participants = new Map<string, Set<number>>();
+
+    if (!startedSubgroups.length) {
+      return participants;
     }
 
-    if (!startBySubgroup.size) {
-      return new Map();
-    }
-
-    const subgroupIds = event.eventSubgroups.map((subgroup) => subgroup._id);
+    const subgroupIds = startedSubgroups.map((subgroup) => subgroup._id);
 
     const [signedRiders, results] = await Promise.all([
       ZwiftSignedRiders.find(
@@ -552,14 +638,16 @@ export class EventSegmentsLiveService {
       ).lean<{ profileId: number | null; subgroupId?: Types.ObjectId | null }[]>(),
     ]);
 
-    const participants = new Map<number, number>();
+    const addParticipant = (subgroupId: Types.ObjectId, athleteId: number): void => {
+      const key = String(subgroupId);
+      const ids = participants.get(key) ?? new Set<number>();
+
+      ids.add(athleteId);
+      participants.set(key, ids);
+    };
 
     for (const rider of signedRiders) {
-      const startMs = startBySubgroup.get(String(rider.subgroup));
-
-      if (startMs != null && !participants.has(rider.id)) {
-        participants.set(rider.id, startMs);
-      }
+      addParticipant(rider.subgroup, rider.id);
     }
 
     for (const result of results) {
@@ -567,11 +655,7 @@ export class EventSegmentsLiveService {
         continue;
       }
 
-      const startMs = startBySubgroup.get(String(result.subgroupId));
-
-      if (startMs != null && !participants.has(result.profileId)) {
-        participants.set(result.profileId, startMs);
-      }
+      addParticipant(result.subgroupId, result.profileId);
     }
 
     return participants;
@@ -636,46 +720,6 @@ export class EventSegmentsLiveService {
    */
   private isLiveWindow(window: TEventWindow, now: number): boolean {
     return now >= window.startMs && now <= window.endMs + LIVE_AFTER_MS;
-  }
-
-  /**
-   * Сегменты заезда из справочника Zwift по маршрутам подгрупп.
-   *
-   * @param {TEventDB} event - Данные заезда.
-   * @returns {Promise<Map<string, TSegmentInfo>>} Сегменты заезда.
-   */
-  private async getEventSegments(event: TEventDB): Promise<Map<string, TSegmentInfo>> {
-    const routeIds = [
-      ...new Set(
-        event.eventSubgroups
-          .map((subgroup) => subgroup.routeId)
-          .filter((routeId): routeId is number => routeId != null)
-      ),
-    ];
-
-    if (!routeIds.length) {
-      throw new Error(`У заезда ${event.id} не определены маршруты подгрупп`);
-    }
-
-    const segmentsCatalogService = new SegmentsCatalogService();
-    const segmentsDB = await segmentsCatalogService.getForRoutes(routeIds);
-
-    const segments = new Map<string, TSegmentInfo>();
-
-    for (const segment of segmentsDB) {
-      // Безымянные сегменты — внутренние участки дорог, в таблицы не включаются.
-      if (!segment.name) {
-        continue;
-      }
-
-      segments.set(segment.id, { name: segment.name, order: segment.order });
-    }
-
-    if (!segments.size) {
-      throw new Error(`Не найдены сегменты для маршрутов заезда ${event.id}`);
-    }
-
-    return segments;
   }
 
   /**
