@@ -36,7 +36,7 @@ export default function TableSegments({ segment, onRiderClick }) {
   const visibleResults = isOpened ? results : results.slice(0, VISIBLE_RESULTS_COUNT);
 
   return (
-    <table className={cx('table', ownStyles.tableLeft)}>
+    <table className={cx('table', ownStyles.tableLeft)} style={{ width: 'auto' }}>
       <caption className={styles.caption}>
         <Link
           className={styles.link}
@@ -48,7 +48,7 @@ export default function TableSegments({ segment, onRiderClick }) {
       </caption>
       <colgroup>
         <col className={ownStyles.colRank} />
-        <col className={ownStyles.colCategory} />
+        <col className={ownStyles.colTime} />
       </colgroup>
       <Thead />
       <tbody>
@@ -68,6 +68,9 @@ export default function TableSegments({ segment, onRiderClick }) {
           >
             <td className={cx('centerTd')}>{index + 1}</td>
             <td>
+              <FinishTime time={secondesToTimeThousandths(result.elapsedSeconds * 1000)} />
+            </td>
+            <td>
               {result.category ? (
                 <CategoryBox showLabel={true} label={result.category} circle={true} />
               ) : (
@@ -84,9 +87,6 @@ export default function TableSegments({ segment, onRiderClick }) {
               }}
               profileId={result.athleteId}
             />
-            <td>
-              <FinishTime time={secondesToTimeThousandths(result.elapsedSeconds * 1000)} />
-            </td>
             <td>
               {result.avgPower != null ? (
                 <HighlightValueMax valueCPRounded={result.avgPower} dimensionValue={'вт'} />
