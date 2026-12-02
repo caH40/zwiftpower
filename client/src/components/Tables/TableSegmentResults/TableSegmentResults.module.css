@@ -3,28 +3,17 @@
   text-align: center;
 }
 
-/* Столбец «Заезд»: минимальная ширина, содержимое не более двух строк. */
-.event {
-  width: 1%;
-  max-width: 180px;
+/* На узких экранах вместо названия заезда показывается ссылка «Открыть». */
+.event__mobile {
+  display: none;
 }
-.event__link {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-width: 170px;
-  line-height: 1.25;
-}
-.event__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.event__date {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--color-text-minor);
-  white-space: nowrap;
+@media screen and (max-width: 576px) {
+  .event__full {
+    display: none;
+  }
+  .event__mobile {
+    display: inline;
+  }
 }
 
 .expand__icon {

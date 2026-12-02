@@ -84,22 +84,14 @@ export default function TableSegmentResults({ results, caption }) {
               )}
             </td>
             <td>{result.lap}</td>
-            <td className={ownStyles.event}>
-              <Link
-                className={`${styles.link} ${ownStyles.event__link}`}
-                to={`/race/results/${result.eventId}`}
-                title={`${result.eventName || `Заезд ${result.eventId}`}${
-                  result.eventStart ? ` · ${getTimerLocal(result.eventStart, 'DDMMYY')}` : ''
-                }`}
-              >
-                <span className={ownStyles.event__name}>
-                  {result.eventName || `Заезд ${result.eventId}`}
+            <td>
+              <Link className={styles.link} to={`/race/results/${result.eventId}`}>
+                <span className={ownStyles.event__full}>
+                  {`${result.eventName || `Заезд ${result.eventId}`}${
+                    result.eventStart ? ` · ${getTimerLocal(result.eventStart, 'DDMMYY')}` : ''
+                  }`}
                 </span>
-                {result.eventStart && (
-                  <span className={ownStyles.event__date}>
-                    {getTimerLocal(result.eventStart, 'DDMMYY')}
-                  </span>
-                )}
+                <span className={ownStyles.event__mobile}>Открыть</span>
               </Link>
             </td>
           </tr>
