@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 import cn from 'classnames/bind';
 
 import { getTranslation } from '../../../utils/translation';
@@ -16,6 +17,7 @@ import { resetNotification } from '../../../redux/features/api/notifications/not
 import IconUsers from '../../icons/IconUsers';
 import IconOk from '../../icons/IconOk';
 import IconDelete from '../../icons/IconDelete';
+import LogoRider from '../../LogoRider/LogoRider';
 import BoxAction from '../BoxAction/BoxAction';
 import TextAreaRFH from '../TextArea/TextAreaRFH';
 import CheckboxRFH from '../Checkbox/CheckboxRFH';
@@ -529,9 +531,31 @@ export default function FormNotification({ loading }) {
                           onChange={() => handleToggleRecipient(user.id)}
                           disabled={busy}
                         />
-                        <span className={styles.recipients__name}>
-                          {user.name || 'Без имени'}
+                        <span className={styles.recipients__logo}>
+                          {(user.imageSrc || user.firstName || user.lastName) && (
+                            <LogoRider
+                              source={user.imageSrc}
+                              firstName={user.firstName}
+                              lastName={user.lastName}
+                            />
+                          )}
                         </span>
+                        {user.zwiftId ? (
+                          <Link
+                            className={`link ${styles.recipients__name}`}
+                            to={`/profile/${user.zwiftId}/results`}
+                            title={user.name || user.email}
+                          >
+                            {user.name || user.email}
+                          </Link>
+                        ) : (
+                          <span
+                            className={styles.recipients__name}
+                            title={user.name || user.email}
+                          >
+                            {user.name || user.email}
+                          </span>
+                        )}
                         <span className={styles.recipients__email}>{user.email}</span>
                         <span className={styles.recipients__zwiftId}>
                           {user.zwiftId ?? '—'}

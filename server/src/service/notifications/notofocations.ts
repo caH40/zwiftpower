@@ -1,6 +1,7 @@
 import pLimit from 'p-limit';
 
 import { User } from '../../Model/User.js';
+import { Rider } from '../../Model/Rider.js';
 import { createNotificationLetter } from '../mail/letters/createNotificationLetter.js';
 import { mailService } from '../mail/nodemailer.js';
 import { mailUserNotification, mailPassNotification } from '../../config/environment.js';
@@ -28,7 +29,10 @@ export type TNotificationRecipient = {
   id: string;
   email: string;
   zwiftId?: number;
+  firstName: string;
+  lastName: string;
   name: string;
+  imageSrc: string | null;
   notifications: TNotifications;
 };
 
@@ -81,13 +85,35 @@ export async function getNotificationRecipientsService({
       }[]
     >();
 
-  const users = filterEmails(usersDB).map((user) => ({
-    id: user._id.toString(),
-    email: user.email,
-    zwiftId: user.zwiftId,
-    name: [user.firstName, user.lastName].filter(Boolean).join(' ').trim(),
-    notifications: user.notifications,
-  }));
+  // Профили райдеров: у части пользователей имя и аватар заполнены только в Rider.
+  const zwiftIds = usersDB
+    .map((user) => user.zwiftId)
+    .filter((zwiftId): zwiftId is number => typeof zwiftId === 'number');
+
+  const ridersDB = await Rider.find(
+    { zwiftId: { $in: zwiftIds } },
+    { _id: false, zwiftId: true, imageSrc: true, firstName: true, lastName: true }
+  ).lean<{ zwiftId: number; firstName: string; lastName: string; imageSrc: string | null }[]>();
+
+  const ridersMap = new Map(ridersDB.map((rider) => [rider.zwiftId, rider]));
+
+  const users = filterEmails(usersDB).map((user) => {
+    const rider = user.zwiftId ? ridersMap.get(user.zwiftId) : undefined;
+
+    const firstName = user.firstName || rider?.firstName || '';
+    const lastName = user.lastName || rider?.lastName || '';
+
+    return {
+      id: user._id.toString(),
+      email: user.email,
+      zwiftId: user.zwiftId,
+      firstName,
+      lastName,
+      name: `${firstName} ${lastName}`.trim(),
+      imageSrc: rider?.imageSrc ?? null,
+      notifications: user.notifications,
+    };
+  });
 
   return {
     data: { users, total: users.length },

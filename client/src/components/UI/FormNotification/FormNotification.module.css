@@ -217,7 +217,9 @@
 }
 .recipients__label {
   display: grid;
-  grid-template-columns: 22px minmax(120px, 1fr) minmax(160px, 1.4fr) 60px minmax(120px, 1fr) 80px;
+  grid-template-columns:
+    22px 32px minmax(120px, 1fr) minmax(160px, 1.4fr) 60px minmax(120px, 1fr)
+    80px;
   align-items: center;
   gap: 10px;
   padding: 6px 10px;
@@ -226,6 +228,13 @@
 }
 .recipients__label:hover {
   background-color: var(--color-bg-minor-3);
+}
+.recipients__logo {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+  overflow: hidden;
 }
 .recipients__checkbox {
   width: 1.05rem;
