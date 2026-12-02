@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import classnames from 'classnames/bind';
 
+import IconOpenClose from '../../icons/IconOpenClose';
 import FinishTime from '../../FinishTime/FinishTime';
 import HighlightValueMax from '../Td/HighlightValueMax';
 import TdRider from '../Td/TdRider';
@@ -10,19 +12,29 @@ import { getTimerLocal } from '../../../utils/date-local';
 
 import styles from '../Table.module.css';
 
+import ownStyles from './TableSegmentResults.module.css';
+
 const cx = classnames.bind(styles);
 
 // Столбцы таблицы результатов на сегменте.
 const COLUMNS = ['Место', 'Время', 'Райдер', 'Мощность', 'Удельная мощность', 'Круг', 'Заезд'];
+// Количество результатов, отображаемых до раскрытия таблицы.
+const VISIBLE_RESULTS_COUNT = 10;
 
 /**
- * Таблица лучших результатов райдеров на сегменте.
+ * Таблица лучших результатов райдеров на сегменте (с раскрытием остальных строк).
  *
  * @param {Object} props - Пропсы компонента.
  * @param {Array<Object>} props.results - Результаты райдеров.
  * @param {string} [props.caption] - Подпись таблицы.
  */
 export default function TableSegmentResults({ results, caption }) {
+  // Раскрыта ли скрытая часть таблицы.
+  const [isOpened, setIsOpened] = useState(false);
+
+  const hasHiddenResults = results.length > VISIBLE_RESULTS_COUNT;
+  const visibleResults = isOpened ? results : results.slice(0, VISIBLE_RESULTS_COUNT);
+
   return (
     <table className={cx('table')}>
       {caption && <caption className={styles.caption}>{caption}</caption>}
@@ -38,7 +50,7 @@ export default function TableSegmentResults({ results, caption }) {
       </thead>
 
       <tbody>
-        {results.map((result) => (
+        {visibleResults.map((result) => (
           <tr className={styles.hover} key={result.athleteId}>
             <td>{result.place}</td>
             <td>
@@ -74,15 +86,29 @@ export default function TableSegmentResults({ results, caption }) {
             <td>{result.lap}</td>
             <td>
               <Link className={styles.link} to={`/race/results/${result.eventId}`}>
-                {result.eventName || `Заезд ${result.eventId}`}
+                {`${result.eventName || `Заезд ${result.eventId}`}${
+                  result.eventStart ? ` · ${getTimerLocal(result.eventStart, 'DDMMYY')}` : ''
+                }`}
               </Link>
-
-              {result.eventStart && (
-                <span> {getTimerLocal(result.eventStart, 'DDMMYY')}</span>
-              )}
             </td>
           </tr>
         ))}
+
+        {hasHiddenResults && (
+          <tr>
+            <td className={ownStyles.expand} colSpan={COLUMNS.length}>
+              <div
+                className={ownStyles.expand__icon}
+                onClick={() => setIsOpened((prev) => !prev)}
+                title={
+                  isOpened ? 'Скрыть остальные результаты' : 'Показать остальные результаты'
+                }
+              >
+                <IconOpenClose isOpened={isOpened} />
+              </div>
+            </td>
+          </tr>
+        )}
       </tbody>
     </table>
   );
