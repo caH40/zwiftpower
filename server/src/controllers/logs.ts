@@ -12,6 +12,8 @@ import { GetLogsAdmins } from '../types/http.interface.js';
 import { LogsErrorFetch } from '../common/types/logs.interface.js';
 import { LogsErrorSchema } from '../types/model.interface.js';
 import { deleteLogAdminService } from '../service/logs_service/admins.js';
+import { ClientErrorZSchema } from '../utils/deserialization/client-error.js';
+import { saveClientErrorService } from '../service/logs_service/client-errors.js';
 
 /**
  * Запрос логов ошибок на сервере
@@ -64,6 +66,29 @@ export async function deleteLogError(req: Request, res: Response) {
     if (error instanceof Error) {
       res.status(401).json({ message: error.message });
     }
+  }
+}
+/**
+ * Приём ошибки, присланной из браузера (window.onerror, unhandledrejection,
+ * незагруженный скрипт, зависшая загрузка приложения) и запись в общий лог ошибок.
+ */
+export async function postClientErrorLog(req: Request, res: Response) {
+  try {
+    const result = ClientErrorZSchema.safeParse(req.body);
+
+    if (!result.success) {
+      return res.status(400).json({
+        message: 'Ошибка валидации',
+        errors: result.error.flatten().fieldErrors,
+      });
+    }
+
+    await saveClientErrorService(result.data, req);
+
+    return res.status(204).end();
+  } catch (error) {
+    handleAndLogError(error, { source: 'client' });
+    return res.status(500).json({ message: 'Внутренняя ошибка сервера' });
   }
 }
 /**

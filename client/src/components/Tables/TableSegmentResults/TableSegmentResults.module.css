@@ -3,6 +3,19 @@
   text-align: center;
 }
 
+/* На узких экранах вместо названия заезда показывается ссылка «Открыть». */
+.event__mobile {
+  display: none;
+}
+@media screen and (max-width: 576px) {
+  .event__full {
+    display: none;
+  }
+  .event__mobile {
+    display: inline;
+  }
+}
+
 .expand__icon {
   position: relative;
   display: inline-block;

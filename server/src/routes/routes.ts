@@ -8,6 +8,7 @@ import {
   getLogError,
   deleteLogError,
   deleteLogAdmin,
+  postClientErrorLog,
 } from '../controllers/logs.js';
 import { getRiders } from '../controllers/riders.js';
 import { getEnabledUserStreams } from '../controllers/streams.js';
@@ -20,6 +21,8 @@ router.get('/logs/errors', authAdmin, getLogsErrors);
 router.delete('/logs/errors', authAdmin, deleteLogError);
 router.delete('/logs/admins', authAdmin, deleteLogAdmin);
 router.get('/logs/error', authAdmin, getLogError);
+// Публичный приём ошибок из браузера: пишутся в тот же лог ошибок (logserrors).
+router.post('/logs/client-error', postClientErrorLog);
 router.get('/riders', getRiders);
 router.get('/streams', getEnabledUserStreams);
 router.get('/moderator/users', authOrganizer, getUsersForModerator);

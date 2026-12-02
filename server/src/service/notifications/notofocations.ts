@@ -1,6 +1,7 @@
 import pLimit from 'p-limit';
 
 import { User } from '../../Model/User.js';
+import { Rider } from '../../Model/Rider.js';
 import { createNotificationLetter } from '../mail/letters/createNotificationLetter.js';
 import { mailService } from '../mail/nodemailer.js';
 import { mailUserNotification, mailPassNotification } from '../../config/environment.js';
@@ -18,28 +19,131 @@ type Params = {
   subject: string;
   title: string;
   notificationsTypes: TNotifications;
+  excludedUserIds?: string[]; // id пользователей, которых исключили из рассылки.
 };
+
+/**
+ * Получатель письма-оповещения (для выбора исключаемых пользователей на клиенте).
+ */
+export type TNotificationRecipient = {
+  id: string;
+  email: string;
+  zwiftId?: number;
+  firstName: string;
+  lastName: string;
+  name: string;
+  imageSrc: string | null;
+  notifications: TNotifications;
+};
+
+/**
+ * Создание массива из включенных типов (ключей) оповещений.
+ */
+function getEnabledTags(notificationsTypes: TNotifications): string[] {
+  return Object.entries(notificationsTypes)
+    .filter(([, isEnabled]) => isEnabled) // Оставляем только включенные уведомления.
+    .map(([key]) => key);
+}
+
+/**
+ * Создание условия запроса пользователей на основе выбранных типов оповещений.
+ */
+function getRecipientsConditions(tags: string[]) {
+  return tags.map((tag) => ({ [`notifications.${tag}`]: true }));
+}
+
+/**
+ * Получение списка пользователей, которым будет отправлено письмо-оповещение.
+ */
+export async function getNotificationRecipientsService({
+  notificationsTypes,
+}: {
+  notificationsTypes: TNotifications;
+}): Promise<TResponseService<{ users: TNotificationRecipient[]; total: number }>> {
+  const tags = getEnabledTags(notificationsTypes);
+  const conditions = getRecipientsConditions(tags);
+
+  const usersDB = await User.find(
+    { $or: conditions },
+    {
+      email: true,
+      zwiftId: true,
+      firstName: true,
+      lastName: true,
+      notifications: true,
+    }
+  )
+    .sort({ email: 1 })
+    .lean<
+      {
+        _id: Types.ObjectId;
+        email: string;
+        zwiftId?: number;
+        firstName?: string;
+        lastName?: string;
+        notifications: TNotifications;
+      }[]
+    >();
+
+  // Профили райдеров: у части пользователей имя и аватар заполнены только в Rider.
+  const zwiftIds = usersDB
+    .map((user) => user.zwiftId)
+    .filter((zwiftId): zwiftId is number => typeof zwiftId === 'number');
+
+  const ridersDB = await Rider.find(
+    { zwiftId: { $in: zwiftIds } },
+    { _id: false, zwiftId: true, imageSrc: true, firstName: true, lastName: true }
+  ).lean<{ zwiftId: number; firstName: string; lastName: string; imageSrc: string | null }[]>();
+
+  const ridersMap = new Map(ridersDB.map((rider) => [rider.zwiftId, rider]));
+
+  const users = filterEmails(usersDB).map((user) => {
+    const rider = user.zwiftId ? ridersMap.get(user.zwiftId) : undefined;
+
+    const firstName = user.firstName || rider?.firstName || '';
+    const lastName = user.lastName || rider?.lastName || '';
+
+    return {
+      id: user._id.toString(),
+      email: user.email,
+      zwiftId: user.zwiftId,
+      firstName,
+      lastName,
+      name: `${firstName} ${lastName}`.trim(),
+      imageSrc: rider?.imageSrc ?? null,
+      notifications: user.notifications,
+    };
+  });
+
+  return {
+    data: { users, total: users.length },
+    message: 'Список получателей письма получен!',
+  };
+}
 
 export async function postNotificationService({
   text,
   subject,
   title,
   notificationsTypes,
+  excludedUserIds,
 }: Params): Promise<TResponseService<null>> {
-  // Создание массива из включенных типов имен оповещений.
-  const tags = Object.entries(notificationsTypes)
-    .filter(([, isEnabled]) => isEnabled) // Оставляем только включенные уведомления.
-    .map(([key]) => key);
+  const tags = getEnabledTags(notificationsTypes);
 
   // Создание динамического условия запроса на основе выбранных типов оповещений.
-  const conditions = tags.map((tag) => ({ [`notifications.${tag}`]: true }));
+  const conditions = getRecipientsConditions(tags);
 
   // Выполнение запроса с использованием динамического условия
   const usersDB = await User.find({ $or: conditions }, { email: true, zwiftId: true }).lean<
     { email: string; zwiftId: number; _id: Types.ObjectId }[]
   >();
 
-  const filteredUsers = filterEmails(usersDB);
+  // Исключение из рассылки пользователей, отмеченных на клиенте.
+  const excludedIds = new Set(excludedUserIds ?? []);
+
+  const filteredUsers = filterEmails(usersDB).filter(
+    (user) => !excludedIds.has(user._id.toString())
+  );
 
   const sendAllEmails = filteredUsers.map((user) => {
     const letter = createNotificationLetter({
@@ -146,11 +250,7 @@ export async function createNotificationLetterService({
  * Фильтрация email которые были созданы автоматически при отсутствии email у
  * пользователя при регистрации.
  */
-function filterEmails(users: { email: string; zwiftId?: number; _id: Types.ObjectId }[]): {
-  email: string;
-  zwiftId?: number;
-  _id: Types.ObjectId;
-}[] {
+function filterEmails<T extends { email: string }>(users: T[]): T[] {
   return users.filter((e) => !e.email.startsWith('temp_email_'));
 }
 

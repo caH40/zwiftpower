@@ -86,9 +86,12 @@ export default function TableSegmentResults({ results, caption }) {
             <td>{result.lap}</td>
             <td>
               <Link className={styles.link} to={`/race/results/${result.eventId}`}>
-                {`${result.eventName || `Заезд ${result.eventId}`}${
-                  result.eventStart ? ` · ${getTimerLocal(result.eventStart, 'DDMMYY')}` : ''
-                }`}
+                <span className={ownStyles.event__full}>
+                  {`${result.eventName || `Заезд ${result.eventId}`}${
+                    result.eventStart ? ` · ${getTimerLocal(result.eventStart, 'DDMMYY')}` : ''
+                  }`}
+                </span>
+                <span className={ownStyles.event__mobile}>Открыть</span>
               </Link>
             </td>
           </tr>

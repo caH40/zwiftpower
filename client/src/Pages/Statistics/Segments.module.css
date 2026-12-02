@@ -56,35 +56,66 @@
   color: var(--color-text-minor);
 }
 
-/* Переключение вариантов отображения */
+/* Переключение вариантов отображения (в стиле кнопок «Мужчины / Женщины») */
 .switcher {
   display: flex;
-  gap: 8px;
   margin-bottom: 20px;
 }
 
 .switchButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   font-family: 'Roboto';
   font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  padding: 0.3em 0.7em;
+  font-size: 14px;
   border: 1px solid var(--color-blue-main);
   border-radius: 0.4em;
-  background-color: var(--color-text-main);
-  color: var(--color-border-minor);
+  padding: 0.4em 0.8em;
   cursor: pointer;
+  letter-spacing: 0.06em;
+  user-select: none;
+  background-color: var(--color-text-main);
+  color: var(--color-text-dark);
 }
 
-.switchButton:hover {
+.switchButton:not(.switchButton_active) {
+  color: var(--color-border-minor);
+  transition: 0.2s;
+}
+
+.switchButton:not(.switchButton_active):hover {
   background-color: var(--color-border-minor);
   color: var(--color-text-minor);
+  transition: 0.2s;
 }
 
-.switchButton_active,
-.switchButton_active:hover {
+.switchButton:not(.switchButton_active):active {
+  background-color: var(--color-yellow-4);
+  transition: 0.2s;
+}
+
+/* Крайние кнопки группы скруглены, у последней убрана двойная граница */
+.switchButton:first-child {
+  border-radius: 0.4em 0 0 0.4em;
+}
+
+.switchButton:last-child {
+  border-left: none;
+  border-radius: 0 0.4em 0.4em 0;
+}
+
+.switchButton_active {
   background-color: var(--color-yellow-5);
-  color: var(--color-text-dark);
+  transition: 0.2s;
+}
+
+@media screen and (max-width: 992px) {
+  .switchButton {
+    padding: 0.2em 0.6em;
+    letter-spacing: inherit;
+  }
 }
 
 /* Вариант «Карточками»: карточки миров, сегменты сгруппированы по типам */
@@ -166,5 +197,6 @@
     grid-template-columns: 1fr;
   }
 }
+
 
 

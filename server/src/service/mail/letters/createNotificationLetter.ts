@@ -77,7 +77,7 @@ export function createNotificationLetter({
                                     <tr>
                                         <td align="left" style="padding-bottom: 25px;">
                                             <div style="color: #333333; font-size: 15px; line-height: 1.6; font-family: Arial, sans-serif;">
-                                                ${content.replaceCRLFtoBR(text)}
+                                                ${content.replaceImagesToTags(content.replaceCRLFtoBR(text))}
                                             </div>
                                         </td>
                                     </tr>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import classnames from 'classnames/bind';
 
 import IconOpenClose from '../../icons/IconOpenClose';
@@ -36,7 +37,13 @@ export default function TableSegments({ segment, onRiderClick }) {
   return (
     <table className={cx('table', ownStyles.tableLeft)}>
       <caption className={styles.caption}>
-        {segment.segmentName || `Сегмент ${segment.segmentId}`}
+        <Link
+          className={styles.link}
+          to={`/race/statistics/segments/${segment.segmentId}`}
+          title="Открыть страницу сегмента со всеми результатами"
+        >
+          {segment.segmentName || `Сегмент ${segment.segmentId}`}
+        </Link>
       </caption>
       <Thead />
       <tbody>

@@ -30,6 +30,14 @@ export const filterLogsErrors = (logs: LogsErrorSchema[], search: string | undef
     if (log.stack?.toLowerCase()?.includes(search.toLowerCase())) {
       return true;
     }
+
+    if (log.userAgent?.toLowerCase()?.includes(search.toLowerCase())) {
+      return true;
+    }
+
+    if (log.url?.toLowerCase()?.includes(search.toLowerCase())) {
+      return true;
+    }
   });
 
   return logsFiltered;
