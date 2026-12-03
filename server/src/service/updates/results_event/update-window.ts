@@ -9,8 +9,8 @@ import { cyclingTimeInMilliseconds } from '../../../utils/cycling-time.js';
 // types
 import { ZwiftEventSubgroupSchema } from '../../../types/model.interface.js';
 
-// Обновление результатов начинается не раньше, чем через 30 минут после старта Эвента.
-const RESULTS_UPDATE_DELAY_MS = 30 * 60 * 1000;
+// Начало обновления результатов, если время финиша групп рассчитать не удалось.
+const FALLBACK_UPDATE_START_MS = 30 * 60 * 1000;
 
 // Длительность обновления результатов, если время финиша групп рассчитать не удалось.
 const FALLBACK_UPDATE_DURATION_MS = 2 * 60 * 60 * 1000;
@@ -188,7 +188,7 @@ export function getResultsUpdateWindow({
   }
 
   const fallback: TResultsUpdateWindow = {
-    start: eventStartTime + RESULTS_UPDATE_DELAY_MS,
+    start: eventStartTime + FALLBACK_UPDATE_START_MS,
     end: eventStartTime + FALLBACK_UPDATE_DURATION_MS,
     isEstimated: false,
   };
@@ -210,7 +210,7 @@ export function getResultsUpdateWindow({
     lastFinish.activeTime * FINISH_TIME_ADJUSTMENT + FINISH_TIME_ADDITIONAL_CONST;
 
   return {
-    start: Math.max(firstFinish.finish, eventStartTime + RESULTS_UPDATE_DELAY_MS),
+    start: Math.max(firstFinish.finish, eventStartTime),
     end: lastFinish.finish + additionalTime,
     isEstimated: true,
   };
