@@ -15,10 +15,10 @@ const FALLBACK_UPDATE_START_MS = 30 * 60 * 1000;
 // Длительность обновления результатов, если время финиша групп рассчитать не удалось.
 const FALLBACK_UPDATE_DURATION_MS = 2 * 60 * 60 * 1000;
 
-// Целевая мощность для группы E: в базовой раскладке это открытая группа,
-// в раскладке с A+ (label 5) — самая сильная группа.
-const DEFAULT_TARGET_WATTS_PER_KG = 1.8;
-const APLUS_TARGET_WATTS_PER_KG = 4.6;
+// Универсальная группа E: для расчета максимальной длительности
+// принимается как группа D.
+const UNIVERSAL_GROUP_LABEL = 5;
+const SLOWEST_GROUP_LABEL = 4;
 
 // Средняя скорость для пересчета дистанции из времени прохождения.
 const AVERAGE_SPEED_KMH = 30;
@@ -36,26 +36,15 @@ type TSubgroupFinishTime = {
 
 /**
  * Целевая удельная мощность группы для расчета времени прохождения.
+ * Универсальная группа E принимается как группа D.
  */
-function getTargetWattsPerKg({
-  label,
-  accessExpressionName,
-}: {
-  label: number;
-  accessExpressionName?: string;
-}): number {
-  const target = groupTargetWattsPerKg[label];
-
-  if (target) {
-    return target;
+function getTargetWattsPerKg(label: number): number {
+  // Универсальная группа E: максимальную длительность считаем как для группы D.
+  if (label === UNIVERSAL_GROUP_LABEL) {
+    return groupTargetWattsPerKg[SLOWEST_GROUP_LABEL];
   }
 
-  // В раскладке "defaultAndAPlus" группа E (label 5) — это A+.
-  if (accessExpressionName === 'defaultAndAPlus') {
-    return APLUS_TARGET_WATTS_PER_KG;
-  }
-
-  return DEFAULT_TARGET_WATTS_PER_KG;
+  return groupTargetWattsPerKg[label] ?? groupTargetWattsPerKg[SLOWEST_GROUP_LABEL];
 }
 
 /**
@@ -128,10 +117,8 @@ function getSubgroupGeometry(
  */
 function getSubgroupFinishTime({
   subgroup,
-  accessExpressionName,
 }: {
   subgroup: ZwiftEventSubgroupSchema;
-  accessExpressionName?: string;
 }): TSubgroupFinishTime | null {
   const geometry = getSubgroupGeometry(subgroup);
 
@@ -148,10 +135,7 @@ function getSubgroupFinishTime({
   const activeTime = cyclingTimeInMilliseconds({
     distanceKilometers: geometry.distanceKilometers,
     ascentMeters: geometry.ascentMeters,
-    avgPowerWatts: getTargetWattsPerKg({
-      label: subgroup.label,
-      accessExpressionName,
-    }),
+    avgPowerWatts: getTargetWattsPerKg(subgroup.label),
     laps: 1,
   });
 
@@ -165,6 +149,7 @@ function getSubgroupFinishTime({
 /**
  * Окно обновления результатов Эвента: от расчетного финиша самой быстрой группы
  * до расчетного финиша самой медленной группы + запас времени.
+ * Универсальная группа E для расчета максимальной длительности принимается как D.
  *
  * Запас: FINISH_TIME_ADJUSTMENT от времени прохождения последней группы
  * плюс FINISH_TIME_ADDITIONAL_CONST на обработку результатов.
@@ -175,11 +160,9 @@ function getSubgroupFinishTime({
 export function getResultsUpdateWindow({
   eventStart,
   eventSubgroups,
-  accessExpressionName,
 }: {
   eventStart: string;
   eventSubgroups: ZwiftEventSubgroupSchema[];
-  accessExpressionName?: string;
 }): TResultsUpdateWindow | null {
   const eventStartTime = new Date(eventStart).getTime();
 
@@ -194,7 +177,7 @@ export function getResultsUpdateWindow({
   };
 
   const finishTimes = eventSubgroups
-    .map((subgroup) => getSubgroupFinishTime({ subgroup, accessExpressionName }))
+    .map((subgroup) => getSubgroupFinishTime({ subgroup }))
     .filter((time): time is TSubgroupFinishTime => time !== null);
 
   if (finishTimes.length === 0) {

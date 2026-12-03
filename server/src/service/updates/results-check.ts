@@ -28,7 +28,6 @@ export const checkDurationUpdating = async (event: EventWithSubgroup) => {
     const window = getResultsUpdateWindow({
       eventStart: event.eventStart,
       eventSubgroups: event.eventSubgroups,
-      accessExpressionName: event.accessExpressionObj?.name,
     });
 
     // Не удалось определить время старта Эвента.
