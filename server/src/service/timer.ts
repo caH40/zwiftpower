@@ -5,7 +5,10 @@ import { controlNewPasswords } from './authentication/control-newpassword.js';
 import { updateAllPowerCurve } from './updates/power-curve.js';
 import { scheduleResultsUpdate } from './updates/results_event/results-events.js';
 import { EventSegmentsLiveService } from './segments/EventSegmentsLive.js';
-import { updateScheduleEvents } from './updates/schedule/events.js';
+import {
+  SCHEDULE_CHECK_INTERVAL_MS,
+  updateScheduleEvents,
+} from './updates/schedule/events.js';
 import { updateStartInfo } from './updates/schedule/start.js';
 // import { updateAccessToken } from './zwift/token.js';
 import { handleAndLogError } from '../errors/error.js';
@@ -42,9 +45,19 @@ export async function setTimers() {
 
   setInterval(async () => {
     try {
-      // Обновление параметров заездов в расписании (еще не стартовавших)
+      // Обновление параметров заездов в расписании (еще не стартовавших).
+      // Интервал обновления каждого заезда зависит от времени до его старта,
+      // поэтому проверка выполняется каждую минуту.
       await updateScheduleEvents();
       await updateStartInfo();
+    } catch (error) {
+      handleAndLogError(error);
+    }
+  }, SCHEDULE_CHECK_INTERVAL_MS);
+
+  // Закрытие серий, дата окончания которых прошла.
+  setInterval(async () => {
+    try {
       await closeExpiredSeries();
     } catch (error) {
       handleAndLogError(error);
