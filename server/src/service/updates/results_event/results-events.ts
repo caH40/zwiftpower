@@ -2,7 +2,6 @@ import { ZwiftEvent } from '../../../Model/ZwiftEvent.js';
 import { handleAndLogError } from '../../../errors/error.js';
 import { checkDurationUpdating } from '../results-check.js';
 import { updateResultsEvent } from './result-event.js';
-import { millisecondsIn2Hours, millisecondsIn30Minutes } from '../../../assets/date.js';
 import { getTokenForEvent } from '../../zwift/token.js';
 import { acquireLock, getLockKey, releaseLock } from '../../jobs/lock.js';
 import { EventSegmentsService } from '../../segments/EventSegments.js';
@@ -27,20 +26,14 @@ export async function scheduleResultsUpdate() {
       .populate('eventSubgroups')
       .lean<EventWithSubgroup[]>();
 
-    const timeForUpdateResults = millisecondsIn2Hours;
-    const delayBeforeUpdating = millisecondsIn30Minutes;
-
     for (const event of eventsDB) {
-      // обновление результатов заезда заканчивается после timeForUpdateResults миллисекунд после старта
-      // isLastUpdate:false в течении timeForUpdateResults после старта происходит быстрое обновление результатов
-      const { isLastUpdate, needUpdate } = await checkDurationUpdating(
-        event,
-        timeForUpdateResults,
-        delayBeforeUpdating
-      );
+      // окно обновления результатов рассчитывается по группам Эвента:
+      // от расчетного финиша первой группы до финиша последней + запас времени
+      // isLastUpdate:true происходит последнее (полное) обновление результатов
+      const { isLastUpdate, needUpdate } = await checkDurationUpdating(event);
 
-      // обновляются результаты после 30 минут после старта и пока  hasResults: false
-      // isLastUpdate: true происходит быстрое обновление результатов
+      // обновление результатов происходит внутри расчетного окна,
+      // после его окончания выполняется последнее (полное) обновление
       if (needUpdate) {
         const key = getLockKey('results', event.id);
         const isLocked = await acquireLock({ key, jobId, type: 'results' });
@@ -48,7 +41,7 @@ export async function scheduleResultsUpdate() {
         // Заезд обновляется вручную в zp-worker — пропускаем обновление по расписанию.
         if (isLocked) {
           try {
-            // быстро обновлять результаты, если не последнее обновление
+            // быстрое обновление внутри окна, полное — последним обновлением
             const token = await getTokenForEvent({
               organizerLabel: event.organizer,
               organizerId: event.organizerId,
