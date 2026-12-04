@@ -18,6 +18,44 @@ const GENDERS = [
   { value: 'female', label: 'Женщины' },
 ];
 
+// Подписи типов сегментов.
+const SEGMENT_TYPE_LABELS = {
+  sprint: 'Спринт',
+  climb: 'Подъём',
+  lap: 'Круг',
+  segment: 'Сегмент',
+};
+
+/**
+ * Дистанция сегмента в километрах.
+ *
+ * @param {number|null} distance - Дистанция, км.
+ * @returns {string} Форматированная дистанция.
+ */
+function formatDistance(distance) {
+  return distance != null ? `${distance.toFixed(2)} км` : '—';
+}
+
+/**
+ * Набор высоты на сегменте.
+ *
+ * @param {number|null} elevation - Набор высоты, м.
+ * @returns {string} Форматированный набор высоты.
+ */
+function formatElevation(elevation) {
+  return elevation != null ? `${Math.round(elevation)} м` : '—';
+}
+
+/**
+ * Средний уклон сегмента.
+ *
+ * @param {number|null} incline - Уклон, %.
+ * @returns {string} Форматированный уклон.
+ */
+function formatIncline(incline) {
+  return incline != null ? `${incline.toFixed(1)} %` : '—';
+}
+
 /**
  * Страница сегмента: лучшие результаты всех райдеров на сегменте
  * с переключателем «Мужчины / Женщины».
@@ -69,6 +107,55 @@ export default function Segment() {
           {segment.worlds?.length ? segment.worlds.map((world) => world.name).join(', ') : '—'}
           {segment.direction === 'reverse' && ' · reverse'}
         </div>
+      )}
+
+      {segment && (
+        <>
+          <div className={styles.stats}>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>Тип</span>
+              <span className={styles.statValue}>
+                {SEGMENT_TYPE_LABELS[segment.type] ?? 'Сегмент'}
+              </span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>Дистанция</span>
+              <span className={styles.statValue}>
+                {formatDistance(segment.distanceInKilometers)}
+              </span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>Набор высоты</span>
+              <span className={styles.statValue}>
+                {formatElevation(segment.elevationGainInMeters)}
+              </span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>Средний уклон</span>
+              <span className={styles.statValue}>
+                {formatIncline(segment.avgInclineInPercent)}
+              </span>
+            </div>
+          </div>
+
+          <p className={styles.description}>
+            {[
+              SEGMENT_TYPE_LABELS[segment.type] ?? 'Сегмент',
+              segment.distanceInKilometers != null
+                ? `длина ${formatDistance(segment.distanceInKilometers)}`
+                : null,
+              segment.elevationGainInMeters != null
+                ? `набор высоты ${formatElevation(segment.elevationGainInMeters)}`
+                : null,
+              segment.avgInclineInPercent != null
+                ? `средний уклон ${formatIncline(segment.avgInclineInPercent)}`
+                : null,
+              segment.direction === 'reverse' ? 'обратное направление' : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </>
       )}
 
       <div className={styles.top}>

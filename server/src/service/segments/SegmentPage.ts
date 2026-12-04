@@ -1,9 +1,11 @@
 import { worlds } from '../../assets/zwift/lib/cjs/worlds.js';
 
+import { handleAndLogError } from '../../errors/error.js';
 import { Rider } from '../../Model/Rider.js';
 import { Segment } from '../../Model/Segment.js';
 import { SegmentResult } from '../../Model/SegmentResult.js';
 import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
+import { SegmentsCatalogService } from './SegmentsCatalog.js';
 
 // types
 import { SegmentResultSchema, TSegment } from '../../types/model.interface.js';
@@ -53,7 +55,21 @@ export class SegmentPageService {
    * @returns {Promise<TSegmentPage>} Данные страницы сегмента.
    */
   async getSegmentPage({ segmentId }: { segmentId: string }): Promise<TSegmentPage> {
-    const segmentDB = await Segment.findOne({ id: segmentId }).lean<TSegment | null>();
+    let segmentDB = await Segment.findOne({ id: segmentId }).lean<TSegment | null>();
+
+    if (!segmentDB) {
+      throw new Error(`Сегмент ${segmentId} не найден в справочнике сегментов`);
+    }
+
+    // Справочник мог быть сохранён до появления деталей сегмента — обновляем его.
+    if (segmentDB.distanceInKilometers == null || segmentDB.type == null) {
+      try {
+        await new SegmentsCatalogService().getByWorlds();
+        segmentDB = await Segment.findOne({ id: segmentId }).lean<TSegment | null>();
+      } catch (error) {
+        handleAndLogError(error);
+      }
+    }
 
     if (!segmentDB) {
       throw new Error(`Сегмент ${segmentId} не найден в справочнике сегментов`);
@@ -127,6 +143,10 @@ export class SegmentPageService {
         id: worldId,
         name: worldsMap.get(worldId) ?? `Мир ${worldId}`,
       })),
+      distanceInKilometers: segmentDB.distanceInKilometers ?? null,
+      elevationGainInMeters: segmentDB.elevationGainInMeters ?? null,
+      avgInclineInPercent: segmentDB.avgInclineInPercent ?? null,
+      type: segmentDB.type ?? null,
     };
   }
 

@@ -35,6 +35,20 @@ export class SegmentRepository {
   }
 
   /**
+   * Есть ли в справочнике сегменты без деталей (дистанция, тип).
+   * Нужно для обновления справочника после добавления новых полей.
+   *
+   * @returns {Promise<boolean>} true, если детали есть не у всех сегментов.
+   */
+  async hasMissingDetails(): Promise<boolean> {
+    const count = await Segment.countDocuments({
+      $or: [{ distanceInKilometers: { $exists: false } }, { type: { $exists: false } }],
+    });
+
+    return count > 0;
+  }
+
+  /**
    * Сегменты, встречающиеся на указанных маршрутах.
    *
    * @param {number[]} routeIds - Id маршрутов Zwift.

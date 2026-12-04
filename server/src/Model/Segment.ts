@@ -14,6 +14,11 @@ const segmentSchema = new Schema<TSegment>(
     worlds: { type: [Number], default: [] }, // Id миров Zwift, где встречается сегмент.
     order: { type: Number, default: 0 }, // Порядок сегмента в справочнике игры Zwift.
     onRoutes: { type: [Number], default: [] }, // Id маршрутов, на которых встречается сегмент.
+    distanceInKilometers: { type: Number, default: null }, // Длина сегмента, км.
+    elevationGainInMeters: { type: Number, default: null }, // Набор высоты, м.
+    avgInclineInPercent: { type: Number, default: null }, // Средний уклон, %.
+    type: { type: String, enum: ['sprint', 'climb', 'lap', 'segment'], default: null },
+    jerseyName: { type: String, default: null }, // Название джерси сегмента.
   },
   { timestamps: true }
 );

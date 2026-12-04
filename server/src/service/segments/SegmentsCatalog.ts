@@ -2,7 +2,11 @@ import { worlds } from '../../assets/zwift/lib/cjs/worlds.js';
 
 import { handleAndLogError } from '../../errors/error.js';
 import { SegmentRepository, TSegmentForSave } from '../../repositories/Segment.js';
-import { getGameInfo } from './zwift-segments-api.js';
+import {
+  getGameDictionary,
+  getGameInfo,
+  TSegmentDictionaryEntry,
+} from './zwift-segments-api.js';
 
 // types
 import { TSegment } from '../../types/model.interface.js';
@@ -113,12 +117,22 @@ export class SegmentsCatalogService {
     const lastUpdatedAt = await this.repository.getLastUpdatedAt();
     const isFresh = lastUpdatedAt !== null && Date.now() - lastUpdatedAt < CATALOG_TTL_MS;
 
-    if (isFresh) {
+    // Справочник мог быть сохранён до появления деталей сегментов — обновляем его.
+    if (isFresh && !(await this.repository.hasMissingDetails())) {
       return this.repository.getAll();
     }
 
     try {
       const gameInfo = await getGameInfo();
+
+      // Детали сегментов (дистанция, набор высоты, тип) — из GameDictionary.xml.
+      const dictionary: Map<string, TSegmentDictionaryEntry> =
+        gameInfo.gameDictionaryUrl != null
+          ? await getGameDictionary(gameInfo.gameDictionaryUrl).catch((error) => {
+              handleAndLogError(error);
+              return new Map<string, TSegmentDictionaryEntry>();
+            })
+          : new Map<string, TSegmentDictionaryEntry>();
 
       // Один и тот же сегмент может встречаться в нескольких мирах — объединяем миры и маршруты.
       const segmentsMap = new Map<string, TSegmentForSave>();
@@ -128,6 +142,16 @@ export class SegmentsCatalogService {
         if (!segment.name) {
           return;
         }
+
+        const details = dictionary.get(segment.id);
+        const distance = details?.distanceInKilometers ?? null;
+        const elevation = details?.elevationGainInMeters ?? null;
+
+        // Средний уклон: набор высоты (м) / дистанция (км) с переводом в проценты.
+        const avgInclineInPercent =
+          distance != null && distance > 0 && elevation != null
+            ? Math.round((elevation / (distance * 10)) * 100) / 100
+            : null;
 
         const existing = segmentsMap.get(segment.id);
 
@@ -152,6 +176,11 @@ export class SegmentsCatalogService {
           worlds: segment.world != null ? [segment.world] : [],
           order,
           onRoutes: [...segment.onRoutes],
+          distanceInKilometers: distance,
+          elevationGainInMeters: elevation,
+          avgInclineInPercent,
+          type: details?.type ?? null,
+          jerseyName: details?.jerseyName ?? null,
         });
       });
 

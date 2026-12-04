@@ -10,6 +10,41 @@
   margin-bottom: 15px;
 }
 
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 0.4em;
+  border: 1px solid var(--color-border-minor);
+  background-color: var(--color-bg-minor);
+}
+
+.statLabel {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-minor);
+}
+
+.statValue {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.description {
+  font-size: 13px;
+  color: var(--color-text-minor);
+  margin-bottom: 15px;
+}
+
 .top {
   display: flex;
   justify-content: flex-end;

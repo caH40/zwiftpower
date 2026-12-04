@@ -1156,6 +1156,11 @@ export interface TSegment {
   worlds: number[]; // Id миров Zwift, где встречается сегмент.
   order: number; // Порядок сегмента в справочнике игры Zwift.
   onRoutes: number[]; // Id маршрутов, на которых встречается сегмент.
+  distanceInKilometers: number | null; // Длина сегмента, км.
+  elevationGainInMeters: number | null; // Набор высоты на сегменте, м.
+  avgInclineInPercent: number | null; // Средний уклон, %.
+  type: 'sprint' | 'climb' | 'lap' | 'segment' | null; // Тип сегмента.
+  jerseyName: string | null; // Название джерси сегмента из справочника Zwift.
   createdAt: Date;
   updatedAt: Date;
 }

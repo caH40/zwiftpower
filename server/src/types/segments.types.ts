@@ -14,7 +14,11 @@ export type TGameInfoSegment = {
 /** Справочник игры Zwift (используемые поля). */
 export type TGameInfo = {
   segments: TGameInfoSegment[];
+  gameDictionaryUrl: string | null; // Ссылка на GameDictionary.xml с деталями сегментов.
 };
+
+/** Тип сегмента в справочнике Zwift. */
+export type TSegmentType = 'sprint' | 'climb' | 'lap' | 'segment';
 
 /** Результат прохождения сегмента из API Zwift (декодированный protobuf). */
 export type TZwiftSegmentResult = {
@@ -139,6 +143,10 @@ export type TSegmentPageInfo = {
   name: string | null;
   direction: string | null;
   worlds: Array<{ id: number; name: string }>;
+  distanceInKilometers: number | null;
+  elevationGainInMeters: number | null;
+  avgInclineInPercent: number | null;
+  type: TSegmentType | null;
 };
 
 /** Строка таблицы результатов на сегменте (лучший результат райдера). */

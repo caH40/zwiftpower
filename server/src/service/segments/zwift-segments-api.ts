@@ -6,7 +6,12 @@ import { getAccessToken } from '../zwift/token.js';
 import { getProtoNumber, getProtoString, parseProtoFields } from './protobuf.js';
 
 // types
-import { TGameInfo, TGameInfoSegment, TZwiftSegmentResult } from '../../types/segments.types.js';
+import {
+  TGameInfo,
+  TGameInfoSegment,
+  TSegmentType,
+  TZwiftSegmentResult,
+} from '../../types/segments.types.js';
 
 // Количество сегментов в одном запросе результатов.
 const SEGMENT_IDS_CHUNK = 20;
@@ -79,7 +84,11 @@ export function parseGameInfo(text: string): TGameInfo {
     })
     .filter((segment) => segment.id && segment.id !== '0');
 
-  return { segments };
+  return {
+    segments,
+    gameDictionaryUrl:
+      typeof json.gameDictionaryUrl === 'string' ? json.gameDictionaryUrl : null,
+  };
 }
 
 /**
@@ -117,6 +126,116 @@ export async function getGameInfo(): Promise<TGameInfo> {
   });
 
   return value;
+}
+
+/** Детали сегмента из GameDictionary.xml. */
+export type TSegmentDictionaryEntry = {
+  distanceInKilometers: number | null;
+  elevationGainInMeters: number | null;
+  jerseyName: string | null;
+  type: TSegmentType | null;
+};
+
+// Тег сегмента в GameDictionary.xml (все атрибуты в одной строке).
+const SEGMENT_TAG_REGEX = /<SEGMENT\s+([^>]+?)\/?>/g;
+
+/**
+ * Значение атрибута XML-тега.
+ *
+ * @param {string} tag - Текст тега.
+ * @param {string} name - Имя атрибута.
+ * @returns {string | null} Значение или null.
+ */
+function getXmlAttribute(tag: string, name: string): string | null {
+  const match = tag.match(new RegExp(`${name}="([^"]*)"`));
+
+  return match ? match[1] : null;
+}
+
+/**
+ * Тип сегмента по названию джерси/сегмента.
+ *
+ * @param {string | null} text - Название джерси или сегмента.
+ * @returns {TSegmentType | null} Тип сегмента.
+ */
+function detectSegmentType(text: string | null): TSegmentType | null {
+  if (!text) {
+    return null;
+  }
+
+  const value = text.toLowerCase();
+
+  if (value.includes('sprint')) {
+    return 'sprint';
+  }
+
+  if (value.includes('kom') || value.includes('qom') || value.includes('climb') || value.includes('polka')) {
+    return 'climb';
+  }
+
+  if (value.includes('lap')) {
+    return 'lap';
+  }
+
+  return 'segment';
+}
+
+/**
+ * Разбор GameDictionary.xml: детали сегментов по их signature (signed int64).
+ *
+ * @param {string} text - XML-ответ Zwift.
+ * @returns {Map<string, TSegmentDictionaryEntry>} Детали сегментов по id.
+ */
+export function parseGameDictionary(text: string): Map<string, TSegmentDictionaryEntry> {
+  const segments = new Map<string, TSegmentDictionaryEntry>();
+
+  for (const match of text.matchAll(SEGMENT_TAG_REGEX)) {
+    const tag = match[0];
+    const signature = getXmlAttribute(tag, 'signature');
+
+    if (!signature) {
+      continue;
+    }
+
+    const distanceValue = parseFloat(getXmlAttribute(tag, 'archSegmentDistanceInKilometers') ?? '');
+    const inclineValue = parseFloat(getXmlAttribute(tag, 'archSegmentTotalInclineInMeters') ?? '');
+    const jerseyName = getXmlAttribute(tag, 'jerseyName');
+    const jerseyIconPath = getXmlAttribute(tag, 'jerseyIconPath');
+    const segmentName =
+      getXmlAttribute(tag, 'archFriendlyNameR') ??
+      getXmlAttribute(tag, 'archFriendlyName') ??
+      getXmlAttribute(tag, 'name');
+
+    const typeText = [jerseyName, segmentName, jerseyIconPath].filter(Boolean).join(' ');
+
+    segments.set(signature, {
+      distanceInKilometers: Number.isFinite(distanceValue) ? distanceValue : null,
+      elevationGainInMeters: Number.isFinite(inclineValue) ? inclineValue : null,
+      jerseyName,
+      type: detectSegmentType(typeText),
+    });
+  }
+
+  return segments;
+}
+
+/**
+ * Детали сегментов из GameDictionary.xml (ссылка есть в ответе game_info).
+ *
+ * @param {string} url - Ссылка на GameDictionary.xml.
+ * @returns {Promise<Map<string, TSegmentDictionaryEntry>>} Детали сегментов по id.
+ */
+export async function getGameDictionary(
+  url: string
+): Promise<Map<string, TSegmentDictionaryEntry>> {
+  const response = await axios({
+    method: 'get',
+    url,
+    responseType: 'text',
+    transformResponse: [(data: string) => data],
+  });
+
+  return parseGameDictionary(String(response.data));
 }
 
 /**
