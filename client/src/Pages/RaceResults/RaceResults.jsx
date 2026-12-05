@@ -12,7 +12,6 @@ import { resetSortColumnTable, setSortColumnTable } from '../../redux/features/s
 import ServiceBox from '../../components/ServiceBox/ServiceBox';
 import { HelmetRaceResults } from '../../components/Helmets/HelmetRaceResults';
 import NavBarResultsRace from '../../components/UI/NavBarResultsRace/NavBarResultsRace';
-import { resetRaceResultsPage } from '../../redux/features/filterRaceResultsPageSlice';
 import SkeletonDescEvent from '../../components/SkeletonLoading/SkeletonDescEvent/SkeletonDescEvent';
 import SkeletonTable from '../../components/SkeletonLoading/SkeletonTable/SkeletonTable';
 import AdSeriesSolo from '../../components/AdSeries/AdSeriesSolo';
@@ -27,13 +26,20 @@ import styles from './RaceResults.module.css';
 // Уникальный ключ для идентификации сортировки таблицы в данном компоненте.
 const COMPONENT_ID = 'RaceResults';
 
-function RaceResults() {
+/**
+ * Страница заезда: результаты, сегменты или сход. Страница определяется URL
+ * (`/race/results/:eventId`, `/race/segments/:eventId`, `/race/dnf/:eventId`).
+ *
+ * @param {Object} props - Пропсы компонента.
+ * @param {'results' | 'segments' | 'dnf'} [props.page] - Отображаемая страница заезда.
+ */
+function RaceResults({ page = 'results' }) {
   const {
     eventData,
     resultsPrepared,
     status: statusFetchResults,
   } = useSelector((state) => state.fetchEventResult);
-  const { column: pageCurrent } = useSelector((state) => state.filterRaceResultsPage.value);
+  const pageCurrent = page;
   const { eventPrizes } = useSelector((state) => state.prizes);
 
   useTitle('Результаты заезда');
@@ -51,7 +57,6 @@ function RaceResults() {
     return () => {
       dispatch(resetFilterCategory());
       dispatch(resetResults());
-      dispatch(resetRaceResultsPage());
       dispatch(resetSortColumnTable());
       dispatch(resetEventPrizes());
     };
@@ -73,6 +78,7 @@ function RaceResults() {
     <>
       <HelmetRaceResults
         eventId={eventId}
+        page={pageCurrent}
         image={eventData.imageUrl}
         name={eventData.name}
         eventStart={eventData.eventStart}

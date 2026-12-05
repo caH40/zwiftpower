@@ -73,7 +73,8 @@ export const getSignedRidersMeta = async (url: string): Promise<MetaTags> => {
  */
 export const getRaceResultsMeta = async (url: string): Promise<MetaTags> => {
   try {
-    const eventId = +url.replace('/race/results/', '');
+    // Id заезда — последний сегмент пути: /race/results/123, /race/segments/123, /race/dnf/123.
+    const eventId = +(url.split('?')[0].split('/').at(-1) ?? '');
 
     const zwiftEventDB = await ZwiftEvent.findOne(
       { id: eventId },

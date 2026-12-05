@@ -226,7 +226,8 @@
 - Страница сегмента: `client/src/Pages/Statistics/Segment.jsx`, таблица
   `components/Tables/TableSegmentResults` (столбец «Заезд» ведёт на результаты заезда, на
   мобильных — ссылка «Открыть»).
-- Вкладка «Сегменты» на результатах заезда: `components/SegmentsResults`, таблицы
+- Страница сегментов заезда `/race/segments/:eventId` (отдельный URL; вкладки заезда —
+  `/race/results/:eventId`, `/race/segments/:eventId`, `/race/dnf/:eventId`): `components/SegmentsResults`, таблицы
   `components/Tables/TableSegments` (название сегмента — ссылка на страницу сегмента),
   окно результатов атлета `components/PopupSegmentsAthlete`; селектор «За заезд / Круг N»
   (оформлен как кнопка «Данные CP») переключает таблицы между лучшими временами за весь заезд

@@ -1,34 +1,35 @@
-import { useSelector } from 'react-redux';
+import { NavLink, useParams } from 'react-router-dom';
 
-import ButtonForFilter from '../ButtonForFilter/ButtonForFilter';
-import { setRaceResultsPage } from '../../../../redux/features/filterRaceResultsPageSlice';
 import { raceResultsBtn } from '../../../../assets/navigate-buttons';
-import { getButtonPositionClassName } from '../../../../utils/buttonClasses';
+import { getButtonClasses } from '../../../../utils/buttonClasses';
+
+import styles from '../ButtonForFilter/ButtonForFilter.module.css';
 
 /**
- * Выбор отображения страницы с результатами Эвента: финишировавших райдеров,
- * сегменты заезда или сошедших райдеров.
+ * Навигация по страницам заезда: результаты, сегменты и сход.
+ * У каждой страницы свой URL, активная ссылка определяется по маршруту.
  */
 function FilterPageRaceResults() {
-  const intervalState = useSelector((state) => state.filterRaceResultsPage.value);
+  const { eventId } = useParams();
 
   return (
     <nav>
-      {raceResultsBtn.map((pageNested, index) => {
-        return (
-          <ButtonForFilter
-            key={pageNested.id}
-            positionClassName={getButtonPositionClassName({
+      {raceResultsBtn.map((pageNested, index) => (
+        <NavLink
+          key={pageNested.id}
+          to={`/race/${pageNested.column}/${eventId}`}
+          className={({ isActive }) =>
+            getButtonClasses({
+              styles,
               index,
               quantityBtn: raceResultsBtn.length,
-            })}
-            active={intervalState.name === pageNested.name}
-            reducer={setRaceResultsPage}
-          >
-            {pageNested.name}
-          </ButtonForFilter>
-        );
-      })}
+              isActive,
+            })
+          }
+        >
+          {pageNested.name}
+        </NavLink>
+      ))}
     </nav>
   );
 }

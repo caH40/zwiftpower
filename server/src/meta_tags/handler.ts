@@ -64,6 +64,8 @@ const patternHandlers: Array<{
   { pattern: (url) => url.includes('/race/statistics/leaders/'), handler: getLeadersMeta },
   { pattern: (url) => url.includes('/riders'), handler: getRidersMeta },
   { pattern: (url) => url.includes('/race/results/'), handler: getRaceResultsMeta },
+  { pattern: (url) => url.includes('/race/segments/'), handler: getRaceResultsMeta },
+  { pattern: (url) => url.includes('/race/dnf/'), handler: getRaceResultsMeta },
   { pattern: (url) => url.includes('/race/schedule/'), handler: getSignedRidersMeta },
   { pattern: (url) => url.includes('/profile/'), handler: getProfileResultsMeta },
   { pattern: (url) => url.includes('/streams'), handler: getStreamsMeta },

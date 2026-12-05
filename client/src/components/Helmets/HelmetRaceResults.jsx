@@ -9,6 +9,7 @@ import { millisecondsInWeekDays } from '../../assets/dates';
  */
 export const HelmetRaceResults = ({
   eventId,
+  page = 'results',
   image,
   name,
   eventStart,
@@ -21,7 +22,7 @@ export const HelmetRaceResults = ({
   const titleRaw = `Результаты заезда '${name}'`;
   // запрещены двойные кавычки в мета тегах
   const title = titleRaw.replace(/"/g, '');
-  const canonical = `${serverFront}/race/results/${eventId}`;
+  const canonical = `${serverFront}/race/${page}/${eventId}`;
   const descriptionRaw = `Результаты заезда '${name}' от ${eventStartLocal}, организованного командой '${organizer}' в виртуальном мире Zwift (Звифт).`;
   // запрещены двойные кавычки в мета тегах
   const description = descriptionRaw.replace(/"/g, '');

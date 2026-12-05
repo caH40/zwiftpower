@@ -38,7 +38,6 @@ import filterIntervalsForLeaderSlice from '../features/filterIntervalsForLeaderS
 import eventCreateSlice from '../features/api/event-create/eventCreateSlice';
 import eventsTemplateSlice from '../features/api/event-template/eventsTemplateSlice';
 import segmentsSlice from '../features/api/segments/segmentsSlice';
-import filterRaceResultsPageSlice from '../features/filterRaceResultsPageSlice';
 import ridersSlice from '../features/api/riders/ridersSlice';
 import userResultsSlice from '../features/api/userResultsSlice';
 import audioSlice from '../features/audioSlice';
@@ -98,7 +97,6 @@ export default configureStore({
     eventsTemplate: eventsTemplateSlice,
     segments: segmentsSlice,
     filterIntervalsForLeader: filterIntervalsForLeaderSlice,
-    filterRaceResultsPage: filterRaceResultsPageSlice,
     riders: ridersSlice,
     menuOrganizerSeries: menuOrganizerSeriesSlice,
     audio: audioSlice,
