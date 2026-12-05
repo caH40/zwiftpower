@@ -43,12 +43,6 @@
   font-weight: 700;
 }
 
-.description {
-  font-size: 13px;
-  color: var(--color-text-minor);
-  margin-bottom: 15px;
-}
-
 .top {
   display: flex;
   justify-content: flex-end;

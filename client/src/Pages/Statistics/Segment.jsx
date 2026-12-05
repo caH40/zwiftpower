@@ -120,56 +120,36 @@ export default function Segment() {
       )}
 
       {segment && (
-        <>
-          <div className={styles.stats}>
-            <div className={styles.stat}>
-              <IconRaceType squareSize={18} />
-              <span className={styles.statLabel}>Тип</span>
-              <span className={styles.statValue}>
-                {SEGMENT_TYPE_LABELS[segment.type] ?? 'Сегмент'}
-              </span>
-            </div>
-            <div className={styles.stat}>
-              <IconParamsDistance squareSize={18} />
-              <span className={styles.statLabel}>Дистанция</span>
-              <span className={styles.statValue}>
-                {formatDistance(segment.distanceInKilometers)}
-              </span>
-            </div>
-            <div className={styles.stat}>
-              <IconParamsAscent squareSize={18} />
-              <span className={styles.statLabel}>Набор высоты</span>
-              <span className={styles.statValue}>
-                {formatElevation(segment.elevationGainInMeters)}
-              </span>
-            </div>
-            <div className={styles.stat}>
-              <IconParamsIncline squareSize={18} />
-              <span className={styles.statLabel}>Средний уклон</span>
-              <span className={styles.statValue}>
-                {formatIncline(segment.avgInclineInPercent)}
-              </span>
-            </div>
+        <div className={styles.stats}>
+          <div className={styles.stat}>
+            <IconRaceType squareSize={18} />
+            <span className={styles.statLabel}>Тип</span>
+            <span className={styles.statValue}>
+              {SEGMENT_TYPE_LABELS[segment.type] ?? 'Сегмент'}
+            </span>
           </div>
-
-          <p className={styles.description}>
-            {[
-              SEGMENT_TYPE_LABELS[segment.type] ?? 'Сегмент',
-              segment.distanceInKilometers != null
-                ? `длина ${formatDistance(segment.distanceInKilometers)}`
-                : null,
-              segment.elevationGainInMeters != null
-                ? `набор высоты ${formatElevation(segment.elevationGainInMeters)}`
-                : null,
-              segment.avgInclineInPercent != null
-                ? `средний уклон ${formatIncline(segment.avgInclineInPercent)}`
-                : null,
-              segment.direction === 'reverse' ? 'обратное направление' : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        </>
+          <div className={styles.stat}>
+            <IconParamsDistance squareSize={18} />
+            <span className={styles.statLabel}>Дистанция</span>
+            <span className={styles.statValue}>
+              {formatDistance(segment.distanceInKilometers)}
+            </span>
+          </div>
+          <div className={styles.stat}>
+            <IconParamsAscent squareSize={18} />
+            <span className={styles.statLabel}>Набор высоты</span>
+            <span className={styles.statValue}>
+              {formatElevation(segment.elevationGainInMeters)}
+            </span>
+          </div>
+          <div className={styles.stat}>
+            <IconParamsIncline squareSize={18} />
+            <span className={styles.statLabel}>Средний уклон</span>
+            <span className={styles.statValue}>
+              {formatIncline(segment.avgInclineInPercent)}
+            </span>
+          </div>
+        </div>
       )}
 
       <div className={styles.top}>
