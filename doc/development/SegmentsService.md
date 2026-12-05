@@ -180,7 +180,7 @@
 | Метод и путь | Права | Что делает |
 | :--- | :--- | :--- |
 | `GET /api/segments/catalog` | — | Все именованные сегменты, сгруппированные по мирам (`worldName`, `worldSlug`, `imageUrl` из локального справочника миров) |
-| `GET /api/segments/events/:eventId/best` | — | Лучший результат каждого райдера на каждом сегменте заезда (в пределах кругов), профили райдеров из `Rider`, заезд — из `ZwiftEvent` |
+| `GET /api/segments/events/:eventId/best` | — | Лучший результат каждого райдера на каждом сегменте заезда (в пределах кругов) и те же результаты по каждому кругу (`laps`), профили райдеров из `Rider`, заезд — из `ZwiftEvent` |
 | `GET /api/segments/events/:eventId/athletes/:athleteId` | — | Все прохождения указанного атлета на сегментах заезда |
 | `PUT /api/segments/events/:eventId` | `authAdmin` | Принудительно перечитывает сегменты заезда из Zwift и перезаписывает `segmentresults` |
 | `GET /api/segments/:segmentId` | — | Страница сегмента: лучшие результаты по всем заездам, раздельно мужчины/женщины |
@@ -190,10 +190,12 @@
 
 ## 📊 Как читаются данные
 
-- **Лучшие результаты заезда** (`getSegmentsBestResults`): агрегация
-  `$sort { segmentId, elapsedMs }` → `$group { segmentId, profileId }` с `$first`, дополнительно
-  `$match { lap <= lapsLimit }`. Безымянные сегменты из старых сохранений отбрасываются, группы
-  сортируются по `segmentOrder`, внутри — по времени.
+- **Лучшие результаты заезда** (`getSegmentsBestResults` и `EventSegmentsLiveService.aggregateBestResults`):
+  агрегация `$sort { segmentId, lap, elapsedMs }` → `$group { segmentId, profileId, lap }` с `$first`,
+  дополнительно `$match { lap <= lapsLimit }`. У сегмента в ответе два набора: `results` — лучший
+  результат райдера за весь заезд, `laps[]` — лучшие результаты по каждому кругу (`lap`, `results`).
+  Безымянные сегменты из старых сохранений отбрасываются, группы сортируются по `segmentOrder`,
+  внутри — по времени, круги — по номеру.
 - **Результаты атлета** (`getAthleteSegmentResults`): все документы заезда по `profileId`,
   сортировка по `ts`, фильтр по имени сегмента и `lap <= lapsLimit`.
 - **Страница сегмента** (`SegmentPageService.getSegmentPage`): сегмент ищется в справочнике по
@@ -226,4 +228,7 @@
   мобильных — ссылка «Открыть»).
 - Вкладка «Сегменты» на результатах заезда: `components/SegmentsResults`, таблицы
   `components/Tables/TableSegments` (название сегмента — ссылка на страницу сегмента),
-  окно результатов атлета `components/PopupSegmentsAthlete`.
+  окно результатов атлета `components/PopupSegmentsAthlete`; селектор «Показывать» переключает
+  таблицы между лучшими временами за весь заезд и за конкретный круг (номера кругов берутся из
+  данных, поэтому зависят от того, сколько проехали райдеры) — и для онлайн-результатов идущего
+  заезда, и для завершившегося.

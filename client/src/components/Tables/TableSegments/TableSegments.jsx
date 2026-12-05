@@ -25,18 +25,21 @@ const VISIBLE_RESULTS_COUNT = 10;
  *
  * @param {Object} props - Пропсы компонента.
  * @param {Object} props.segment - Сегмент заезда с лучшими результатами райдеров.
+ * @param {Array<Object>} [props.results] - Результаты для таблицы (по умолчанию лучшие за весь заезд).
  * @param {(athleteId: number) => void} props.onRiderClick - Обработчик клика по строке райдера.
  */
-export default function TableSegments({ segment, onRiderClick }) {
+export default function TableSegments({ segment, results, onRiderClick }) {
   // Раскрыта ли скрытая часть таблицы.
   const [isOpened, setIsOpened] = useState(false);
 
   // Сортировка по времени: сначала лучший результат.
-  const results = [...(segment.results ?? [])].sort(
+  const sortedResults = [...(results ?? segment.results ?? [])].sort(
     (a, b) => a.elapsedSeconds - b.elapsedSeconds
   );
-  const hasHiddenResults = results.length > VISIBLE_RESULTS_COUNT;
-  const visibleResults = isOpened ? results : results.slice(0, VISIBLE_RESULTS_COUNT);
+  const hasHiddenResults = sortedResults.length > VISIBLE_RESULTS_COUNT;
+  const visibleResults = isOpened
+    ? sortedResults
+    : sortedResults.slice(0, VISIBLE_RESULTS_COUNT);
 
   return (
     <table className={cx('table', ownStyles.tableLeft)}>

@@ -87,11 +87,18 @@ export type TSegmentBestResult = {
   wattsPerKg: number | null;
 };
 
+/** Лучшие результаты райдеров на сегменте за один круг. */
+export type TSegmentBestLap = {
+  lap: number; // Номер прохождения сегмента (круг).
+  results: TSegmentBestResult[]; // По одному лучшему результату каждого райдера на этом круге.
+};
+
 /** Лучшие результаты райдеров на сегменте заезда. */
 export type TSegmentBest = {
   segmentId: string;
   segmentName: string | null;
-  results: TSegmentBestResult[]; // По одному лучшему результату каждого райдера.
+  results: TSegmentBestResult[]; // По одному лучшему результату каждого райдера за весь заезд.
+  laps: TSegmentBestLap[]; // Лучшие результаты по кругам.
 };
 
 /** Ответ: лучшие результаты райдеров по всем сегментам заезда. */

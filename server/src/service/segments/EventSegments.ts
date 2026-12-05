@@ -15,6 +15,7 @@ import {
   TEventSegmentResult,
   TEventSegmentsInfo,
   TSegmentBest,
+  TSegmentBestLap,
   TSegmentBestResult,
   TSegmentRiderProfile,
   TSegmentsBestResults,
@@ -55,9 +56,9 @@ type TSegmentInfo = {
   order: number; // Порядок сегмента в справочнике Zwift.
 };
 
-// Лучший результат райдера на сегменте (результат агрегации).
+// Лучший результат райдера на сегменте (результат агрегации по кругу).
 type TSegmentBestWinner = {
-  _id: { segmentId: string; profileId: number };
+  _id: { segmentId: string; profileId: number; lap: number };
   result: SegmentResultSchema;
 };
 
@@ -78,8 +79,13 @@ type TSegmentBestGroup = {
   segmentId: string;
   segmentName: string | null;
   segmentOrder: number;
-  results: TSegmentBestResult[];
+  best: Map<number, TSegmentBestResult>; // profileId → лучший результат за весь заезд.
+  laps: Map<number, TSegmentBestResult[]>; // Круг → результаты райдеров на этом круге.
 };
+
+// Сортировка результатов по времени прохождения сегмента.
+const byElapsedSeconds = (a: TSegmentBestResult, b: TSegmentBestResult): number =>
+  a.elapsedSeconds - b.elapsedSeconds;
 
 /**
  * Сервис данных по сегментам заезда (без сторонних приложений).
@@ -137,13 +143,14 @@ export class EventSegmentsService {
   }): Promise<TSegmentsBestResults> {
     const { event, from, to, lapsLimit } = await this.getEventWindow(eventId);
 
-    // Один лучший результат каждого райдера на каждом сегменте (в пределах кругов заезда).
+    // Один лучший результат каждого райдера на каждом сегменте и на каждом круге
+    // (в пределах кругов заезда).
     const winners = await SegmentResult.aggregate<TSegmentBestWinner>([
       { $match: { eventId, ...(lapsLimit ? { lap: { $lte: lapsLimit } } : {}) } },
-      { $sort: { segmentId: 1, elapsedMs: 1 } },
+      { $sort: { segmentId: 1, lap: 1, elapsedMs: 1 } },
       {
         $group: {
-          _id: { segmentId: '$segmentId', profileId: '$profileId' },
+          _id: { segmentId: '$segmentId', profileId: '$profileId', lap: '$lap' },
           result: { $first: '$$ROOT' },
         },
       },
@@ -159,28 +166,40 @@ export class EventSegmentsService {
     const groups = new Map<string, TSegmentBestGroup>();
 
     for (const winner of winners) {
-      const { segmentId, profileId } = winner._id;
+      const { segmentId, profileId, lap } = winner._id;
 
       // Безымянные сегменты (road segments) из старых сохранённых данных не показываем.
       if (!winner.result.segmentName) {
         continue;
       }
 
-      const group = groups.get(segmentId) ?? {
+      const group: TSegmentBestGroup = groups.get(segmentId) ?? {
         segmentId,
         segmentName: winner.result.segmentName,
         segmentOrder: winner.result.segmentOrder,
-        results: [],
+        best: new Map<number, TSegmentBestResult>(),
+        laps: new Map<number, TSegmentBestResult[]>(),
       };
 
-      group.results.push(
-        this.toBestResult(
-          winner.result,
-          winner.result.lap,
-          ridersMap.get(profileId),
-          categoriesMap.get(profileId)
-        )
+      const bestResult = this.toBestResult(
+        winner.result,
+        lap,
+        ridersMap.get(profileId),
+        categoriesMap.get(profileId)
       );
+
+      // Результаты райдера на конкретном круге.
+      const lapResults = group.laps.get(lap) ?? [];
+      lapResults.push(bestResult);
+      group.laps.set(lap, lapResults);
+
+      // Лучший результат райдера за весь заезд.
+      const athleteBest = group.best.get(profileId);
+
+      if (!athleteBest || bestResult.elapsedSeconds < athleteBest.elapsedSeconds) {
+        group.best.set(profileId, bestResult);
+      }
+
       groups.set(segmentId, group);
     }
 
@@ -189,7 +208,13 @@ export class EventSegmentsService {
       .map((group) => ({
         segmentId: group.segmentId,
         segmentName: group.segmentName,
-        results: group.results.sort((a, b) => a.elapsedSeconds - b.elapsedSeconds),
+        results: [...group.best.values()].sort(byElapsedSeconds),
+        laps: [...group.laps.entries()]
+          .sort(([a], [b]) => a - b)
+          .map(([lap, results]): TSegmentBestLap => ({
+            lap,
+            results: results.sort(byElapsedSeconds),
+          })),
       }));
 
     return { event: this.toEventInfo(event, from, to, segments.length), segments };

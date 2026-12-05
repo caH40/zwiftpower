@@ -1,7 +1,14 @@
 .top {
   display: flex;
+  gap: 12px;
+  align-items: center;
   justify-content: flex-end;
   margin-bottom: 20px;
+}
+
+/* Выбор данных таблиц прижат к левому краю, кнопка обновления — к правому. */
+.top .selectLabel {
+  margin-right: auto;
 }
 
 /* Отступ таблиц сегментов от кнопок переключения страниц. */
@@ -87,14 +94,15 @@
   margin-bottom: 8px;
 }
 
-.live__label {
+/* Подпись и селект в стиле проекта (как у периода автообновления). */
+.selectLabel {
   display: flex;
   gap: 8px;
   align-items: center;
   font-size: 14px;
 }
 
-.live__select {
+.select {
   padding: 6px 8px;
   color: var(--color-text-main);
   cursor: pointer;

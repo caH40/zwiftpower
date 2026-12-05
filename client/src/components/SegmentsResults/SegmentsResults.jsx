@@ -40,6 +40,26 @@ function formatCountdown(seconds) {
 }
 
 /**
+ * Номера кругов, по которым есть результаты на сегментах.
+ *
+ * @param {Array<Object>} segments - Сегменты заезда с лучшими результатами.
+ * @returns {number[]} Номера кругов по возрастанию.
+ */
+function getLapNumbers(segments) {
+  const laps = new Set();
+
+  for (const segment of segments) {
+    for (const lap of segment.laps ?? []) {
+      if (lap.results?.length) {
+        laps.add(lap.lap);
+      }
+    }
+  }
+
+  return [...laps].sort((a, b) => a - b);
+}
+
+/**
  * Блок с лучшими результатами райдеров по сегментам заезда (страница результатов, вкладка «Сегменты»).
  * Для идущего заезда дополнительно показываются онлайн-результаты с автообновлением.
  *
@@ -66,6 +86,8 @@ export default function SegmentsResults({ eventId }) {
   const [liveInterval, setLiveInterval] = useState(DEFAULT_LIVE_INTERVAL);
   // Осталось секунд до следующего автообновления онлайн-результатов.
   const [secondsLeft, setSecondsLeft] = useState(DEFAULT_LIVE_INTERVAL * 60);
+  // Выбранный круг таблиц сегментов: null — лучшие времена за весь заезд.
+  const [selectedLap, setSelectedLap] = useState(null);
 
   useEffect(() => {
     dispatch(fetchSegmentsBest({ eventId }));
@@ -80,14 +102,31 @@ export default function SegmentsResults({ eventId }) {
 
   // Онлайн-результаты текущего заезда.
   const isLive = Boolean(live?.isLive);
-  const liveSegments = (live?.segments ?? []).filter((segment) => segment.results?.length);
+  const liveSegments = live?.segments ?? [];
   const liveUpdatedAt = live?.updatedAt
     ? new Date(live.updatedAt).toLocaleTimeString('ru-RU')
     : null;
 
+  // Номера кругов с результатами: зависят от того, сколько проехали райдеры.
+  const lapNumbers = getLapNumbers(hasResults ? segments : liveSegments);
+  const activeLap = lapNumbers.includes(selectedLap) ? selectedLap : null;
+  const canSelectLap = lapNumbers.length > 1;
+
+  // Результаты сегмента для выбранного круга или лучшие за весь заезд.
+  const getSegmentResults = (segment) =>
+    activeLap == null
+      ? segment.results ?? []
+      : segment.laps?.find((lap) => lap.lap === activeLap)?.results ?? [];
+
+  // Сегменты с результатами в выбранном режиме (за заезд или за круг).
+  const visibleSegments = segments.filter((segment) => getSegmentResults(segment).length);
+  const visibleLiveSegments = liveSegments.filter(
+    (segment) => getSegmentResults(segment).length
+  );
+
   // Онлайн-блок скрываем, как только появились итоговые таблицы сегментов.
   // После финиша он остаётся, пока итоговых результатов ещё нет.
-  const showLive = !hasResults && (isLive || liveSegments.length > 0);
+  const showLive = !hasResults && (isLive || visibleLiveSegments.length > 0);
 
   // Обратный отсчёт до следующего автообновления онлайн-результатов.
   useEffect(() => {
@@ -146,12 +185,35 @@ export default function SegmentsResults({ eventId }) {
 
   return (
     <>
-      {/* Временная кнопка обновления данных по сегментам заезда (только для админа). */}
-      {isAdmin && (
+      {/* Выбор данных в таблицах сегментов: лучшие времена за заезд или за круг. */}
+      {(canSelectLap || isAdmin) && (
         <div className={styles.top}>
-          <Button getClick={handleUpdateSegments} disabled={isUpdating}>
-            {isUpdating ? 'Обновление…' : 'Обновить данные сегментов'}
-          </Button>
+          {canSelectLap && (
+            <label className={styles.selectLabel}>
+              Показывать
+              <select
+                className={styles.select}
+                value={activeLap ?? ''}
+                onChange={(e) =>
+                  setSelectedLap(e.target.value === '' ? null : Number(e.target.value))
+                }
+              >
+                <option value="">За заезд</option>
+                {lapNumbers.map((lap) => (
+                  <option key={lap} value={lap}>
+                    Круг {lap}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {/* Временная кнопка обновления данных по сегментам заезда (только для админа). */}
+          {isAdmin && (
+            <Button getClick={handleUpdateSegments} disabled={isUpdating}>
+              {isUpdating ? 'Обновление…' : 'Обновить данные сегментов'}
+            </Button>
+          )}
         </div>
       )}
 
@@ -182,10 +244,10 @@ export default function SegmentsResults({ eventId }) {
 
           {canManageLive && (
             <div className={styles.live__controls}>
-              <label className={styles.live__label}>
+              <label className={styles.selectLabel}>
                 Обновление
                 <select
-                  className={styles.live__select}
+                  className={styles.select}
                   value={liveInterval}
                   onChange={(e) => setLiveInterval(Number(e.target.value))}
                 >
@@ -212,16 +274,17 @@ export default function SegmentsResults({ eventId }) {
             </p>
           )}
 
-          {liveStatus === 'resolved' && !liveSegments.length && (
+          {liveStatus === 'resolved' && !visibleLiveSegments.length && (
             <p className={styles.message}>Сегменты пока никто не проехал.</p>
           )}
 
-          {!!liveSegments.length && (
+          {!!visibleLiveSegments.length && (
             <div className={styles.list}>
-              {liveSegments.map((segment) => (
+              {visibleLiveSegments.map((segment) => (
                 <TableSegments
                   key={segment.segmentId}
                   segment={segment}
+                  results={getSegmentResults(segment)}
                   onRiderClick={setAthleteId}
                 />
               ))}
@@ -242,12 +305,13 @@ export default function SegmentsResults({ eventId }) {
         <p className={styles.message}>Данных по сегментам заезда нет.</p>
       )}
 
-      {!!segmentsWithResults.length && (
+      {!!visibleSegments.length && (
         <div className={styles.list}>
-          {segmentsWithResults.map((segment) => (
+          {visibleSegments.map((segment) => (
             <TableSegments
               key={segment.segmentId}
               segment={segment}
+              results={getSegmentResults(segment)}
               onRiderClick={setAthleteId}
             />
           ))}

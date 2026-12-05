@@ -19,6 +19,7 @@ import {
   TLiveSegmentsBestResults,
   TLiveSegmentsRefreshResult,
   TSegmentBest,
+  TSegmentBestLap,
   TSegmentBestResult,
   TSegmentRiderProfile,
   TSegmentsBestResults,
@@ -84,7 +85,7 @@ type TLiveSubgroup = {
 };
 
 type TSegmentBestWinner = {
-  _id: { segmentId: string; profileId: number };
+  _id: { segmentId: string; profileId: number; lap: number };
   result: SegmentResultSchema;
 };
 
@@ -104,8 +105,13 @@ type TSegmentBestGroup = {
   segmentId: string;
   segmentName: string | null;
   segmentOrder: number;
-  results: TSegmentBestResult[];
+  best: Map<number, TSegmentBestResult>; // profileId → лучший результат за весь заезд.
+  laps: Map<number, TSegmentBestResult[]>; // Круг → результаты райдеров на этом круге.
 };
+
+// Сортировка результатов по времени прохождения сегмента.
+const byElapsedSeconds = (a: TSegmentBestResult, b: TSegmentBestResult): number =>
+  a.elapsedSeconds - b.elapsedSeconds;
 
 /**
  * Сервис онлайн-результатов на сегментах текущего заезда.
@@ -138,11 +144,17 @@ export class EventSegmentsLiveService {
 
     const segments: TSegmentBest[] = results.groups
       .sort((a, b) => a.segmentOrder - b.segmentOrder)
-      .map(({ segmentId, segmentName, results: segmentResults }) => ({
-        segmentId,
-        segmentName,
+      .map((group) => ({
+        segmentId: group.segmentId,
+        segmentName: group.segmentName,
         // Сначала лучший результат: сортировка по времени прохождения сегмента.
-        results: segmentResults.sort((a, b) => a.elapsedSeconds - b.elapsedSeconds),
+        results: [...group.best.values()].sort(byElapsedSeconds),
+        laps: [...group.laps.entries()]
+          .sort(([a], [b]) => a - b)
+          .map(([lap, lapResults]): TSegmentBestLap => ({
+            lap,
+            results: lapResults.sort(byElapsedSeconds),
+          })),
       }));
 
     return {
@@ -355,10 +367,10 @@ export class EventSegmentsLiveService {
   ): Promise<{ groups: TSegmentBestGroup[] }> {
     const winners = await SegmentResultLive.aggregate<TSegmentBestWinner>([
       { $match: { eventId, ...(lapsLimit ? { lap: { $lte: lapsLimit } } : {}) } },
-      { $sort: { segmentId: 1, elapsedMs: 1 } },
+      { $sort: { segmentId: 1, lap: 1, elapsedMs: 1 } },
       {
         $group: {
-          _id: { segmentId: '$segmentId', profileId: '$profileId' },
+          _id: { segmentId: '$segmentId', profileId: '$profileId', lap: '$lap' },
           result: { $first: '$$ROOT' },
         },
       },
@@ -371,23 +383,35 @@ export class EventSegmentsLiveService {
     const groups = new Map<string, TSegmentBestGroup>();
 
     for (const winner of winners) {
-      const { segmentId, profileId } = winner._id;
+      const { segmentId, profileId, lap } = winner._id;
 
       // Безымянные сегменты (road segments) не показываем.
       if (!winner.result.segmentName) {
         continue;
       }
 
-      const group = groups.get(segmentId) ?? {
+      const group: TSegmentBestGroup = groups.get(segmentId) ?? {
         segmentId,
         segmentName: winner.result.segmentName,
         segmentOrder: winner.result.segmentOrder,
-        results: [],
+        best: new Map<number, TSegmentBestResult>(),
+        laps: new Map<number, TSegmentBestResult[]>(),
       };
 
-      group.results.push(
-        this.toBestResult(winner.result, winner.result.lap, ridersMap.get(profileId))
-      );
+      const bestResult = this.toBestResult(winner.result, lap, ridersMap.get(profileId));
+
+      // Результаты райдера на конкретном круге.
+      const lapResults = group.laps.get(lap) ?? [];
+      lapResults.push(bestResult);
+      group.laps.set(lap, lapResults);
+
+      // Лучший результат райдера за весь заезд.
+      const athleteBest = group.best.get(profileId);
+
+      if (!athleteBest || bestResult.elapsedSeconds < athleteBest.elapsedSeconds) {
+        group.best.set(profileId, bestResult);
+      }
+
       groups.set(segmentId, group);
     }
 
