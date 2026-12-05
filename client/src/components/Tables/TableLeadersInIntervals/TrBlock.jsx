@@ -9,6 +9,8 @@ import TdRank from '../Td/TdRank';
 import styles from '../Table.module.css';
 
 function TrBlock({ result, index, type, isAdmin }) {
+  const value = type === 'watts' ? result.watts : result.wattsPerKg;
+
   return (
     result.profileData && (
       <tr className={styles.hover}>
@@ -16,7 +18,9 @@ function TrBlock({ result, index, type, isAdmin }) {
           <TdRank value={index + 1} />{' '}
         </td>
         <td className={styles.td__nowrap}>
-          <strong>{type === 'watts' ? result[type] : result[type]?.toFixed(2)}</strong>
+          <strong>
+            {Number.isFinite(value) ? (type === 'watts' ? value : value.toFixed(2)) : '—'}
+          </strong>
           <small>{type === 'watts' ? '  ватт' : ' вт/кг'}</small>
         </td>
         <TdRider profileId={result.zwiftId} profile={result.profileData} />

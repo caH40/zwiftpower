@@ -24,8 +24,20 @@ export async function createFitFiles(zwiftId: number): Promise<void> {
     // запрос данный райдера для получения веса
     const rider = await getZwiftRiderService(zwiftId);
 
+    // Вес райдера нужен для расчета удельной мощности. Если вес не получен
+    // (ошибка запроса к ZwiftAPI), то активности не сохраняются: иначе в FitFile
+    // записывается вес 0, а удельная мощность становится Infinity (деление на 0).
+    // Активности будут загружены при следующем обновлении, так как dateLastedActivity
+    // при этом не меняется.
+    const weightInGrams = rider?.weight;
+
+    if (!weightInGrams || !Number.isFinite(weightInGrams) || weightInGrams <= 0) {
+      console.warn(new Date().toLocaleString(), `Не получен вес райдера zwiftId:${zwiftId}, активности не сохранены`); // eslint-disable-line
+      return;
+    }
+
     // получение данных fitFiles из API Zwift
-    const powers = await getFitFilesFromZwift(activitiesFiltered, rider ? rider.weight : 0);
+    const powers = await getFitFilesFromZwift(activitiesFiltered, weightInGrams);
 
     // при отсутствии данных с fitfiles
     if (!powers) {

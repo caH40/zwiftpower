@@ -37,6 +37,7 @@ import { assetsRouter } from './routes/assets.js';
 import { prizeRouter } from './routes/prize.js';
 import { segmentsRouter } from './routes/segments.js';
 import { requestContextMiddleware } from './middleware/request-context.js';
+import { repairPowerCurves } from './service/updates/power-curve.js';
 
 const __dirname = path.resolve();
 const PORT = serverPort || 5000;
@@ -143,6 +144,9 @@ const start = async () => {
     server.listen(PORT, () => console.log(`Server started on PORT=${PORT} (HTTP + WebSocket)`));
     // Первоначальная инициализация, чтобы сразу был после build.
     await createSitemap();
+
+    // Исправление кривых мощности, в которых удельная мощность сохранена как Infinity.
+    await repairPowerCurves();
   } catch (error) {
     handleAndLogError(error);
   }

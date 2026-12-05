@@ -50,6 +50,12 @@ export async function updatePowerCurve(zwiftId: number): Promise<void> {
             bannedForLeaderboard,
           };
 
+        // активность без корректного веса учитывается только в абсолютной мощности,
+        // удельная мощность для нее не рассчитывается
+        if (!Number.isFinite(activity.weightInGrams) || activity.weightInGrams <= 0) {
+          continue;
+        }
+
         if (cpBestEfforts.wattsKg >= cpWattsPerKgCurrent!.value)
           cpWattsPerKgCurrent = {
             isVirtualPower: activity.isVirtualPower,

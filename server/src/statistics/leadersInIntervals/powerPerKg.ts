@@ -35,7 +35,7 @@ export const getRiderWithMaxWattsPerKgInInterval = (
       (power) =>
         !(
           power.pointsWattsPerKg?.isVirtualPower || power.pointsWattsPerKg?.bannedForLeaderboard
-        )
+        ) && Number.isFinite(power.pointsWattsPerKg?.value)
     );
 
   // количество мест (лучших результатов) для поиска, первые places будут лидерами мощности

@@ -15,6 +15,11 @@ export async function getFitFilesFromZwift(
     return;
   }
 
+  // без корректного веса райдера удельная мощность рассчитана быть не может
+  if (!Number.isFinite(weightInGrams) || weightInGrams <= 0) {
+    return;
+  }
+
   const powers: PowerFitFiles[] = [];
 
   for (const activity of activities) {

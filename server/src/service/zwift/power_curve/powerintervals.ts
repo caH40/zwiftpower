@@ -15,6 +15,10 @@ export const getInterval = ({ powerInWatts, weightInKilogram, interval }: GetInt
     };
   }
 
+  // без корректного веса райдера удельная мощность не рассчитывается,
+  // так как деление на 0 дает Infinity
+  const isWeightValid = Number.isFinite(weightInKilogram) && weightInKilogram > 0;
+
   let cpMax = 0;
   for (let i = 0; i < powerInWatts.length - interval + 1; i++) {
     let cp = 0;
@@ -32,7 +36,9 @@ export const getInterval = ({ powerInWatts, weightInKilogram, interval }: GetInt
 
   return {
     watts: Math.round(cpMax / interval),
-    wattsKg: Math.round((cpMax / interval / weightInKilogram) * 100) / 100,
+    wattsKg: isWeightValid
+      ? Math.round((cpMax / interval / weightInKilogram) * 100) / 100
+      : 0,
     duration: interval,
   };
 };
