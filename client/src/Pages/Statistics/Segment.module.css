@@ -14,34 +14,32 @@
 }
 
 .stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 10px;
-  margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin-bottom: 10px;
 }
 
 .stat {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 0.4em;
-  border: 1px solid var(--color-border-minor);
-  background-color: var(--color-bg-minor);
+  align-items: center;
+  gap: 5px;
 }
 
 .statLabel {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-text-minor);
 }
 
+.statLabel::after {
+  content: ':';
+}
+
 .statValue {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
 

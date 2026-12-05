@@ -123,37 +123,29 @@ export default function Segment() {
         <>
           <div className={styles.stats}>
             <div className={styles.stat}>
-              <div className={styles.statLabel}>
-                <IconRaceType squareSize={18} />
-                Тип
-              </div>
+              <IconRaceType squareSize={18} />
+              <span className={styles.statLabel}>Тип</span>
               <span className={styles.statValue}>
                 {SEGMENT_TYPE_LABELS[segment.type] ?? 'Сегмент'}
               </span>
             </div>
             <div className={styles.stat}>
-              <div className={styles.statLabel}>
-                <IconParamsDistance squareSize={18} />
-                Дистанция
-              </div>
+              <IconParamsDistance squareSize={18} />
+              <span className={styles.statLabel}>Дистанция</span>
               <span className={styles.statValue}>
                 {formatDistance(segment.distanceInKilometers)}
               </span>
             </div>
             <div className={styles.stat}>
-              <div className={styles.statLabel}>
-                <IconParamsAscent squareSize={18} />
-                Набор высоты
-              </div>
+              <IconParamsAscent squareSize={18} />
+              <span className={styles.statLabel}>Набор высоты</span>
               <span className={styles.statValue}>
                 {formatElevation(segment.elevationGainInMeters)}
               </span>
             </div>
             <div className={styles.stat}>
-              <div className={styles.statLabel}>
-                <IconParamsIncline squareSize={18} />
-                Средний уклон
-              </div>
+              <IconParamsIncline squareSize={18} />
+              <span className={styles.statLabel}>Средний уклон</span>
               <span className={styles.statValue}>
                 {formatIncline(segment.avgInclineInPercent)}
               </span>
