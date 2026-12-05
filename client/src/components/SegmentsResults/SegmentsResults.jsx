@@ -5,6 +5,7 @@ import TableSegments from '../Tables/TableSegments/TableSegments';
 import PopupSegmentsAthlete from '../PopupSegmentsAthlete/PopupSegmentsAthlete';
 import SkeletonTable from '../SkeletonLoading/SkeletonTable/SkeletonTable';
 import Button from '../UI/Button/Button';
+import IconOpenClose from '../icons/IconOpenClose';
 import { useUserRole } from '../../hook/useUserRole';
 import { getAlert } from '../../redux/features/alertMessageSlice';
 import {
@@ -189,10 +190,10 @@ export default function SegmentsResults({ eventId }) {
       {(canSelectLap || isAdmin) && (
         <div className={styles.top}>
           {canSelectLap && (
-            <label className={styles.selectLabel}>
-              Показывать
+            <div className={styles.selectBox}>
               <select
                 className={styles.select}
+                aria-label="Показывать"
                 value={activeLap ?? ''}
                 onChange={(e) =>
                   setSelectedLap(e.target.value === '' ? null : Number(e.target.value))
@@ -205,7 +206,10 @@ export default function SegmentsResults({ eventId }) {
                   </option>
                 ))}
               </select>
-            </label>
+
+              {/* Стрелка как у кнопки «Данные CP» на странице результатов */}
+              <IconOpenClose />
+            </div>
           )}
 
           {/* Временная кнопка обновления данных по сегментам заезда (только для админа). */}
@@ -244,10 +248,10 @@ export default function SegmentsResults({ eventId }) {
 
           {canManageLive && (
             <div className={styles.live__controls}>
-              <label className={styles.selectLabel}>
+              <label className={styles.live__label}>
                 Обновление
                 <select
-                  className={styles.select}
+                  className={styles.live__select}
                   value={liveInterval}
                   onChange={(e) => setLiveInterval(Number(e.target.value))}
                 >
