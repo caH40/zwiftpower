@@ -9,6 +9,11 @@ import { resetSegmentPage } from '../../redux/features/api/segments/segmentsSlic
 import TableSegmentResults from '../../components/Tables/TableSegmentResults/TableSegmentResults';
 import SkeletonTable from '../../components/SkeletonLoading/SkeletonTable/SkeletonTable';
 import { HelmetComponent } from '../../components/Helmets/HelmetComponent';
+import IconRaceType from '../../components/icons/IconRaceType';
+import IconParamsWorld from '../../components/icons/Params/IconParamsWorld';
+import IconParamsDistance from '../../components/icons/Params/IconParamsDistance';
+import IconParamsAscent from '../../components/icons/Params/IconParamsAscent';
+import IconParamsIncline from '../../components/icons/Params/IconParamsIncline';
 
 import styles from './Segment.module.css';
 
@@ -104,8 +109,13 @@ export default function Segment() {
 
       {segment && (
         <div className={styles.meta}>
-          {segment.worlds?.length ? segment.worlds.map((world) => world.name).join(', ') : '—'}
-          {segment.direction === 'reverse' && ' · reverse'}
+          <IconParamsWorld squareSize={18} />
+          <span>
+            {segment.worlds?.length
+              ? segment.worlds.map((world) => world.name).join(', ')
+              : '—'}
+            {segment.direction === 'reverse' && ' · reverse'}
+          </span>
         </div>
       )}
 
@@ -113,25 +123,37 @@ export default function Segment() {
         <>
           <div className={styles.stats}>
             <div className={styles.stat}>
-              <span className={styles.statLabel}>Тип</span>
+              <div className={styles.statLabel}>
+                <IconRaceType squareSize={18} />
+                Тип
+              </div>
               <span className={styles.statValue}>
                 {SEGMENT_TYPE_LABELS[segment.type] ?? 'Сегмент'}
               </span>
             </div>
             <div className={styles.stat}>
-              <span className={styles.statLabel}>Дистанция</span>
+              <div className={styles.statLabel}>
+                <IconParamsDistance squareSize={18} />
+                Дистанция
+              </div>
               <span className={styles.statValue}>
                 {formatDistance(segment.distanceInKilometers)}
               </span>
             </div>
             <div className={styles.stat}>
-              <span className={styles.statLabel}>Набор высоты</span>
+              <div className={styles.statLabel}>
+                <IconParamsAscent squareSize={18} />
+                Набор высоты
+              </div>
               <span className={styles.statValue}>
                 {formatElevation(segment.elevationGainInMeters)}
               </span>
             </div>
             <div className={styles.stat}>
-              <span className={styles.statLabel}>Средний уклон</span>
+              <div className={styles.statLabel}>
+                <IconParamsIncline squareSize={18} />
+                Средний уклон
+              </div>
               <span className={styles.statValue}>
                 {formatIncline(segment.avgInclineInPercent)}
               </span>

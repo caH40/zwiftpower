@@ -5,6 +5,9 @@
 }
 
 .meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   color: var(--color-text-minor);
   margin-bottom: 15px;
@@ -28,6 +31,9 @@
 }
 
 .statLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
