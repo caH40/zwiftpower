@@ -93,10 +93,19 @@ export type TSegmentBestLap = {
   results: TSegmentBestResult[]; // По одному лучшему результату каждого райдера на этом круге.
 };
 
+/** Параметры сегмента из справочника (для строки параметров в таблицах заезда). */
+export type TSegmentBestParams = {
+  type: TSegmentType | null;
+  distanceInKilometers: number | null;
+  elevationGainInMeters: number | null;
+  avgInclineInPercent: number | null;
+};
+
 /** Лучшие результаты райдеров на сегменте заезда. */
 export type TSegmentBest = {
   segmentId: string;
   segmentName: string | null;
+  params: TSegmentBestParams | null; // Параметры сегмента из справочника.
   results: TSegmentBestResult[]; // По одному лучшему результату каждого райдера за весь заезд.
   laps: TSegmentBestLap[]; // Лучшие результаты по кругам.
 };

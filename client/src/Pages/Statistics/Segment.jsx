@@ -9,12 +9,8 @@ import { resetSegmentPage } from '../../redux/features/api/segments/segmentsSlic
 import TableSegmentResults from '../../components/Tables/TableSegmentResults/TableSegmentResults';
 import SkeletonTable from '../../components/SkeletonLoading/SkeletonTable/SkeletonTable';
 import { HelmetComponent } from '../../components/Helmets/HelmetComponent';
-import IconRaceType from '../../components/icons/IconRaceType';
 import IconParamsWorld from '../../components/icons/Params/IconParamsWorld';
-import IconParamsDistance from '../../components/icons/Params/IconParamsDistance';
-import IconParamsAscent from '../../components/icons/Params/IconParamsAscent';
-import IconParamsIncline from '../../components/icons/Params/IconParamsIncline';
-import { formatDistance, formatElevation, formatIncline } from '../../utils/segment';
+import SegmentParams from '../../components/SegmentParams/SegmentParams';
 
 import styles from './Segment.module.css';
 
@@ -23,14 +19,6 @@ const GENDERS = [
   { value: 'male', label: 'Мужчины' },
   { value: 'female', label: 'Женщины' },
 ];
-
-// Подписи типов сегментов.
-const SEGMENT_TYPE_LABELS = {
-  sprint: 'Спринт',
-  climb: 'Подъём',
-  lap: 'Круг',
-  segment: 'Сегмент',
-};
 
 /**
  * Страница сегмента: лучшие результаты всех райдеров на сегменте
@@ -57,34 +45,6 @@ export default function Segment() {
 
   const rows = (gender === 'female' ? segmentPage?.female : segmentPage?.male) ?? [];
   const rowsTotal = (gender === 'female' ? segmentPage?.femaleTotal : segmentPage?.maleTotal) ?? 0;
-
-  // Параметры сегмента: показываются только те, у которых есть значение.
-  const params = [
-    {
-      id: 'type',
-      Icon: IconRaceType,
-      label: 'Тип',
-      value: segment?.type ? SEGMENT_TYPE_LABELS[segment.type] ?? 'Сегмент' : null,
-    },
-    {
-      id: 'distance',
-      Icon: IconParamsDistance,
-      label: 'Дистанция',
-      value: formatDistance(segment?.distanceInKilometers),
-    },
-    {
-      id: 'elevation',
-      Icon: IconParamsAscent,
-      label: 'Набор высоты',
-      value: formatElevation(segment?.elevationGainInMeters),
-    },
-    {
-      id: 'incline',
-      Icon: IconParamsIncline,
-      label: 'Средний уклон',
-      value: formatIncline(segment?.avgInclineInPercent),
-    },
-  ].filter((param) => param.value != null);
 
   return (
     <section>
@@ -118,17 +78,7 @@ export default function Segment() {
         </div>
       )}
 
-      {segment && !!params.length && (
-        <div className={styles.stats}>
-          {params.map(({ id, Icon, label, value }) => (
-            <div className={styles.stat} key={id}>
-              <Icon squareSize={18} />
-              <span className={styles.statLabel}>{label}</span>
-              <span className={styles.statValue}>{value}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      {segment && <SegmentParams params={segment} className={styles.params} />}
 
       <div className={styles.top}>
         <div className={styles.switch}>

@@ -6,6 +6,12 @@ import { TSegment } from '../types/model.interface.js';
 /** Документ сегмента для сохранения в БД (без служебных полей Mongo). */
 export type TSegmentForSave = Omit<TSegment, '_id' | 'createdAt' | 'updatedAt'>;
 
+/** Детали сегмента (для строки параметров в таблицах заезда). */
+export type TSegmentDetails = Pick<
+  TSegment,
+  'id' | 'type' | 'distanceInKilometers' | 'elevationGainInMeters' | 'avgInclineInPercent'
+>;
+
 /**
  * Репозиторий справочника сегментов Zwift.
  */
@@ -46,6 +52,30 @@ export class SegmentRepository {
     });
 
     return count > 0;
+  }
+
+  /**
+   * Сегменты справочника по их id.
+   *
+   * @param {string[]} segmentIds - Id сегментов (signed int64 строкой).
+   * @returns {Promise<TSegmentDetails[]>} Детали сегментов.
+   */
+  async getByIds(segmentIds: string[]): Promise<TSegmentDetails[]> {
+    if (!segmentIds.length) {
+      return [];
+    }
+
+    return Segment.find(
+      { id: { $in: segmentIds } },
+      {
+        _id: false,
+        id: true,
+        type: true,
+        distanceInKilometers: true,
+        elevationGainInMeters: true,
+        avgInclineInPercent: true,
+      }
+    ).lean<TSegmentDetails[]>();
   }
 
   /**

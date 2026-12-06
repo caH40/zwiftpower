@@ -1,0 +1,28 @@
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.statLabel {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-minor);
+}
+
+.statLabel::after {
+  content: ':';
+}
+
+.statValue {
+  font-size: 14px;
+  font-weight: 700;
+}

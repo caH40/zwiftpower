@@ -142,11 +142,17 @@ export class EventSegmentsLiveService {
 
     const results = await this.aggregateBestResults(eventId, window.lapsLimit);
 
+    // Параметры сегментов (тип, дистанция, набор высоты, уклон) для строки под названием.
+    const paramsMap = await new SegmentsCatalogService().getParamsByIds(
+      results.groups.map((group) => group.segmentId)
+    );
+
     const segments: TSegmentBest[] = results.groups
       .sort((a, b) => a.segmentOrder - b.segmentOrder)
       .map((group) => ({
         segmentId: group.segmentId,
         segmentName: group.segmentName,
+        params: paramsMap.get(group.segmentId) ?? null,
         // Сначала лучший результат: сортировка по времени прохождения сегмента.
         results: [...group.best.values()].sort(byElapsedSeconds),
         laps: [...group.laps.entries()]

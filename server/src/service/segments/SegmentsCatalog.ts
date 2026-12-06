@@ -11,6 +11,7 @@ import {
 // types
 import { TSegment } from '../../types/model.interface.js';
 import {
+  TSegmentBestParams,
   TSegmentCatalogItem,
   TSegmentsCatalog,
   TSegmentWorldGroup,
@@ -198,5 +199,27 @@ export class SegmentsCatalogService {
 
       throw error;
     }
+  }
+
+  /**
+   * Параметры сегментов по их id (для строки параметров в таблицах заезда).
+   *
+   * @param {string[]} segmentIds - Id сегментов (signed int64 строкой).
+   * @returns {Promise<Map<string, TSegmentBestParams>>} Параметры по id сегмента.
+   */
+  async getParamsByIds(segmentIds: string[]): Promise<Map<string, TSegmentBestParams>> {
+    const segmentsDB = await this.repository.getByIds(segmentIds);
+
+    return new Map(
+      segmentsDB.map((segment) => [
+        segment.id,
+        {
+          type: segment.type ?? null,
+          distanceInKilometers: segment.distanceInKilometers ?? null,
+          elevationGainInMeters: segment.elevationGainInMeters ?? null,
+          avgInclineInPercent: segment.avgInclineInPercent ?? null,
+        },
+      ])
+    );
   }
 }

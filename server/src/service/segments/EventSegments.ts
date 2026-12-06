@@ -203,11 +203,15 @@ export class EventSegmentsService {
       groups.set(segmentId, group);
     }
 
+    // Параметры сегментов (тип, дистанция, набор высоты, уклон) для строки под названием.
+    const paramsMap = await new SegmentsCatalogService().getParamsByIds([...groups.keys()]);
+
     const segments: TSegmentBest[] = [...groups.values()]
       .sort((a, b) => a.segmentOrder - b.segmentOrder)
       .map((group) => ({
         segmentId: group.segmentId,
         segmentName: group.segmentName,
+        params: paramsMap.get(group.segmentId) ?? null,
         results: [...group.best.values()].sort(byElapsedSeconds),
         laps: [...group.laps.entries()]
           .sort(([a], [b]) => a - b)

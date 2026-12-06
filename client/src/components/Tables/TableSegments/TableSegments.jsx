@@ -7,6 +7,7 @@ import FinishTime from '../../FinishTime/FinishTime';
 import HighlightValueMax from '../Td/HighlightValueMax';
 import TdRider from '../Td/TdRider';
 import CategoryBox from '../../CategoryBox/CategoryBox';
+import SegmentParams from '../../SegmentParams/SegmentParams';
 import { secondesToTimeThousandths } from '../../../utils/date-convert';
 
 import styles from '../Table.module.css';
@@ -51,6 +52,13 @@ export default function TableSegments({ segment, results, onRiderClick }) {
         >
           {segment.segmentName || `Сегмент ${segment.segmentId}`}
         </Link>
+
+        {/* Строка параметров сегмента под его названием. */}
+        <SegmentParams
+          params={segment.params}
+          iconSize={16}
+          className={ownStyles.params}
+        />
       </caption>
       <colgroup>
         <col className={ownStyles.colRank} />
