@@ -500,6 +500,8 @@ export interface ZwiftResultSchema {
   isUnderChecking: boolean;
   addedManually: boolean;
   cpBestEfforts: TCriticalPowerBestEfforts[];
+  // CP на интервалах из протокола Zwift (до пересчёта по FIT-файлу).
+  cpBestEffortsProtocol: TCriticalPowerBestEfforts[];
   points: TStageResultPoints | null;
   profileDataMain?: ProfileDataInResultWithId;
   finishersCount: TFinishersCount;

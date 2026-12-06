@@ -74,6 +74,16 @@ const zwiftResultSchema = new Schema<ZwiftResultSchema>({
     },
   ],
 
+  // CP на интервалах из протокола Zwift (до пересчёта по FIT-файлу).
+  cpBestEffortsProtocol: [
+    {
+      watts: { type: Number, default: null },
+      wattsKg: { type: Number, default: null },
+      cpLabel: { type: String, default: null },
+      duration: { type: Number, default: null },
+    },
+  ],
+
   points: { type: pointsStageResultSchema, default: null },
   finishersCount: { type: finishersCountSchema },
 });

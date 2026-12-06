@@ -1,4 +1,5 @@
 import { ZwiftResult } from '../../Model/ZwiftResult.js';
+import { getCPFromResult } from '../power/empty-cp.js';
 
 // types
 import { SaveDocumentArg } from '../../types/types.interface.js';
@@ -54,6 +55,8 @@ export async function saveDocument({ eventId, result, rankEvent }: SaveDocumentA
         flaggedCheating: result.flaggedCheating,
         flaggedSandbagging: result.flaggedSandbagging,
         cpBestEfforts: result.cpBestEfforts,
+        // CP из протокола Zwift (до пересчёта по FIT-файлу) — для сравнения с cpBestEfforts.
+        cpBestEffortsProtocol: getCPFromResult(result),
         isDisqualification: result.isDisqualification || null,
         disqualification: result.disqualification || null,
         disqualificationDescription: result.disqualificationDescription || null,
