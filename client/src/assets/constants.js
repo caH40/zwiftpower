@@ -89,3 +89,22 @@ export const EXTERNAL_SERVICE_ICONS = {
   strava: '/images/strava-favicon.png',
   garmin: '/images/garmin-favicon.png',
 };
+
+// Бар с максимальным значением (CPBlock/CPBox): огненный цвет, свечение и
+// длительность анимации заполнения, после которой бар становится огненным.
+export const cpBoxFillDurationMs = 700;
+export const cpBoxFireBackground =
+  'linear-gradient(90deg, #ffd700 0%, #ff9d40 35%, #ff7c00 65%, #ff3d00 100%)';
+export const cpBoxFireGlow = '0 0 7px rgba(255, 124, 0, 0.9)';
+
+/**
+ * Пороги «огненного» выделения баров мощности в профиле (CPBlock/CPBox):
+ * длительность (сек) → пороги абсолютной мощности (Вт) и удельной (Вт/кг).
+ * Бар выделяется, если его значение строго больше порога.
+ */
+export const cpBoxFireThresholds = {
+  15: { watts: 1000, wattsPerKg: 15 },
+  60: { watts: 650, wattsPerKg: 8.5 },
+  300: { watts: 420, wattsPerKg: 6 },
+  1200: { watts: 360, wattsPerKg: 5.1 },
+};
