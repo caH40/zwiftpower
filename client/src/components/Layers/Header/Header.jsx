@@ -4,11 +4,12 @@ import { useSelector } from 'react-redux';
 import NavBar from '../../UI/NavBar/NavBar';
 import PopupMenu from '../../UI/PopupMenu/PopupMenu';
 import LoaderZ from '../../LoaderZ/LoaderZ';
+import SantaHat from '../../WinterDecor/SantaHat';
 import useLoader from '../../../hook/useLoader';
 
 import styles from './Header.module.css';
 
-function Header() {
+function Header({ showSantaHat = true }) {
   const titlePage = useSelector((state) => state.titlePage.value.title);
   const { isVisible } = useSelector((state) => state.menuBurger);
   const { isLoading } = useLoader();
@@ -19,7 +20,10 @@ function Header() {
     <header className={styles.header}>
       {isVisible ? <PopupMenu /> : ''}
       <div className={styles.title__box}>
-        <LoaderZ isLoading={isLoading} />
+        <div className={styles.logo}>
+          <LoaderZ isLoading={isLoading} />
+          {showSantaHat && <SantaHat className={styles.santaHat} />}
+        </div>
         <h1 className={styles.title}>{titlePage}</h1>
       </div>
       <div className={styles.header__right}>

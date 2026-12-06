@@ -36,6 +36,7 @@ import { pollRouter } from './routes/poll.js';
 import { assetsRouter } from './routes/assets.js';
 import { prizeRouter } from './routes/prize.js';
 import { segmentsRouter } from './routes/segments.js';
+import { routerSettings } from './routes/settings.js';
 import { requestContextMiddleware } from './middleware/request-context.js';
 import { repairPowerCurves } from './service/updates/power-curve.js';
 
@@ -84,6 +85,7 @@ app.use('/api/poll', pollRouter);
 app.use('/api/assets', assetsRouter);
 app.use('/api/prizes', prizeRouter);
 app.use('/api/segments', segmentsRouter);
+app.use('/api/settings', routerSettings);
 
 // Каталог собранного клиента — тот же, что используется ниже.
 const clientBuildDir = path.resolve(__dirname, '..', '..', 'client', 'build');

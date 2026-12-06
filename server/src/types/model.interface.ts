@@ -1191,3 +1191,21 @@ export interface SegmentResultSchema {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/**
+ * Зимние украшения сайта (скины).
+ */
+export type TWinterSkins = {
+  snow: boolean; // Снегопад поверх страниц.
+  santaHat: boolean; // Шапка Деда Мороза на логотипе.
+  christmasTree: boolean; // Ёлочка в футере.
+};
+
+/**
+ * Глобальные настройки сайта.
+ */
+export type TSiteSettings = {
+  winterSkins: TWinterSkins;
+};
+
+export type TSiteSettingsDocument = TSiteSettings & { key: string } & Document;

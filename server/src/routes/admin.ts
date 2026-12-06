@@ -28,6 +28,7 @@ import {
   postNotificationRecipients,
 } from '../controllers/notification.js';
 import { FinishProtocolController } from '../controllers/finish-protocol.js';
+import { getWinterSkins, putWinterSkins } from '../controllers/site-settings.js';
 
 const finishProtocolController = new FinishProtocolController();
 
@@ -35,6 +36,8 @@ export const routerAdmin = Router();
 // routerAdmin.get('*', (req, res) => console.log(req.path)); // Для контроля всех запросов.
 
 routerAdmin.get('/users', authAdmin, getUsers);
+routerAdmin.get('/settings/winter-skins', authAdmin, getWinterSkins);
+routerAdmin.put('/settings/winter-skins', authAdmin, putWinterSkins);
 routerAdmin.get('/clubs', authOrganizer, getClubs);
 routerAdmin.get('/clubs/:id', authAdmin, getClub);
 routerAdmin.post('/clubs', authAdmin, postClub);

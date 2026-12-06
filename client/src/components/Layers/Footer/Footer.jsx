@@ -1,11 +1,14 @@
 import IconTelegram from '../../icons/IconTelegram';
+import ChristmasTree from '../../WinterDecor/ChristmasTree';
 
 import styles from './Footer.module.css';
 import { documentsLegal, mapSite, usefulLinks, usefulLinksWithIcon } from './navigate-items';
 
-function Footer() {
+function Footer({ showTree = true }) {
   return (
     <footer className={styles.footer}>
+      {showTree && <ChristmasTree className={styles.tree} />}
+
       <div className={styles.block__links}>
         <div className={styles.block}>
           <h3 className={styles.title}>Техническая поддержка:</h3>
