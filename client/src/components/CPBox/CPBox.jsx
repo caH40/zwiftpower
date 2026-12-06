@@ -56,8 +56,13 @@ const Bar = styled.div`
   }
 `;
 
-function CPBox({ value = 0, duration, date, name, label }) {
-  const dateCP = date ? `${getTimerLocal(date, 'DDMMYY')}, ${name}` : 'нет данных';
+function CPBox({ value = 0, duration, date, name, label, weightInGrams }) {
+  // Вес райдера, по которому рассчитана удельная мощность (только для бара «вт/кг»).
+  const weightInKilogram = weightInGrams > 0 ? Math.round(weightInGrams / 100) / 10 : null;
+  const weightText =
+    label === 'wattsPerKg' && weightInKilogram ? ` · вес ${weightInKilogram} кг` : '';
+
+  const dateCP = date ? `${getTimerLocal(date, 'DDMMYY')}, ${name}${weightText}` : 'нет данных';
   const title = duration <= 60 ? `${duration} сек` : `${duration / 60} мин`;
   const ratio = useRatioBoxValue(duration, label);
   return (

@@ -16,6 +16,7 @@ export interface UserPowerFetch {
       value: number;
       date: number;
       name: string;
+      weightInGrams?: number | null;
     }[];
   } | null;
 

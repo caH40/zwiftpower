@@ -97,6 +97,7 @@ export type CriticalPower = {
   date: number;
   name: string;
   bannedForLeaderboard: boolean; // Мощность участвующая в кривой мощности, но не учитывается в
+  weightInGrams?: number | null; // Вес райдера (г), по которому рассчитана удельная мощность.
 };
 //
 //

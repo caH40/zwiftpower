@@ -1,11 +1,12 @@
 import { UserPowerFetch } from '../common/types/userPower.interface.js';
 import { UserPowerDtoArg } from '../types/dto_inner/userPower.interface.js';
 import { PowerCurveSchema } from '../types/model.interface.js';
+import { addWeightInGramsToPowerCurve } from '../utils/power-curve-weights.js';
 
 //
 // данные мощности определенного райдера для страницы профайл/мощность
 export const userPowerDto = ({ powerCurve, powerFromEvents }: UserPowerDtoArg) => {
-  const powerCurveForResponse: PowerCurveSchema | null = powerCurve ? { ...powerCurve } : null;
+  const powerCurveForResponse: PowerCurveSchema | null = addWeightInGramsToPowerCurve(powerCurve);
 
   const powerFromEventsForResponse = powerFromEvents.map((elm) => ({
     ...elm,

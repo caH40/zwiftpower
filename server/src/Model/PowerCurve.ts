@@ -28,6 +28,8 @@ const powerCurveSchema = new Schema<PowerCurveSchema>({
       name: { type: String, default: null },
       eventId: { type: Number, default: null },
       bannedForLeaderboard: { type: Boolean, default: false },
+      // Вес райдера (г), по которому рассчитана удельная мощность.
+      weightInGrams: { type: Number, default: null },
       _id: false,
     },
   ],

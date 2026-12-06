@@ -28,6 +28,7 @@ function CPBlock({ criticalPowers = [], label }) {
             duration={cp.duration}
             date={cp.date}
             name={cp.name}
+            weightInGrams={cp.weightInGrams}
             label={label}
             key={cp.duration}
           />

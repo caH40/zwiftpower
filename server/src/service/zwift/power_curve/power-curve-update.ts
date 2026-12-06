@@ -64,6 +64,8 @@ export async function updatePowerCurve(zwiftId: number): Promise<void> {
             date: activity.date,
             name: activity.name,
             bannedForLeaderboard,
+            // Вес, по которому рассчитана удельная мощность этой активности.
+            weightInGrams: activity.weightInGrams,
           };
       }
       cpWattsUpdated.push(cpWattsCurrent);
