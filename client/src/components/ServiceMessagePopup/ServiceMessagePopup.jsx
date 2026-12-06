@@ -5,6 +5,7 @@ import cn from 'classnames/bind';
 
 import { fetchPutServiceMessages } from '../../redux/features/api/service-message/fetchServiceMessage';
 import { getTimerLocal } from '../../utils/date-local';
+import { serviceMessagesLimit } from '../../assets/constants';
 
 import styles from './ServiceMessagePopup.module.css';
 
@@ -42,6 +43,13 @@ export default function ServiceMessagePopup({ messages, isOpen, onClose, setIsHo
   }, [onClose]);
 
   if (!isOpen) return null;
+
+  // Показываем 12 последних сообщений; если непрочитанных больше — только их, полностью.
+  const unreadMessages = messages.filter((msg) => !msg.isRead);
+  const displayedMessages =
+    unreadMessages.length > serviceMessagesLimit
+      ? unreadMessages
+      : messages.slice(0, serviceMessagesLimit);
 
   /**
    * Отметка сообщения как прочитанного.
@@ -91,10 +99,10 @@ export default function ServiceMessagePopup({ messages, isOpen, onClose, setIsHo
 
   return (
     <div className={styles.popup} ref={popupRef} onMouseLeave={() => onClose()}>
-      {messages.length === 0 ? (
+      {displayedMessages.length === 0 ? (
         <div className={styles.empty}>Нет сообщений</div>
       ) : (
-        messages.map((msg) => (
+        displayedMessages.map((msg) => (
           <Link
             key={msg._id}
             to={msg.entityUrl || msg.externalEntityUrl || '#'}

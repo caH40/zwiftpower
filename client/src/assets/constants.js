@@ -108,3 +108,7 @@ export const cpBoxFireThresholds = {
   300: { watts: 420, wattsPerKg: 6 },
   1200: { watts: 360, wattsPerKg: 5.1 },
 };
+
+// Максимальное количество последних сообщений в попапе оповещений.
+// Если непрочитанных сообщений больше, показываются только они (полностью).
+export const serviceMessagesLimit = 12;

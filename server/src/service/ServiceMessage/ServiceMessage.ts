@@ -21,15 +21,28 @@ export class ServiceMessage {
   async getAll(
     userId: string
   ): Promise<{ data: TGetAllServiceMessagesForUserDto[]; message: string }> {
-    const messagesDB = await ServiceMessageModel.find(
-      {
-        recipientUser: userId,
-      },
-      { initiatorUser: false, recipientUser: false }
-    )
-      .sort({ createdAt: -1 })
-      .limit(20)
-      .lean<Omit<TServiceMessage, 'recipientUser' | 'initiatorUser'>[]>();
+    const projection = { initiatorUser: false, recipientUser: false };
+
+    // Все непрочитанные сообщения и 20 последних сообщений (без дублей).
+    const [unreadDB, latestDB] = await Promise.all([
+      ServiceMessageModel.find({ recipientUser: userId, isRead: false }, projection)
+        .sort({ createdAt: -1 })
+        .lean<Omit<TServiceMessage, 'recipientUser' | 'initiatorUser'>[]>(),
+      ServiceMessageModel.find({ recipientUser: userId }, projection)
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean<Omit<TServiceMessage, 'recipientUser' | 'initiatorUser'>[]>(),
+    ]);
+
+    const messagesMap = new Map<string, Omit<TServiceMessage, 'recipientUser' | 'initiatorUser'>>();
+
+    for (const message of [...unreadDB, ...latestDB]) {
+      messagesMap.set(String(message._id), message);
+    }
+
+    const messagesDB = [...messagesMap.values()].sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+    );
 
     const messagesAfterDto = messagesDB.map((m) => getAllServiceMessageForUserDto(m));
 
