@@ -4,17 +4,10 @@ import IconRaceType from '../icons/IconRaceType';
 import IconParamsDistance from '../icons/Params/IconParamsDistance';
 import IconParamsAscent from '../icons/Params/IconParamsAscent';
 import IconParamsIncline from '../icons/Params/IconParamsIncline';
+import { SEGMENT_TYPE_LABELS } from '../../assets/segments';
 import { formatDistance, formatElevation, formatIncline } from '../../utils/segment';
 
 import styles from './SegmentParams.module.css';
-
-// Подписи типов сегментов.
-const SEGMENT_TYPE_LABELS = {
-  sprint: 'Спринт',
-  climb: 'Подъём',
-  lap: 'Круг',
-  segment: 'Сегмент',
-};
 
 /**
  * Строка параметров сегмента: тип, дистанция, набор высоты и средний уклон.
@@ -31,7 +24,7 @@ export default function SegmentParams({ params, iconSize = 18, className }) {
       id: 'type',
       Icon: IconRaceType,
       label: 'Тип',
-      value: params?.type ? SEGMENT_TYPE_LABELS[params.type] ?? 'Сегмент' : null,
+      value: params?.type ? (SEGMENT_TYPE_LABELS[params.type] ?? 'Сегмент') : null,
     },
     {
       id: 'distance',

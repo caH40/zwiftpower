@@ -6,7 +6,3 @@ export const statisticsButtons = [
   { id: 4, page: 'riders-racing-score', name: 'RS' },
   { id: 5, page: 'segments', name: 'Сегменты' },
 ];
-export const LeadersGenderButtons = [
-  { id: 0, page: 'male', name: 'Мужчины' },
-  { id: 1, page: 'female', name: 'Женщины' },
-];

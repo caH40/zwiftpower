@@ -11,14 +11,9 @@ import SkeletonTable from '../../components/SkeletonLoading/SkeletonTable/Skelet
 import { HelmetComponent } from '../../components/Helmets/HelmetComponent';
 import IconParamsWorld from '../../components/icons/Params/IconParamsWorld';
 import SegmentParams from '../../components/SegmentParams/SegmentParams';
+import { GENDERS } from '../../assets/genders';
 
 import styles from './Segment.module.css';
-
-// Подписи переключателя пола.
-const GENDERS = [
-  { value: 'male', label: 'Мужчины' },
-  { value: 'female', label: 'Женщины' },
-];
 
 /**
  * Страница сегмента: лучшие результаты всех райдеров на сегменте
