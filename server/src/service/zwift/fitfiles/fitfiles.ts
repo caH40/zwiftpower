@@ -1,6 +1,7 @@
 import { getZwiftRiderService } from '../rider.js';
 import { getActivities } from './activities.js';
 import { filterActivities } from './filter-activities.js';
+import { getEventWeights } from './activity-weights.js';
 import { getFitFilesFromZwift } from './fitfileFromZwift.js';
 import { saveFitFiles } from './fitfilestoDB.js';
 import { handleAndLogError } from '../../../errors/error.js';
@@ -18,29 +19,29 @@ export async function createFitFiles(zwiftId: number): Promise<void> {
       return;
     }
 
-    // исключение активностей которые старше 90 дней и которые есть в БД
+    // исключение активностей которые старше 90 дней, уже сохранены в БД
+    // (в том числе сохранены как активности заезда при обновлении результатов)
     const activitiesFiltered = await filterActivities(activities, zwiftId);
 
-    // запрос данный райдера для получения веса
+    // текущий вес профиля нужен для активностей без заезда (тренировок)
     const rider = await getZwiftRiderService(zwiftId);
+    const profileWeightInGrams = rider?.weight;
 
-    // Вес райдера нужен для расчета удельной мощности. Если вес не получен
-    // (ошибка запроса к ZwiftAPI), то активности не сохраняются: иначе в FitFile
-    // записывается вес 0, а удельная мощность становится Infinity (деление на 0).
-    // Активности будут загружены при следующем обновлении, так как dateLastedActivity
-    // при этом не меняется.
-    const weightInGrams = rider?.weight;
-
-    if (!weightInGrams || !Number.isFinite(weightInGrams) || weightInGrams <= 0) {
-      console.warn(new Date().toLocaleString(), `Не получен вес райдера zwiftId:${zwiftId}, активности не сохранены`); // eslint-disable-line
-      return;
-    }
+    // для активностей заездов вес берётся из протоколов заездов (на момент заезда)
+    const eventIds = activitiesFiltered
+      .map((activity) => activity.eventId)
+      .filter((eventId): eventId is number => eventId != null);
+    const weightsByEventId = await getEventWeights({ zwiftId, eventIds });
 
     // получение данных fitFiles из API Zwift
-    const powers = await getFitFilesFromZwift(activitiesFiltered, weightInGrams);
+    const powers = await getFitFilesFromZwift(
+      activitiesFiltered,
+      profileWeightInGrams,
+      weightsByEventId
+    );
 
-    // при отсутствии данных с fitfiles
-    if (!powers) {
+    // при отсутствии данных с fitfiles (или корректного веса активностей)
+    if (!powers?.length) {
       return;
     }
 
