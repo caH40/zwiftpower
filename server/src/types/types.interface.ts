@@ -83,7 +83,12 @@ interface Additional {
 }
 export interface UserResult extends Omit<
   ZwiftResultSchema,
-  'activityData' | 'profileData' | 'sensorData' | 'wattsPerKg' | 'cpBestEfforts'
+  | 'activityData'
+  | 'profileData'
+  | 'sensorData'
+  | 'wattsPerKg'
+  | 'cpBestEfforts'
+  | 'cpBestEffortsProtocol'
 > {
   activityData: {
     activityId: string;
@@ -109,6 +114,7 @@ export interface UserResult extends Omit<
   };
   wattsPerKg: Additional;
   cpBestEfforts: CpBestEffortsAdditional[];
+  cpBestEffortsProtocol: CpBestEffortsAdditional[]; // CP из протокола Zwift (до пересчёта по FIT-файлу).
 
   eventName?: string;
   eventStart?: number;

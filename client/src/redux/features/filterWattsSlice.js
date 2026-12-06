@@ -1,15 +1,15 @@
 import { createSlice } from '@reduxjs/toolkit';
 
+import { wattsButtons } from '../../assets/filters';
+
 const filterWattsSlice = createSlice({
   name: 'filterWatts',
-  initialState: { value: { name: 'вт/кг', column: 'wattsKg', isActive: true } },
+  initialState: {
+    value: { name: wattsButtons[0].name, column: wattsButtons[0].column, isActive: true },
+  },
   reducers: {
     setWattsCategory(state, action) {
-      const values = [
-        { name: 'вт/кг', column: 'wattsKg' },
-        { name: 'ватты', column: 'watts' },
-      ];
-      state.value = values.find((value) => value.name === action.payload.name) || {};
+      state.value = wattsButtons.find((value) => value.name === action.payload.name) || {};
     },
   },
 });

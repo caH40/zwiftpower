@@ -20,6 +20,7 @@ import ButtonDraw from '../../components/UI/ButtonDraw/ButtonDraw';
 import SegmentsResults from '../../components/SegmentsResults/SegmentsResults';
 import { fetchPrizesByEvent } from '../../redux/features/api/prizes/fetchPrizesByEvent';
 import { resetEventPrizes } from '../../redux/features/api/prizes/prizesSlice';
+import { resetPowerSource } from '../../redux/features/filterPowerSourceSlice';
 
 import styles from './RaceResults.module.css';
 
@@ -48,6 +49,8 @@ function RaceResults({ page = 'results' }) {
   const dispatch = useDispatch();
 
   useEffect(() => {
+    // При открытии страницы всегда показываются данные из FIT-файла.
+    dispatch(resetPowerSource());
     dispatch(
       setSortColumnTable({ columnName: 'Время', isRasing: true, componentId: COMPONENT_ID })
     );

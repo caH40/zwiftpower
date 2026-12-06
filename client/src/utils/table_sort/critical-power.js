@@ -1,3 +1,5 @@
+import { getCpBestEfforts } from '../power-source';
+
 import { sortDsq } from './dsq';
 
 /**
@@ -5,9 +7,10 @@ import { sortDsq } from './dsq';
  * @param {*} data таблица данных
  * @param {*} activeSorting столбец (свойство) по которому происходит сортировка
  * @param {*} powerTarget положение переключателя на значении Ватт или Ватт/кг
+ * @param {'fit' | 'protocol'} powerSource источник данных о мощности
  * @returns отсортированная таблица
  */
-export const sortColumnsCP = (data, activeSorting, powerTarget) => {
+export const sortColumnsCP = (data, activeSorting, powerTarget, powerSource = 'fit') => {
   return [...data].sort((a, b) => {
     // для дисквалифицированного райдера результат в конец массива
     const dsq = sortDsq(a, b);
@@ -15,9 +18,13 @@ export const sortColumnsCP = (data, activeSorting, powerTarget) => {
       return dsq;
     }
 
-    const findValue = (values) =>
-      values.cpBestEfforts.find((cp) => cp.duration === activeSorting.columnName)[powerTarget]
-        .value;
+    const findValue = (values) => {
+      const cp = getCpBestEfforts(values, powerSource).find(
+        (cp) => cp.duration === activeSorting.columnName
+      );
+
+      return cp?.[powerTarget]?.value ?? null;
+    };
 
     const valueA = findValue(a);
     const valueB = findValue(b);

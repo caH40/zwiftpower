@@ -111,3 +111,11 @@
   white-space: wrap;
   max-width: 150px;
 }
+
+/* Ячейка мощности с иконкой источника данных. */
+.powerCell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+

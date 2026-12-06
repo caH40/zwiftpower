@@ -63,7 +63,25 @@ export function addPropertyAddition(results: ZwiftResultSchema[]) {
       duration: cp.duration,
     }));
 
-    return { ...result, activityData, profileData, sensorData, wattsPerKg, cpBestEfforts };
+    /**
+     * изменение свойства cpBestEffortsProtocol (CP из протокола Zwift)
+     */
+    const cpBestEffortsProtocol = (result.cpBestEffortsProtocol ?? []).map((cp) => ({
+      watts: { value: cp.watts, addition: '' },
+      wattsKg: { value: cp.wattsKg, addition: '' },
+      cpLabel: cp.cpLabel,
+      duration: cp.duration,
+    }));
+
+    return {
+      ...result,
+      activityData,
+      profileData,
+      sensorData,
+      wattsPerKg,
+      cpBestEfforts,
+      cpBestEffortsProtocol,
+    };
   });
 
   return setValueMax(resultsNew);

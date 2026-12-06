@@ -9,6 +9,7 @@ import backgroundSlice from '../features/backgroundSlice';
 import filterCategorySlice from '../features/filterCategorySlice';
 import filterGenderSlice from '../features/filterGenderSlice';
 import filterWattsSlice from '../features/filterWattsSlice';
+import filterPowerSourceSlice from '../features/filterPowerSourceSlice';
 import filterSeasonSlice from '../features/filterSeason';
 import columnsCPSlice from '../features/columnsCPSlice';
 import eventsSlice from '../features/api/eventsSlice';
@@ -70,6 +71,7 @@ export default configureStore({
     filterCategory: filterCategorySlice,
     filterGender: filterGenderSlice,
     filterWatts: filterWattsSlice,
+    filterPowerSource: filterPowerSourceSlice,
     filterSeason: filterSeasonSlice,
     columnsCP: columnsCPSlice,
     fetchEventResult: eventResultSlice,

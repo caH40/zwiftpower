@@ -21,6 +21,7 @@ import TdSpeed from '../Td/TdSpeed';
 import NPandVIBox from '../../NPandVIBox/NPandVIBox';
 import TdWeight from '../Td/TdWeight';
 import TeamLogoBox from '../../TeamLogoBox/TeamLogoBox';
+import { getCpBestEfforts, getPowerSource } from '../../../utils/power-source';
 
 import styles from '../Table.module.css';
 
@@ -39,6 +40,7 @@ function TableRaceResults({ results, event }) {
   const [columnActive, setColumnActive] = useState(false);
 
   const columnsCP = useSelector((state) => state.columnsCP.value);
+  const powerSource = useSelector((state) => state.filterPowerSource.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
 
   const [getLeaders, getSweepers] = useLeader(event);
@@ -57,6 +59,9 @@ function TableRaceResults({ results, event }) {
         {resultSortedAndFiltered?.map((result, index) => {
           const profile = result.profileData;
           const isDsq = result.isDisqualification;
+          // CP и источник мощности, выбранные переключателем «фит / протокол».
+          const cpBestEfforts = getCpBestEfforts(result, powerSource);
+          const powerSourceCurrent = getPowerSource(result, powerSource);
 
           return (
             <tr
@@ -99,7 +104,10 @@ function TableRaceResults({ results, event }) {
               <TdGap gap={result.gapPrev} dsq={isDsq} />
               <TdSpeed speed={result.speed} />
 
-              <TdWattsPerKg valueAddition={result.wattsPerKg.addition} />
+              <TdWattsPerKg
+                valueAddition={result.wattsPerKg.addition}
+                powerSource={powerSourceCurrent}
+              />
 
               <td>{tdWatts(result.sensorData.avgWatts.addition)}</td>
               <td>
@@ -115,7 +123,7 @@ function TableRaceResults({ results, event }) {
                 if (column.isVisible) {
                   return (
                     <TdCpWatts
-                      cpBestEfforts={result.cpBestEfforts}
+                      cpBestEfforts={cpBestEfforts}
                       interval={column.interval}
                       key={column.id}
                       id={id}

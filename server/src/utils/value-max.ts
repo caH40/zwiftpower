@@ -1,5 +1,5 @@
 // types
-import { UserResult } from '../types/types.interface.js';
+import { CpBestEffortsAdditional, UserResult } from '../types/types.interface.js';
 
 export function setValueMax(results: UserResult[]) {
   if (!results.length) return [];
@@ -75,32 +75,63 @@ export function setValueMax(results: UserResult[]) {
 }
 
 function setValueMaxCP(results: UserResult[]) {
-  for (let i = 0; i < results[0].cpBestEfforts.length; i++) {
+  // Максимальные значения считаются и для FIT-данных, и для данных из протокола Zwift.
+  setValueMaxCPByKey(results, 'cpBestEfforts');
+  setValueMaxCPByKey(results, 'cpBestEffortsProtocol');
+}
+
+function setValueMaxCPByKey(
+  results: UserResult[],
+  key: 'cpBestEfforts' | 'cpBestEffortsProtocol'
+) {
+  const arrays = results
+    .map((result) => result[key])
+    .filter((array): array is CpBestEffortsAdditional[] => Boolean(array?.length));
+
+  if (!arrays.length) {
+    return;
+  }
+
+  const length = Math.max(...arrays.map((array) => array.length));
+
+  for (let i = 0; i < length; i++) {
     let maxCPWatt = 0;
     let maxCPWattsPerKg = 0;
     // поиск максимального значения
-    for (const result of results) {
-      if (result.cpBestEfforts[i].watts.value > maxCPWatt) {
-        maxCPWatt = result.cpBestEfforts[i].watts.value;
+    for (const array of arrays) {
+      const cp = array[i];
+
+      if (!cp) {
+        continue;
       }
-      if (result.cpBestEfforts[i].wattsKg.value > maxCPWattsPerKg) {
-        maxCPWattsPerKg = result.cpBestEfforts[i].wattsKg.value;
+
+      if (cp.watts.value > maxCPWatt) {
+        maxCPWatt = cp.watts.value;
+      }
+      if (cp.wattsKg.value > maxCPWattsPerKg) {
+        maxCPWattsPerKg = cp.wattsKg.value;
       }
     }
     // присвоение максимального значения
-    for (const result of results) {
-      const valueCPWatt = result.cpBestEfforts[i].watts.value;
-      if (valueCPWatt === maxCPWatt) {
-        result.cpBestEfforts[i].watts.addition = maxCPWatt + 'max';
-      } else {
-        result.cpBestEfforts[i].watts.addition = valueCPWatt ? String(valueCPWatt) : '';
+    for (const array of arrays) {
+      const cp = array[i];
+
+      if (!cp) {
+        continue;
       }
 
-      const valueWattsKg = result.cpBestEfforts[i].wattsKg.value;
-      if (valueWattsKg === maxCPWattsPerKg) {
-        result.cpBestEfforts[i].wattsKg.addition = maxCPWattsPerKg + 'max';
+      const valueCPWatt = cp.watts.value;
+      if (valueCPWatt === maxCPWatt) {
+        cp.watts.addition = maxCPWatt + 'max';
       } else {
-        result.cpBestEfforts[i].wattsKg.addition = valueWattsKg ? String(valueWattsKg) : '';
+        cp.watts.addition = valueCPWatt ? String(valueCPWatt) : '';
+      }
+
+      const valueWattsKg = cp.wattsKg.value;
+      if (valueWattsKg === maxCPWattsPerKg) {
+        cp.wattsKg.addition = maxCPWattsPerKg + 'max';
+      } else {
+        cp.wattsKg.addition = valueWattsKg ? String(valueWattsKg) : '';
       }
     }
   }

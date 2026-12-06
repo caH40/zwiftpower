@@ -1,0 +1,10 @@
+.box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 15px;
+  align-items: center;
+}
+
+.group {
+  display: flex;
+}

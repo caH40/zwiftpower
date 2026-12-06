@@ -15,6 +15,7 @@ const defaultSorting = { columnName: 'Время', isRasing: true };
 export const useSortResults = (results, typeRaceCustom) => {
   const filterCategory = useSelector((state) => state.filterCategory.value);
   const filterWatts = useSelector((state) => state.filterWatts.value);
+  const powerSource = useSelector((state) => state.filterPowerSource.value);
   const activeSortingDB = useSelector((state) => state.sortTable.activeSorting);
   const activeSorting = activeSortingDB || defaultSorting;
 
@@ -28,7 +29,12 @@ export const useSortResults = (results, typeRaceCustom) => {
       );
     }
 
-    const sortedAndFilteredResults = sortTable(filteredResults, activeSorting, filterWatts);
+    const sortedAndFilteredResults = sortTable(
+      filteredResults,
+      activeSorting,
+      filterWatts,
+      powerSource
+    );
 
     // условия для показа отставаний по общему времени
     if (
@@ -50,7 +56,7 @@ export const useSortResults = (results, typeRaceCustom) => {
     }
 
     return sortedAndFilteredResults;
-  }, [filterCategory, filterWatts, activeSorting, results]);
+  }, [filterCategory, filterWatts, powerSource, activeSorting, results]);
 
   return resultSortedAndFiltered;
 };

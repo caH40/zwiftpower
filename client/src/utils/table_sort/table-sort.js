@@ -4,8 +4,12 @@ import { sortColumnsTime } from './time-total';
 
 /**
  * Сортировка таблицы в зависимости от выбранного столбца и направления (возрастание/убывание)
+ * @param {*} data таблица данных
+ * @param {*} activeSorting выбранный столбец и направление сортировки
+ * @param {*} filterWatts положение переключателя вт/кг — ватты
+ * @param {'fit' | 'protocol'} powerSource источник данных о мощности
  */
-export const sortTable = (data, activeSorting, filterWatts) => {
+export const sortTable = (data, activeSorting, filterWatts, powerSource = 'fit') => {
   // Сортировка не применяется, пока не выбрано направление/столбец (например, при первом рендере).
   if (!activeSorting) {
     return data;
@@ -22,6 +26,6 @@ export const sortTable = (data, activeSorting, filterWatts) => {
       return sortCategory(data, activeSorting);
 
     default:
-      return sortColumnsCP(data, activeSorting, powerTarget);
+      return sortColumnsCP(data, activeSorting, powerTarget, powerSource);
   }
 };
