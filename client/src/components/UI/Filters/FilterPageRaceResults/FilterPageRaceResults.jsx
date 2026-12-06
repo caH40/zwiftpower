@@ -1,4 +1,5 @@
 import { NavLink, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 
 import { raceResultsBtn } from '../../../../assets/navigate-buttons';
 import { getButtonClasses } from '../../../../utils/buttonClasses';
@@ -8,13 +9,18 @@ import styles from '../ButtonForFilter/ButtonForFilter.module.css';
 /**
  * Навигация по страницам заезда: результаты, сегменты и сход.
  * У каждой страницы свой URL, активная ссылка определяется по маршруту.
+ * Кнопка «Сход» показывается только если в заезде есть сошедшие райдеры.
  */
 function FilterPageRaceResults() {
   const { eventId } = useParams();
+  const resultsPrepared = useSelector((state) => state.fetchEventResult.resultsPrepared) ?? [];
+
+  const hasDnf = resultsPrepared.some((result) => result.disqualification === 'DNF');
+  const pages = raceResultsBtn.filter((page) => page.column !== 'dnf' || hasDnf);
 
   return (
     <nav>
-      {raceResultsBtn.map((pageNested, index) => (
+      {pages.map((pageNested, index) => (
         <NavLink
           key={pageNested.id}
           to={`/race/${pageNested.column}/${eventId}`}
@@ -22,7 +28,7 @@ function FilterPageRaceResults() {
             getButtonClasses({
               styles,
               index,
-              quantityBtn: raceResultsBtn.length,
+              quantityBtn: pages.length,
               isActive,
             })
           }
