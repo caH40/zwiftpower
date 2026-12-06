@@ -1,4 +1,5 @@
 .button {
+  display: inline-block;
   font-family: 'Roboto';
   font-weight: 700;
   font-size: 14px;
@@ -10,6 +11,7 @@
   user-select: none;
   background-color: var(--color-text-main);
   color: var(--color-text-dark);
+  text-decoration: none;
 }
 .button:not(.active) {
   color: var(--color-border-minor);
