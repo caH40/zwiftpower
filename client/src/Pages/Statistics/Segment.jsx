@@ -14,6 +14,7 @@ import IconParamsWorld from '../../components/icons/Params/IconParamsWorld';
 import IconParamsDistance from '../../components/icons/Params/IconParamsDistance';
 import IconParamsAscent from '../../components/icons/Params/IconParamsAscent';
 import IconParamsIncline from '../../components/icons/Params/IconParamsIncline';
+import { formatDistance, formatElevation, formatIncline } from '../../utils/segment';
 
 import styles from './Segment.module.css';
 
@@ -30,36 +31,6 @@ const SEGMENT_TYPE_LABELS = {
   lap: 'Круг',
   segment: 'Сегмент',
 };
-
-/**
- * Дистанция сегмента в километрах.
- *
- * @param {number|null} distance - Дистанция, км.
- * @returns {string} Форматированная дистанция.
- */
-function formatDistance(distance) {
-  return distance != null ? `${distance.toFixed(2)} км` : '—';
-}
-
-/**
- * Набор высоты на сегменте.
- *
- * @param {number|null} elevation - Набор высоты, м.
- * @returns {string} Форматированный набор высоты.
- */
-function formatElevation(elevation) {
-  return elevation != null ? `${Math.round(elevation)} м` : '—';
-}
-
-/**
- * Средний уклон сегмента.
- *
- * @param {number|null} incline - Уклон, %.
- * @returns {string} Форматированный уклон.
- */
-function formatIncline(incline) {
-  return incline != null ? `${incline.toFixed(1)} %` : '—';
-}
 
 /**
  * Страница сегмента: лучшие результаты всех райдеров на сегменте
@@ -86,6 +57,34 @@ export default function Segment() {
 
   const rows = (gender === 'female' ? segmentPage?.female : segmentPage?.male) ?? [];
   const rowsTotal = (gender === 'female' ? segmentPage?.femaleTotal : segmentPage?.maleTotal) ?? 0;
+
+  // Параметры сегмента: показываются только те, у которых есть значение.
+  const params = [
+    {
+      id: 'type',
+      Icon: IconRaceType,
+      label: 'Тип',
+      value: segment?.type ? SEGMENT_TYPE_LABELS[segment.type] ?? 'Сегмент' : null,
+    },
+    {
+      id: 'distance',
+      Icon: IconParamsDistance,
+      label: 'Дистанция',
+      value: formatDistance(segment?.distanceInKilometers),
+    },
+    {
+      id: 'elevation',
+      Icon: IconParamsAscent,
+      label: 'Набор высоты',
+      value: formatElevation(segment?.elevationGainInMeters),
+    },
+    {
+      id: 'incline',
+      Icon: IconParamsIncline,
+      label: 'Средний уклон',
+      value: formatIncline(segment?.avgInclineInPercent),
+    },
+  ].filter((param) => param.value != null);
 
   return (
     <section>
@@ -119,36 +118,15 @@ export default function Segment() {
         </div>
       )}
 
-      {segment && (
+      {segment && !!params.length && (
         <div className={styles.stats}>
-          <div className={styles.stat}>
-            <IconRaceType squareSize={18} />
-            <span className={styles.statLabel}>Тип</span>
-            <span className={styles.statValue}>
-              {SEGMENT_TYPE_LABELS[segment.type] ?? 'Сегмент'}
-            </span>
-          </div>
-          <div className={styles.stat}>
-            <IconParamsDistance squareSize={18} />
-            <span className={styles.statLabel}>Дистанция</span>
-            <span className={styles.statValue}>
-              {formatDistance(segment.distanceInKilometers)}
-            </span>
-          </div>
-          <div className={styles.stat}>
-            <IconParamsAscent squareSize={18} />
-            <span className={styles.statLabel}>Набор высоты</span>
-            <span className={styles.statValue}>
-              {formatElevation(segment.elevationGainInMeters)}
-            </span>
-          </div>
-          <div className={styles.stat}>
-            <IconParamsIncline squareSize={18} />
-            <span className={styles.statLabel}>Средний уклон</span>
-            <span className={styles.statValue}>
-              {formatIncline(segment.avgInclineInPercent)}
-            </span>
-          </div>
+          {params.map(({ id, Icon, label, value }) => (
+            <div className={styles.stat} key={id}>
+              <Icon squareSize={18} />
+              <span className={styles.statLabel}>{label}</span>
+              <span className={styles.statValue}>{value}</span>
+            </div>
+          ))}
         </div>
       )}
 
