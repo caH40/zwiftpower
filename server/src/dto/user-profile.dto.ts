@@ -3,7 +3,6 @@ import { UserProfileFetch } from '../common/types/userProfile.interface.js';
 import { PowerCurveSchema, TUserStreams } from '../types/model.interface.js';
 import { TTeamAppearance } from '../types/team.types.js';
 import { Profile, StreamEnabled } from '../types/types.interface.js';
-import { addWeightInGramsToPowerCurve } from '../utils/power-curve-weights.js';
 
 /**
  *  Подготавливает данные профайла для отправки на клиент
@@ -21,7 +20,7 @@ export const userProfileDto = ({
   streams?: TUserStreams;
   teamAppearance?: TTeamAppearance;
 }) => {
-  const powerCurveForResponse: PowerCurveSchema | null = addWeightInGramsToPowerCurve(powerCurve);
+  const powerCurveForResponse: PowerCurveSchema | null = powerCurve ? { ...powerCurve } : null;
 
   const profileForResponse: Profile = { ...profile };
 

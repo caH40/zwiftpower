@@ -26,7 +26,7 @@ const buildPowerCurve = (
   }) as PowerCurveSchema;
 
 describe('userPowerDto', () => {
-  test('сохраняет вес точки, если он уже есть', () => {
+  test('сохраняет вес точки кривой, если он есть', () => {
     const powerCurve = buildPowerCurve(
       [point(5, 500, 111)],
       [{ ...point(5, 10, 111), weightInGrams: 50000 }]
@@ -37,16 +37,8 @@ describe('userPowerDto', () => {
     expect(result.powerCurve?.pointsWattsPerKg[0].weightInGrams).toBe(50000);
   });
 
-  test('вычисляет вес по ваттам и вт/кг одного и того же заезда', () => {
+  test('не вычисляет вес по ваттам и вт/кг (приблизительный вес не подставляется)', () => {
     const powerCurve = buildPowerCurve([point(5, 590, 111)], [point(5, 10, 111)]);
-
-    const result = userPowerDto({ powerCurve, powerFromEvents: [] });
-
-    expect(result.powerCurve?.pointsWattsPerKg[0].weightInGrams).toBe(59000);
-  });
-
-  test('не вычисляет вес, если максимумы из разных заездов', () => {
-    const powerCurve = buildPowerCurve([point(5, 590, 111)], [point(5, 10, 222)]);
 
     const result = userPowerDto({ powerCurve, powerFromEvents: [] });
 
