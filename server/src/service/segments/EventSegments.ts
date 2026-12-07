@@ -19,10 +19,10 @@ import {
   TSegmentBestResult,
   TSegmentRiderProfile,
   TSegmentsBestResults,
+  TZwiftSegmentResult,
 } from '../../types/segments.types.js';
 
-// Запас окна запроса результатов до старта и после окончания заезда.
-const WINDOW_BEFORE_MS = 10 * 60 * 1000;
+// Запас окна запроса результатов после окончания заезда.
 const WINDOW_AFTER_MS = 60 * 60 * 1000;
 // Длительность заезда по умолчанию, если в БД нет данных.
 const DEFAULT_EVENT_DURATION_MS = 4 * 60 * 60 * 1000;
@@ -227,40 +227,72 @@ export class EventSegmentsService {
   /**
    * Получение результатов прохождения сегментов заезда из API Zwift и сохранение в БД.
    * Выполняется при обновлении результатов заезда.
+   * Запрос выполняется отдельно по каждой подгруппе — с момента её старта, поэтому
+   * разминочные прохождения сегментов до старта в зачёт заезда не попадают.
    *
    * @param {Object} params - Параметры запроса.
    * @param {number} params.eventId - Id заезда в Zwift.
    */
   async saveEventSegments({ eventId }: { eventId: number }): Promise<void> {
-    const { event, from, to, lapsLimit } = await this.getEventWindow(eventId);
-    const segments = await this.getEventSegments(event);
-    const participantIds = await this.getParticipantIds(event._id);
+    const { event, to, lapsLimit } = await this.getEventWindow(eventId);
+    const participantsBySubgroup = await this.getParticipantsBySubgroup(event._id);
 
     // Пока результаты заезда не сохранены в БД, участники неизвестны: сегменты не сохраняем,
     // иначе в таблицы попадут райдеры, не участвовавшие в заезде.
-    if (!participantIds.size) {
+    if (!participantsBySubgroup.size) {
       return;
     }
 
-    const results = await getSegmentResults({
-      segmentIds: [...segments.keys()],
-      from,
-      to,
-    });
+    const segmentsByRoute = await this.getSegmentsByRoute(event);
+    // Прохождения сегментов участниками подгрупп в окне от старта подгруппы.
+    const collected: Array<{ result: TZwiftSegmentResult; segment: TSegmentInfo }> = [];
 
-    const eventResults = results.filter(
-      (result) =>
-        segments.has(result.segmentId) && participantIds.has(result.athleteId)
-    );
+    for (const subgroup of event.eventSubgroups ?? []) {
+      const startMs = this.toMs(subgroup.eventSubgroupStart);
+      const participants = participantsBySubgroup.get(subgroup.id);
+      const segments = segmentsByRoute.get(subgroup.routeId ?? -1);
+
+      if (!startMs || !participants?.size || !segments?.size) {
+        continue;
+      }
+
+      // Окно запроса начинается со старта подгруппы: прохождения до её старта
+      // (разминка на маршруте) в зачёт заезда не идут. Подгруппы стартуют в разное время,
+      // поэтому запрос выполняется отдельно по каждой подгруппе.
+      const results = await getSegmentResults({
+        segmentIds: [...segments.keys()],
+        from: new Date(startMs),
+        to,
+      });
+
+      for (const result of results) {
+        const segment = segments.get(result.segmentId);
+
+        if (!segment || !participants.has(result.athleteId)) {
+          continue;
+        }
+
+        collected.push({ result, segment });
+      }
+    }
 
     // Нумерация прохождений сегмента (кругов) для каждого атлета отдельно.
     // Прохождения сверх количества кругов заезда (райдер продолжил кататься по маршруту
     // после финиша) не сохраняются.
     const attempts = new Map<string, number>();
+    const seenResults = new Set<string>();
     const rows: TNewSegmentResult[] = [];
 
-    for (const result of eventResults.sort((a, b) => a.ts - b.ts)) {
-      const segment = segments.get(result.segmentId);
+    for (const { result, segment } of collected.sort((a, b) => a.result.ts - b.result.ts)) {
+      // Одно прохождение сегмента атлетом может прийти в ответе дважды.
+      const resultKey = `${result.segmentId}:${result.athleteId}:${result.ts}`;
+
+      if (seenResults.has(resultKey)) {
+        continue;
+      }
+
+      seenResults.add(resultKey);
+
       const attemptKey = `${result.segmentId}:${result.athleteId}`;
       const lap = (attempts.get(attemptKey) ?? 0) + 1;
       attempts.set(attemptKey, lap);
@@ -272,8 +304,8 @@ export class EventSegmentsService {
       rows.push({
         eventId,
         segmentId: result.segmentId,
-        segmentName: segment?.name ?? null,
-        segmentOrder: segment?.order ?? 0,
+        segmentName: segment.name,
+        segmentOrder: segment.order,
         profileId: result.athleteId,
         firstName: result.firstName,
         lastName: result.lastName,
@@ -286,12 +318,10 @@ export class EventSegmentsService {
       });
     }
 
-    const resultsDB = rows;
-
     await SegmentResult.deleteMany({ eventId });
 
-    for (let index = 0; index < resultsDB.length; index += INSERT_BATCH_SIZE) {
-      await SegmentResult.insertMany(resultsDB.slice(index, index + INSERT_BATCH_SIZE), {
+    for (let index = 0; index < rows.length; index += INSERT_BATCH_SIZE) {
+      await SegmentResult.insertMany(rows.slice(index, index + INSERT_BATCH_SIZE), {
         ordered: false,
       });
     }
@@ -336,7 +366,7 @@ export class EventSegmentsService {
       })
     );
 
-    const from = new Date(startMs - WINDOW_BEFORE_MS);
+    const from = new Date(startMs);
     const to = new Date(Math.max(endMs, startMs + DEFAULT_EVENT_DURATION_MS) + WINDOW_AFTER_MS);
 
     // Количество кругов заезда: по нему отсекаются прохождения сегментов после финиша.
@@ -349,9 +379,11 @@ export class EventSegmentsService {
    * Сегменты заезда из справочника Zwift по маршрутам подгрупп.
    *
    * @param {TEventDB} event - Данные заезда.
-   * @returns {Promise<Map<string, TSegmentInfo>>} Сегменты заезда.
+   * @returns {Promise<Map<number, Map<string, TSegmentInfo>>>} Сегменты по каждому маршруту.
    */
-  private async getEventSegments(event: TEventDB): Promise<Map<string, TSegmentInfo>> {
+  private async getSegmentsByRoute(
+    event: TEventDB
+  ): Promise<Map<number, Map<string, TSegmentInfo>>> {
     const routeIds = [
       ...new Set(
         (event.eventSubgroups ?? [])
@@ -364,10 +396,14 @@ export class EventSegmentsService {
       throw new Error(`У заезда ${event.id} не определены маршруты подгрупп`);
     }
 
+    const segmentsByRoute = new Map<number, Map<string, TSegmentInfo>>();
+
+    for (const routeId of routeIds) {
+      segmentsByRoute.set(routeId, new Map());
+    }
+
     const segmentsCatalogService = new SegmentsCatalogService();
     const segmentsDB = await segmentsCatalogService.getForRoutes(routeIds);
-
-    const segments = new Map<string, TSegmentInfo>();
 
     for (const segment of segmentsDB) {
       // Сегменты без названия в справочнике Zwift — это внутренние участки дорог
@@ -376,33 +412,53 @@ export class EventSegmentsService {
         continue;
       }
 
-      segments.set(segment.id, { name: segment.name, order: segment.order });
+      for (const routeId of segment.onRoutes ?? []) {
+        segmentsByRoute.get(routeId)?.set(segment.id, {
+          name: segment.name,
+          order: segment.order,
+        });
+      }
     }
 
-    if (!segments.size) {
+    const segmentsCount = [...segmentsByRoute.values()].reduce(
+      (count, segments) => count + segments.size,
+      0
+    );
+
+    if (!segmentsCount) {
       throw new Error(`Не найдены сегменты для маршрутов заезда ${event.id}`);
     }
 
-    return segments;
+    return segmentsByRoute;
   }
 
   /**
-   * Id участников заезда (по сохранённым результатам заезда).
+   * Участники заезда по подгруппам (по сохранённым результатам заезда).
    *
    * @param {Types.ObjectId} zwiftEventId - _id заезда в БД сайта.
-   * @returns {Promise<Set<number>>} Id атлетов.
+   * @returns {Promise<Map<number, Set<number>>>} Id подгруппы Zwift → id атлетов.
    */
-  private async getParticipantIds(zwiftEventId: Types.ObjectId): Promise<Set<number>> {
+  private async getParticipantsBySubgroup(
+    zwiftEventId: Types.ObjectId
+  ): Promise<Map<number, Set<number>>> {
     const results = await ZwiftResult.find(
       { zwiftEventId },
-      { profileId: true, _id: false }
-    ).lean<{ profileId: number | null }[]>();
+      { profileId: true, eventSubgroupId: true, _id: false }
+    ).lean<{ profileId: number | null; eventSubgroupId: number | null }[]>();
 
-    return new Set(
-      results
-        .map((result) => result.profileId)
-        .filter((profileId): profileId is number => profileId != null)
-    );
+    const participants = new Map<number, Set<number>>();
+
+    for (const result of results) {
+      if (result.profileId == null || result.eventSubgroupId == null) {
+        continue;
+      }
+
+      const athletes = participants.get(result.eventSubgroupId) ?? new Set<number>();
+      athletes.add(result.profileId);
+      participants.set(result.eventSubgroupId, athletes);
+    }
+
+    return participants;
   }
 
   /**
