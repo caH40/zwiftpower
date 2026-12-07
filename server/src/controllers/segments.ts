@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 
 import { handleErrorInController } from '../errors/error.js';
+import { checkEventOrganizerAccess } from '../service/moderator-club.js';
 import { EventSegmentsService } from '../service/segments/EventSegments.js';
 import { EventSegmentsLiveService } from '../service/segments/EventSegmentsLive.js';
 import { SegmentsCatalogService } from '../service/segments/SegmentsCatalog.js';
@@ -128,6 +129,7 @@ export class SegmentsController {
 
   /**
    * Обновление онлайн-результатов по сегментам текущего заезда из API Zwift.
+   * Доступно организатору заезда, модераторам его клубов и админу.
    */
   public refreshLiveSegments = async (
     req: Request,
@@ -135,6 +137,9 @@ export class SegmentsController {
   ): Promise<Response | void> => {
     try {
       const eventId = this.parseId(req.params.eventId, 'eventId');
+      const { userId } = req.params;
+
+      await checkEventOrganizerAccess({ userId, eventId });
 
       const response = await this.eventSegmentsLiveService.refreshLiveSegments({ eventId });
 

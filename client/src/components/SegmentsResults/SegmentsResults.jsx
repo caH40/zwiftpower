@@ -6,7 +6,6 @@ import PopupSegmentsAthlete from '../PopupSegmentsAthlete/PopupSegmentsAthlete';
 import SkeletonTable from '../SkeletonLoading/SkeletonTable/SkeletonTable';
 import Button from '../UI/Button/Button';
 import IconOpenClose from '../icons/IconOpenClose';
-import { useUserRole } from '../../hook/useUserRole';
 import { getAlert } from '../../redux/features/alertMessageSlice';
 import {
   fetchSegmentsBest,
@@ -66,16 +65,26 @@ function getLapNumbers(segments) {
  *
  * @param {Object} props - Пропсы компонента.
  * @param {string|number} props.eventId - Id заезда в Zwift.
+ * @param {Object} [props.event] - Данные заезда (организатор, клуб).
  */
-export default function SegmentsResults({ eventId }) {
+export default function SegmentsResults({ eventId, event }) {
   const dispatch = useDispatch();
   const { best, bestStatus, live, liveStatus, error } = useSelector(
     (state) => state.segments
   );
 
-  // Управление онлайн-сегментами доступно администратору, организатору и модератору клуба.
-  const { isAdmin, isOrganizer, isClubModerator } = useUserRole();
-  const canManageLive = isAdmin || isOrganizer || isClubModerator;
+  // Управление онлайн-сегментами: админ, организатор этого заезда и модераторы клуба заезда.
+  const { role, organizer, moderator } = useSelector(
+    (state) => state.checkAuth.value.user
+  );
+  const isAdmin = role === 'admin';
+  const isEventOrganizer = Boolean(
+    organizer && event?.organizerId && String(event.organizerId) === String(organizer)
+  );
+  const isEventModerator = Boolean(
+    moderator?.clubs?.includes(event?.microserviceExternalResourceId)
+  );
+  const canManageLive = isAdmin || isEventOrganizer || isEventModerator;
 
   // Id атлета, для которого открывается окно с результатами по сегментам.
   const [athleteId, setAthleteId] = useState(null);
