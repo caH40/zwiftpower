@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import classnames from 'classnames/bind';
 
 import IconOpenClose from '../../icons/IconOpenClose';
@@ -32,6 +33,9 @@ const VISIBLE_RESULTS_COUNT = 10;
 export default function TableSegments({ segment, results, onRiderClick }) {
   // Раскрыта ли скрытая часть таблицы.
   const [isOpened, setIsOpened] = useState(false);
+
+  // zwiftId авторизованного райдера для подсвечивания его результата.
+  const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
 
   // Сортировка по времени: сначала лучший результат.
   const sortedResults = [...(results ?? segment.results ?? [])].sort(
@@ -69,7 +73,7 @@ export default function TableSegments({ segment, results, onRiderClick }) {
       <tbody>
         {visibleResults.map((result, index) => (
           <tr
-            className={styles.hover}
+            className={cx('hover', { current: zwiftId === result.athleteId })}
             key={result.athleteId}
             onClick={(e) => {
               // Клик по ссылке райдера ведёт в профиль и не открывает окно сегментов.

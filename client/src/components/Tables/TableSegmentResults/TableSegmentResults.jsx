@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import classnames from 'classnames/bind';
 
 import IconOpenClose from '../../icons/IconOpenClose';
@@ -32,6 +33,9 @@ export default function TableSegmentResults({ results, caption }) {
   // Раскрыта ли скрытая часть таблицы.
   const [isOpened, setIsOpened] = useState(false);
 
+  // zwiftId авторизованного райдера для подсвечивания его результата.
+  const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
+
   const hasHiddenResults = results.length > VISIBLE_RESULTS_COUNT;
   const visibleResults = isOpened ? results : results.slice(0, VISIBLE_RESULTS_COUNT);
 
@@ -51,7 +55,10 @@ export default function TableSegmentResults({ results, caption }) {
 
       <tbody>
         {visibleResults.map((result) => (
-          <tr className={styles.hover} key={result.athleteId}>
+          <tr
+            className={cx('hover', { current: zwiftId === result.athleteId })}
+            key={result.athleteId}
+          >
             <td>{result.place}</td>
             <td>
               <FinishTime time={secondesToTimeThousandths(result.elapsedSeconds * 1000)} />
