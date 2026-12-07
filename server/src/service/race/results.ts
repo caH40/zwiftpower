@@ -2,6 +2,7 @@ import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
 import { getResultsCatchup } from '../preparation/catchup.js';
 import { getResultsClassicCommon } from '../preparation/classic-common.js';
 import { getResultsClassicGroups } from '../preparation/classic-groups.js';
+import { getCurrentDocsOnPage } from '../../utils/pagination.js';
 
 // types
 import { EventWithSubgroup } from '../../types/types.interface.js';
@@ -9,10 +10,24 @@ import { eventResultsDto } from '../../dto/eventResults.dto.js';
 import { addRacingScores } from '../preparation/racingscore.js';
 import { addTeamAppearance } from '../preparation/teamAppearance.js';
 
+// Количество результатов заезда на одной странице пагинации.
+const RESULTS_ON_PAGE = 50;
+
+/**
+ * Параметры пагинации результатов заезда.
+ */
+type TResultsPagination = {
+  page?: number; // номер страницы (1...), без номера отдаются все результаты
+  isDnf?: boolean; // страница результатов сошедших райдеров (вкладка «Сход»)
+};
+
 /**
  * Получение результатов райдеров в Эвенте из БД
  */
-export async function getResultsService(eventId: number) {
+export async function getResultsService(
+  eventId: number,
+  { page, isDnf }: TResultsPagination = {}
+) {
   const eventDB = await ZwiftEvent.findOne({ id: eventId })
     .populate('eventSubgroups')
     .populate({ path: 'seriesId', select: ['name', 'urlSlug'] })
@@ -43,8 +58,35 @@ export async function getResultsService(eventId: number) {
   // Добавление данных стилизации иконки команды в результаты.
   const resultsWithTeamAppearance = await addTeamAppearance(eventPrepared.results);
 
+  const message = 'Эвент с результаты заезда';
+
+  // Без номера страницы отдаются все результаты (редактирование результатов, розыгрыши призов).
+  if (!page) {
+    return eventResultsDto({
+      event: { ...eventPrepared, results: resultsWithTeamAppearance },
+      message,
+    });
+  }
+
+  // Вкладки «Результаты» и «Сход» пагинируются отдельно.
+  const resultsDnf = resultsWithTeamAppearance.filter(
+    (result) => result.disqualification === 'DNF'
+  );
+  const results = resultsWithTeamAppearance.filter(
+    (result) => result.disqualification !== 'DNF'
+  );
+
+  const { currentDocs, currentPage, quantityPages } = getCurrentDocsOnPage(
+    isDnf ? resultsDnf : results,
+    page,
+    RESULTS_ON_PAGE
+  );
+
   return eventResultsDto({
-    event: { ...eventPrepared, results: resultsWithTeamAppearance },
-    message: 'Эвент с результаты заезда',
+    event: { ...eventPrepared, results: currentDocs },
+    message,
+    quantityPages,
+    currentPage,
+    dnfTotal: resultsDnf.length,
   });
 }

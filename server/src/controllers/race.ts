@@ -206,12 +206,18 @@ export async function deleteEventAndResults(req: Request, res: Response) {
 }
 
 /**
- * Получение Эвента и результатов райдеров в Эвенте из БД
+ * Получение Эвента и результатов райдеров в Эвенте из БД.
+ * Результаты пагинируются по 50 на страницу при передаче номера страницы `page`,
+ * `dnf=true` — страница результатов сошедших райдеров.
  */
 export async function getResults(req: Request, res: Response) {
   try {
     const { eventId } = req.params;
-    const eventResults = await getResultsService(+eventId);
+    const { page, dnf } = req.query as { page?: string; dnf?: string };
+    const pageNumber = page && Number(page) > 0 ? Math.trunc(Number(page)) : undefined;
+    const isDnf = dnf === 'true';
+
+    const eventResults = await getResultsService(+eventId, { page: pageNumber, isDnf });
     res.status(200).json(eventResults);
   } catch (error) {
     handleAndLogError(error);

@@ -5,15 +5,29 @@ import axios from 'axios';
 import { getAlert } from '../alertMessageSlice';
 import { serverExpress } from '../../../config/environment';
 
+// Результаты заезда: без параметров пагинации отдаются все, с номером страницы — по 50.
 export const fetchResultEvent = createAsyncThunk(
   'eventGet/fetchResultEvent',
-  async function (eventId, thunkAPI) {
+  async function (payload, thunkAPI) {
+    // Поддерживаются оба варианта вызова: id заезда и объект с параметрами пагинации.
+    const { eventId, page, dnf } =
+      typeof payload === 'object' && payload !== null ? payload : { eventId: payload };
+
     try {
+      const params = {};
+      if (page) {
+        params.page = page;
+      }
+      if (dnf) {
+        params.dnf = true;
+      }
+
       const response = await axios({
         url: `${serverExpress}/api/race/results/${eventId}`,
         method: 'get',
+        params,
       });
-      return response.data.event;
+      return response.data;
     } catch (error) {
       const message = error.response.data.message || error.message;
       thunkAPI.dispatch(getAlert({ message, type: 'error', isOpened: true }));
@@ -28,6 +42,9 @@ const eventResultSlice = createSlice({
     eventData: {},
     resultsRow: [],
     resultsPrepared: [],
+    quantityPages: 1,
+    currentPage: 1,
+    dnfTotal: 0,
     status: null,
     error: null,
   },
@@ -36,6 +53,9 @@ const eventResultSlice = createSlice({
       state.eventData = {};
       state.resultsRow = [];
       state.resultsPrepared = [];
+      state.quantityPages = 1;
+      state.currentPage = 1;
+      state.dnfTotal = 0;
     },
   },
   extraReducers: (builder) => {
@@ -45,11 +65,15 @@ const eventResultSlice = createSlice({
     });
     builder.addCase(fetchResultEvent.fulfilled, (state, action) => {
       state.status = 'resolved';
-      const { results, ...eventRow } = action.payload;
+      const { event, quantityPages, currentPage, dnfTotal } = action.payload;
+      const { results, ...eventRow } = event;
 
       state.resultsPrepared = results;
       state.resultsRow = results;
       state.eventData = eventRow;
+      state.quantityPages = quantityPages ?? 1;
+      state.currentPage = currentPage ?? 1;
+      state.dnfTotal = dnfTotal ?? 0;
     });
     builder.addCase(fetchResultEvent.rejected, (state, action) => {
       state.status = 'rejected';

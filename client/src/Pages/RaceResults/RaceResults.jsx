@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -21,6 +21,7 @@ import SegmentsResults from '../../components/SegmentsResults/SegmentsResults';
 import { fetchPrizesByEvent } from '../../redux/features/api/prizes/fetchPrizesByEvent';
 import { resetEventPrizes } from '../../redux/features/api/prizes/prizesSlice';
 import { resetPowerSource } from '../../redux/features/filterPowerSourceSlice';
+import Pagination from '../../components/UI/Pagination/Pagination';
 
 import styles from './RaceResults.module.css';
 
@@ -35,17 +36,34 @@ const COMPONENT_ID = 'RaceResults';
  * @param {'results' | 'segments' | 'dnf'} [props.page] - Отображаемая страница заезда.
  */
 function RaceResults({ page = 'results' }) {
+  const { eventId } = useParams();
+
   const {
     eventData,
     resultsPrepared,
+    quantityPages,
     status: statusFetchResults,
   } = useSelector((state) => state.fetchEventResult);
   const pageCurrent = page;
   const { eventPrizes } = useSelector((state) => state.prizes);
 
+  // Номер страницы пагинации для вкладок «Результаты» и «Сход» (по 50 результатов).
+  const [pageNumber, setPageNumber] = useState(1);
+  const [pageNumberDnf, setPageNumberDnf] = useState(1);
+  const isDnf = pageCurrent === 'dnf';
+  const pageNested = isDnf ? pageNumberDnf : pageNumber;
+  const setPageNested = isDnf ? setPageNumberDnf : setPageNumber;
+
+  // При переходе на другой заезд пагинация начинается с первой страницы.
+  const [eventIdCurrent, setEventIdCurrent] = useState(eventId);
+  if (eventIdCurrent !== eventId) {
+    setEventIdCurrent(eventId);
+    setPageNumber(1);
+    setPageNumberDnf(1);
+  }
+
   useTitle('Результаты заезда');
 
-  const { eventId } = useParams();
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -54,7 +72,6 @@ function RaceResults({ page = 'results' }) {
     dispatch(
       setSortColumnTable({ columnName: 'Время', isRasing: true, componentId: COMPONENT_ID })
     );
-    dispatch(fetchResultEvent(eventId));
     dispatch(fetchPrizesByEvent({ eventId }));
 
     return () => {
@@ -64,6 +81,11 @@ function RaceResults({ page = 'results' }) {
       dispatch(resetEventPrizes());
     };
   }, [eventId, dispatch]);
+
+  // Результаты заезда постранично, для вкладки «Сход» — только сошедшие райдеры.
+  useEffect(() => {
+    dispatch(fetchResultEvent({ eventId, page: pageNested, dnf: isDnf }));
+  }, [eventId, pageNested, isDnf, dispatch]);
 
   useEffect(() => {
     if (['classicGroup', 'newbies'].includes(eventData.typeRaceCustom)) {
@@ -139,6 +161,13 @@ function RaceResults({ page = 'results' }) {
                 modifiedResults={eventData.modifiedResults}
               />
             </section>
+            {quantityPages > 1 && (
+              <Pagination
+                quantityPages={quantityPages}
+                page={pageNested}
+                setPage={setPageNested}
+              />
+            )}
           </>
         )}
 
@@ -146,7 +175,7 @@ function RaceResults({ page = 'results' }) {
 
         {pageCurrent === 'segments' && (
           <section className={styles.wrapper__wide}>
-            <SegmentsResults eventId={eventId} />
+            <SegmentsResults eventId={eventId} event={eventData} />
           </section>
         )}
 
@@ -163,6 +192,13 @@ function RaceResults({ page = 'results' }) {
                 modifiedResults={eventData.modifiedResults}
               />
             </section>
+            {quantityPages > 1 && (
+              <Pagination
+                quantityPages={quantityPages}
+                page={pageNested}
+                setPage={setPageNested}
+              />
+            )}
           </>
         )}
       </section>
