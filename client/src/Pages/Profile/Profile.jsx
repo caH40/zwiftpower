@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Outlet, useParams } from 'react-router-dom';
+import { Outlet, useLocation, useParams } from 'react-router-dom';
 import { Transition } from 'react-transition-group';
 import cn from 'classnames/bind';
 
-import useTitle from '../../hook/useTitle';
 import NavBarProfile from '../../components/UI/NavBarProfile/NavBarProfile';
 import ProfileBlock from '../../components/ProfileBlock/ProfileBlock';
 import { fetchUserProfile, resetUserProfile } from '../../redux/features/api/userProfileSlice';
+import { setTitlePage } from '../../redux/features/titleSlice';
 import SkeletonProfileBlock from '../../components/SkeletonLoading/SkeletonProfileBlock/SkeletonProfileBlock';
 
 import styles from './Profile.module.css';
@@ -18,7 +18,6 @@ const cx = cn.bind(styles);
  * Лэйаут для страниц профиля с блоком изображения и основных данных райдера.
  */
 function Profile() {
-  useTitle('Профиль пользователя');
   // const { isScreenLg: isDesktop } = useResize();
   const {
     profile,
@@ -31,8 +30,17 @@ function Profile() {
   const [showEnlargeLogo, setShowEnlargeLogo] = useState(false);
   const userAuth = useSelector((state) => state.checkAuth.value);
   const { zwiftId } = useParams();
+  const { pathname } = useLocation();
 
   const dispatch = useDispatch();
+
+  // Заголовок в шапке «Профиль пользователя» ставится только для страницы самого профиля:
+  // вкладки профиля задают свой заголовок в своих страницах (иначе он перезаписывался).
+  useEffect(() => {
+    if (/^\/profile\/[^/]+\/?$/.test(pathname)) {
+      dispatch(setTitlePage({ title: 'Профиль пользователя' }));
+    }
+  }, [dispatch, pathname]);
 
   // useAd(adNumbers);
 

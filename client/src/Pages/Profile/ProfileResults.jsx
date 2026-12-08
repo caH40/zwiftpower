@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 
 import { fetchUserResults, resetUserResults } from '../../redux/features/api/userResultsSlice';
+import useTitle from '../../hook/useTitle';
 import TableUserResults from '../../components/Tables/TableUserResults/TableUserResults';
 import NavBarResultsRaceTable from '../../components/UI/NavBarResultsRaceTable/NavBarResultsRaceTable';
 import CPBlock from '../../components/CPBlock/CPBlock';
@@ -20,6 +21,10 @@ import styles from './Profile.module.css';
 const COMPONENT_ID = 'ProfileResults';
 
 function ProfileResults() {
+  // Заголовок в шапке для основной страницы профиля (вкладка «Результаты»):
+  // остальные вкладки задают свой заголовок в своих страницах.
+  useTitle('Профиль пользователя');
+
   const [page, setPage] = useState(1);
   const dispatch = useDispatch();
   const { zwiftId } = useParams();
