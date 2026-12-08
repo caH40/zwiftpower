@@ -17,6 +17,26 @@ const cx = classnames.bind(styles);
 const COLUMNS = ['Сегмент', 'Время', 'Мощность', 'Удельная мощность', 'Заезд'];
 
 /**
+ * Группировка сегментов по мирам с сохранением порядка строк.
+ *
+ * @param {Array<Object>} segments - Лучшие результаты по сегментам.
+ * @returns {Array<{ worldName: string, rows: Array<Object> }>} Группы по мирам.
+ */
+function groupByWorld(segments) {
+  const groups = new Map();
+
+  for (const segment of segments) {
+    const worldName = segment.worldName || 'Другие миры';
+    const rows = groups.get(worldName) ?? [];
+
+    rows.push(segment);
+    groups.set(worldName, rows);
+  }
+
+  return [...groups.entries()].map(([worldName, rows]) => ({ worldName, rows }));
+}
+
+/**
  * Таблица лучших результатов райдера на сегментах (страница «Сегменты» в профиле).
  *
  * @param {Object} props - Пропсы компонента.
@@ -35,51 +55,60 @@ export default function TableAthleteSegments({ segments }) {
         </tr>
       </thead>
 
-      <tbody>
-        {segments.map((segment) => (
-          <tr className={styles.hover} key={segment.segmentId}>
-            <td>
-              <Link
-                className={styles.link}
-                to={`/race/statistics/segments/${segment.segmentId}`}
-                title="Открыть страницу сегмента со всеми результатами"
-              >
-                {segment.segmentName || `Сегмент ${segment.segmentId}`}
-              </Link>
-            </td>
-            <td>
-              <FinishTime time={secondesToTimeThousandths(segment.elapsedSeconds * 1000)} />
-            </td>
-            <td>
-              {segment.avgPower != null ? (
-                <HighlightValueMax valueCPRounded={segment.avgPower} dimensionValue={'вт'} />
-              ) : (
-                '—'
-              )}
-            </td>
-            <td>
-              {segment.wattsPerKg != null ? (
-                <HighlightValueMax
-                  valueCPRounded={segment.wattsPerKg}
-                  dimensionValue={'вт/кг'}
-                />
-              ) : (
-                '—'
-              )}
-            </td>
-            <td>
-              <Link className={styles.link} to={`/race/results/${segment.eventId}`}>
-                <span className={ownStyles.event__full}>
-                  {`${segment.eventName || `Заезд ${segment.eventId}`}${
-                    segment.eventStart ? ` · ${getTimerLocal(segment.eventStart, 'DDMMYY')}` : ''
-                  }`}
-                </span>
-                <span className={ownStyles.event__mobile}>Открыть</span>
-              </Link>
+      {groupByWorld(segments).map(({ worldName, rows }) => (
+        <tbody key={worldName}>
+          {/* Строка-разбивка с названием мира (оформление как у интервала лидеров). */}
+          <tr>
+            <td className={styles.td__interval} colSpan={COLUMNS.length}>
+              {worldName}
             </td>
           </tr>
-        ))}
-      </tbody>
+
+          {rows.map((segment) => (
+            <tr className={styles.hover} key={segment.segmentId}>
+              <td>
+                <Link
+                  className={styles.link}
+                  to={`/race/statistics/segments/${segment.segmentId}`}
+                  title="Открыть страницу сегмента со всеми результатами"
+                >
+                  {segment.segmentName || `Сегмент ${segment.segmentId}`}
+                </Link>
+              </td>
+              <td>
+                <FinishTime time={secondesToTimeThousandths(segment.elapsedSeconds * 1000)} />
+              </td>
+              <td>
+                {segment.avgPower != null ? (
+                  <HighlightValueMax valueCPRounded={segment.avgPower} dimensionValue={'вт'} />
+                ) : (
+                  '—'
+                )}
+              </td>
+              <td>
+                {segment.wattsPerKg != null ? (
+                  <HighlightValueMax
+                    valueCPRounded={segment.wattsPerKg}
+                    dimensionValue={'вт/кг'}
+                  />
+                ) : (
+                  '—'
+                )}
+              </td>
+              <td>
+                <Link className={styles.link} to={`/race/results/${segment.eventId}`}>
+                  <span className={ownStyles.event__full}>
+                    {`${segment.eventName || `Заезд ${segment.eventId}`}${
+                      segment.eventStart ? ` · ${getTimerLocal(segment.eventStart, 'DDMMYY')}` : ''
+                    }`}
+                  </span>
+                  <span className={ownStyles.event__mobile}>Открыть</span>
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
     </table>
   );
 }

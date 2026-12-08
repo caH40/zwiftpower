@@ -194,6 +194,8 @@ export type TSegmentPage = {
 export type TAthleteSegmentBestRow = {
   segmentId: string;
   segmentName: string | null;
+  worldId: number | null;
+  worldName: string | null;
   elapsedSeconds: number;
   avgPower: number | null;
   wattsPerKg: number | null;
