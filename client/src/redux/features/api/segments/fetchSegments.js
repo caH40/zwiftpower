@@ -119,15 +119,16 @@ export const fetchUpdateSegments = createAsyncThunk(
 );
 
 /**
- * Страница сегмента: лучшие результаты всех райдеров на сегменте по полу.
+ * Страница сегмента: лучшие результаты всех райдеров на сегменте по полу с пагинацией.
  */
 export const fetchSegmentPage = createAsyncThunk(
   'segments/page',
-  async ({ segmentId }, thunkAPI) => {
+  async ({ segmentId, gender, page, docsOnPage }, thunkAPI) => {
     try {
       const response = await myAxios({
         url: `${serverExpress}/api/segments/${segmentId}`,
         method: 'get',
+        params: { gender, page, docsOnPage },
       });
 
       return response.data;

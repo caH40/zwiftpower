@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import cn from 'classnames';
@@ -7,20 +7,26 @@ import useTitle from '../../hook/useTitle';
 import { fetchSegmentPage } from '../../redux/features/api/segments/fetchSegments';
 import { resetSegmentPage } from '../../redux/features/api/segments/segmentsSlice';
 import TableSegmentResults from '../../components/Tables/TableSegmentResults/TableSegmentResults';
+import Pagination from '../../components/UI/Pagination/Pagination';
+import PaginationSelect from '../../components/UI/PaginationSelect/PaginationSelect';
 import SkeletonTable from '../../components/SkeletonLoading/SkeletonTable/SkeletonTable';
 import { HelmetComponent } from '../../components/Helmets/HelmetComponent';
 import IconParamsWorld from '../../components/icons/Params/IconParamsWorld';
 import SegmentParams from '../../components/SegmentParams/SegmentParams';
 import { GENDERS } from '../../assets/genders';
+import { records } from '../../assets/constants';
+import { lsPrefixSegment } from '../../constants/localstorage';
 
 import styles from './Segment.module.css';
 
 // Варианты переключателя таблицы: общий зачёт и раздельно по полу.
 const SEGMENT_GENDERS = [{ value: 'all', label: 'Все' }, ...GENDERS];
+// Ключ localStorage для выбранного количества строк на странице.
+const localStoragePageSizeKey = `${lsPrefixSegment}pageSize`;
 
 /**
  * Страница сегмента: лучшие результаты всех райдеров на сегменте
- * с переключателем «Все / Мужчины / Женщины».
+ * с переключателем «Все / Мужчины / Женщины» и пагинацией.
  */
 export default function Segment() {
   const { segmentId } = useParams();
@@ -30,6 +36,10 @@ export default function Segment() {
     ? genderParam
     : 'male';
 
+  const [page, setPage] = useState(1);
+  const initialDocsOnPage = localStorage.getItem(localStoragePageSizeKey) || 20;
+  const [docsOnPage, setDocsOnPage] = useState(initialDocsOnPage);
+
   const dispatch = useDispatch();
   const { segmentPage, segmentPageStatus, error } = useSelector((state) => state.segments);
 
@@ -38,24 +48,20 @@ export default function Segment() {
 
   useTitle(segment?.name ? `Сегмент ${segment.name}` : 'Сегмент');
 
+  // Запрос данных при изменении таблицы, страницы или количества строк.
   useEffect(() => {
-    dispatch(fetchSegmentPage({ segmentId }));
+    localStorage.setItem(localStoragePageSizeKey, docsOnPage);
 
+    dispatch(fetchSegmentPage({ segmentId, gender, page, docsOnPage }));
+  }, [dispatch, segmentId, gender, page, docsOnPage]);
+
+  useEffect(() => {
     return () => dispatch(resetSegmentPage());
   }, [dispatch, segmentId]);
 
-  const rowsByGender = {
-    all: segmentPage?.all,
-    male: segmentPage?.male,
-    female: segmentPage?.female,
-  };
-  const totalsByGender = {
-    all: segmentPage?.allTotal,
-    male: segmentPage?.maleTotal,
-    female: segmentPage?.femaleTotal,
-  };
-  const rows = rowsByGender[gender] ?? [];
-  const rowsTotal = totalsByGender[gender] ?? 0;
+  const rows = segmentPage?.results ?? [];
+  const rowsTotal = segmentPage?.total ?? 0;
+  const quantityPages = segmentPage?.quantityPages ?? 0;
 
   return (
     <section>
@@ -100,15 +106,25 @@ export default function Segment() {
               className={cn(styles.switchButton, {
                 [styles.switchButton_active]: gender === item.value,
               })}
-              onClick={() => setSearchParams({ gender: item.value })}
+              onClick={() => {
+                setSearchParams({ gender: item.value });
+                setPage(1);
+              }}
             >
               {item.label}
             </button>
           ))}
         </div>
+
+        <PaginationSelect
+          docsOnPage={docsOnPage}
+          setDocsOnPage={setDocsOnPage}
+          records={records}
+          setPage={setPage}
+        />
       </div>
 
-      <SkeletonTable status={segmentPageStatus} rows={11} height={40} />
+      <SkeletonTable status={segmentPageStatus} rows={+docsOnPage} height={40} />
 
       {segmentPageStatus === 'rejected' && (
         <p className={styles.message}>
@@ -120,11 +136,15 @@ export default function Segment() {
         <p className={styles.message}>Результатов на сегменте нет.</p>
       )}
 
-      {!!rows.length && (
+      {segmentPageStatus === 'resolved' && !!rows.length && (
         <TableSegmentResults
           results={rows}
           caption={`${genderLabel}: ${rowsTotal} результатов`}
         />
+      )}
+
+      {quantityPages > 1 && (
+        <Pagination quantityPages={quantityPages} page={page} setPage={setPage} />
       )}
     </section>
   );

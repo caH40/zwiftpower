@@ -186,7 +186,7 @@
 | `GET /api/segments/events/:eventId/best` | — | Лучший результат каждого райдера на каждом сегменте заезда (в пределах кругов), те же результаты по каждому кругу (`laps`) и параметры сегмента (`params`: тип, дистанция, набор высоты, средний уклон) из справочника, профили райдеров из `Rider`, заезд — из `ZwiftEvent` |
 | `GET /api/segments/events/:eventId/athletes/:athleteId` | — | Все прохождения указанного атлета на сегментах заезда |
 | `PUT /api/segments/events/:eventId` | `authAdmin` | Принудительно перечитывает сегменты заезда из Zwift и перезаписывает `segmentresults` |
-| `GET /api/segments/:segmentId` | — | Страница сегмента: лучшие результаты по всем заездам — общий зачёт (`all`) и раздельно мужчины/женщины (`male`, `female`), с количеством райдеров (`allTotal`, `maleTotal`, `femaleTotal`) |
+| `GET /api/segments/:segmentId?gender=all&page=N&docsOnPage=M` | — | Страница сегмента: лучшие результаты по всем заездам для выбранной таблицы (`gender`: `all` — общий зачёт, `male`, `female`), одна страница по `docsOnPage` записей (по умолчанию 20, максимум 100); в ответе `results`, `total`, `currentPage`, `quantityPages` |
 
 Особенности разбора параметров (`SegmentsController`): `segmentId` проверяется как
 `^-?\d+$` (signed int64 строкой), `eventId`/`athleteId` — положительные целые.
@@ -205,9 +205,10 @@
   `Segment.id`; далее агрегация — лучший результат каждого райдера по всем заездам
   (`$group` по `profileId`), профили из `Rider`, заезды (`name`, `eventStart`) из `ZwiftEvent`.
   Пол берётся из `Rider.male`: `false` — женская таблица, `true` — мужская, если данных о поле
-  нет — райдер попадает в мужскую. В ответе — до 100 строк на пол и до 100 строк общего зачёта
-  (`all`, места сквозные по времени), а также общее количество райдеров (`allTotal`, `maleTotal`,
-  `femaleTotal`). Вт/кг считается из `avgPower` и `weightGrams`.
+  нет — райдер попадает в мужскую. Места считаются по всей таблице (в общем зачёте — сквозные по
+  времени), затем `getCurrentDocsOnPage` отдаёт запрошенную страницу: `results`, `total`,
+  `currentPage`, `quantityPages`; по умолчанию 20 строк на страницу, максимум 100.
+  Вт/кг считается из `avgPower` и `weightGrams`.
 
 ## ⚠️ Правила и ограничения
 
@@ -230,7 +231,8 @@
 ## 🧭 Связанные страницы клиента
 
 - Каталог: `client/src/Pages/Statistics/Segments.jsx` (переключатель «списком / карточками»).
-- Страница сегмента: `client/src/Pages/Statistics/Segment.jsx`, таблица
+- Страница сегмента: `client/src/Pages/Statistics/Segment.jsx` (переключатель «Все / Мужчины /
+  Женщины», пагинация и выбор количества строк на странице), таблица
   `components/Tables/TableSegmentResults` (столбец «Заезд» ведёт на результаты заезда, на
   мобильных — ссылка «Открыть»).
 - Страница сегментов заезда `/race/segments/:eventId` (отдельный URL; вкладки заезда —

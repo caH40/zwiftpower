@@ -27,6 +27,13 @@ export interface GetEvents {
   organizerId?: string;
 }
 //
+// данные из query параметров url
+export interface GetSegmentPage {
+  gender?: string; // таблица результатов: 'all' | 'male' | 'female'
+  page?: number; // номер страницы при пагинации
+  docsOnPage?: number; // количество документов на одной странице при пагинации
+}
+//
 // данные из body
 export interface PostDevelopment {
   releaseDate: number;

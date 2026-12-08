@@ -5,19 +5,23 @@ import { Rider } from '../../Model/Rider.js';
 import { Segment } from '../../Model/Segment.js';
 import { SegmentResult } from '../../Model/SegmentResult.js';
 import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
+import { getCurrentDocsOnPage } from '../../utils/pagination.js';
 import { SegmentsCatalogService } from './SegmentsCatalog.js';
 
 // types
 import { SegmentResultSchema, TSegment } from '../../types/model.interface.js';
 import {
+  TSegmentGender,
   TSegmentPage,
   TSegmentPageInfo,
   TSegmentPageRow,
   TSegmentRiderProfile,
 } from '../../types/segments.types.js';
 
-// Количество результатов в таблице по каждому полу.
-const RESULTS_LIMIT = 100;
+// Количество результатов на странице по умолчанию.
+const RESULTS_ON_PAGE = 20;
+// Максимальное количество результатов на странице.
+const MAX_RESULTS_ON_PAGE = 100;
 
 /** Лучший результат райдера на сегменте (результат агрегации). */
 type TSegmentWinner = {
@@ -49,12 +53,26 @@ type TEventDB = {
 export class SegmentPageService {
   /**
    * Лучшие результаты райдеров на сегменте: общий зачёт и разделение по полу.
+   * Результаты выбранной таблицы отдаются одной страницей.
    *
    * @param {Object} params - Параметры запроса.
    * @param {string} params.segmentId - Id сегмента (signed int64 строкой).
+   * @param {TSegmentGender} [params.gender] - Таблица результатов: all | male | female.
+   * @param {number} [params.page] - Номер страницы.
+   * @param {number} [params.docsOnPage] - Количество результатов на странице.
    * @returns {Promise<TSegmentPage>} Данные страницы сегмента.
    */
-  async getSegmentPage({ segmentId }: { segmentId: string }): Promise<TSegmentPage> {
+  async getSegmentPage({
+    segmentId,
+    gender = 'all',
+    page = 1,
+    docsOnPage = RESULTS_ON_PAGE,
+  }: {
+    segmentId: string;
+    gender?: TSegmentGender;
+    page?: number;
+    docsOnPage?: number;
+  }): Promise<TSegmentPage> {
     let segmentDB = await Segment.findOne({ id: segmentId }).lean<TSegment | null>();
 
     if (!segmentDB) {
@@ -95,29 +113,65 @@ export class SegmentPageService {
       };
     });
 
-    // Разделение по полу: без данных о поле райдер попадает в мужскую таблицу.
-    const male = rows
-      .filter((item) => item.gender !== 'FEMALE')
-      .map((item) => item.row);
-    const female = rows
-      .filter((item) => item.gender === 'FEMALE')
-      .map((item) => item.row);
-
+    // Места считаются по всей таблице, затем отдаётся запрошенная страница.
     const sortByTime = (a: TSegmentPageRow, b: TSegmentPageRow) =>
       a.elapsedSeconds - b.elapsedSeconds;
 
-    // Общий зачёт: все райдеры независимо от пола, места сквозные.
-    const all = rows.map((item) => item.row);
+    const all = rows.map((item) => item.row).sort(sortByTime).map(this.withPlace);
+
+    // Разделение по полу: без данных о поле райдер попадает в мужскую таблицу.
+    const male = rows
+      .filter((item) => item.gender !== 'FEMALE')
+      .map((item) => item.row)
+      .sort(sortByTime)
+      .map(this.withPlace);
+    const female = rows
+      .filter((item) => item.gender === 'FEMALE')
+      .map((item) => item.row)
+      .sort(sortByTime)
+      .map(this.withPlace);
+
+    const lists: Record<TSegmentGender, TSegmentPageRow[]> = { all, male, female };
+    const list = lists[gender];
+
+    const { currentDocs, currentPage, quantityPages } = getCurrentDocsOnPage(
+      list,
+      this.toPage(page),
+      this.toDocsOnPage(docsOnPage)
+    );
 
     return {
       segment: this.toSegmentInfo(segmentDB),
-      all: all.sort(sortByTime).slice(0, RESULTS_LIMIT).map(this.withPlace),
-      male: male.sort(sortByTime).slice(0, RESULTS_LIMIT).map(this.withPlace),
-      female: female.sort(sortByTime).slice(0, RESULTS_LIMIT).map(this.withPlace),
-      allTotal: all.length,
-      maleTotal: male.length,
-      femaleTotal: female.length,
+      gender,
+      results: currentDocs,
+      total: list.length,
+      currentPage,
+      quantityPages,
     };
+  }
+
+  /**
+   * Номер страницы (положительное целое, по умолчанию первая).
+   *
+   * @param {number} page - Запрошенный номер страницы.
+   * @returns {number} Номер страницы.
+   */
+  private toPage(page: number): number {
+    return Number.isInteger(page) && page > 0 ? page : 1;
+  }
+
+  /**
+   * Количество результатов на странице (в допустимых пределах).
+   *
+   * @param {number} docsOnPage - Запрошенное количество результатов.
+   * @returns {number} Количество результатов на странице.
+   */
+  private toDocsOnPage(docsOnPage: number): number {
+    if (!Number.isInteger(docsOnPage) || docsOnPage <= 0) {
+      return RESULTS_ON_PAGE;
+    }
+
+    return Math.min(docsOnPage, MAX_RESULTS_ON_PAGE);
   }
 
   /**

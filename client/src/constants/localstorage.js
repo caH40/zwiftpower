@@ -35,6 +35,11 @@ export const lsPrefixScheduleList = `${prefixSite}scheduleList-`;
 export const lsPrefixResultList = `${prefixSite}resultsList-`;
 
 /**
+ * Суффикс для localStorage для страницы сегмента (/race/statistics/segments/:segmentId).
+ */
+export const lsPrefixSegment = `${prefixSite}segment-`;
+
+/**
  * Суффикс для localStorage для громкости звуковых уведомлений.
  */
 export const lsNotificationVolume = `${prefixSite}notificationVolume`;

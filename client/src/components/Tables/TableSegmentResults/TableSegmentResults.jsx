@@ -1,9 +1,7 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import classnames from 'classnames/bind';
 
-import IconOpenClose from '../../icons/IconOpenClose';
 import FinishTime from '../../FinishTime/FinishTime';
 import HighlightValueMax from '../Td/HighlightValueMax';
 import TdRider from '../Td/TdRider';
@@ -19,25 +17,17 @@ const cx = classnames.bind(styles);
 
 // Столбцы таблицы результатов на сегменте.
 const COLUMNS = ['Место', 'Время', 'Райдер', 'Мощность', 'Удельная мощность', 'Круг', 'Заезд'];
-// Количество результатов, отображаемых до раскрытия таблицы.
-const VISIBLE_RESULTS_COUNT = 10;
 
 /**
- * Таблица лучших результатов райдеров на сегменте (с раскрытием остальных строк).
+ * Таблица лучших результатов райдеров на сегменте (текущая страница результатов).
  *
  * @param {Object} props - Пропсы компонента.
- * @param {Array<Object>} props.results - Результаты райдеров.
+ * @param {Array<Object>} props.results - Результаты райдеров на текущей странице.
  * @param {string} [props.caption] - Подпись таблицы.
  */
 export default function TableSegmentResults({ results, caption }) {
-  // Раскрыта ли скрытая часть таблицы.
-  const [isOpened, setIsOpened] = useState(false);
-
   // zwiftId авторизованного райдера для подсвечивания его результата.
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
-
-  const hasHiddenResults = results.length > VISIBLE_RESULTS_COUNT;
-  const visibleResults = isOpened ? results : results.slice(0, VISIBLE_RESULTS_COUNT);
 
   return (
     <table className={cx('table')}>
@@ -54,7 +44,7 @@ export default function TableSegmentResults({ results, caption }) {
       </thead>
 
       <tbody>
-        {visibleResults.map((result) => (
+        {results.map((result) => (
           <tr
             className={cx('hover', { current: zwiftId === result.athleteId })}
             key={result.athleteId}
@@ -103,22 +93,6 @@ export default function TableSegmentResults({ results, caption }) {
             </td>
           </tr>
         ))}
-
-        {hasHiddenResults && (
-          <tr>
-            <td className={ownStyles.expand} colSpan={COLUMNS.length}>
-              <div
-                className={ownStyles.expand__icon}
-                onClick={() => setIsOpened((prev) => !prev)}
-                title={
-                  isOpened ? 'Скрыть остальные результаты' : 'Показать остальные результаты'
-                }
-              >
-                <IconOpenClose isOpened={isOpened} />
-              </div>
-            </td>
-          </tr>
-        )}
       </tbody>
     </table>
   );

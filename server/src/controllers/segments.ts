@@ -7,6 +7,10 @@ import { EventSegmentsLiveService } from '../service/segments/EventSegmentsLive.
 import { SegmentsCatalogService } from '../service/segments/SegmentsCatalog.js';
 import { SegmentPageService } from '../service/segments/SegmentPage.js';
 
+// types
+import { GetSegmentPage } from '../types/http.interface.js';
+import { TSegmentGender } from '../types/segments.types.js';
+
 /**
  * Контроллер данных по сегментам заездов из БД.
  */
@@ -24,13 +28,19 @@ export class SegmentsController {
   }
 
   /**
-   * Страница сегмента: лучшие результаты райдеров по полу.
+   * Страница сегмента: лучшие результаты райдеров по полу с пагинацией.
    */
   public getSegmentPage = async (req: Request, res: Response): Promise<Response | void> => {
     try {
       const segmentId = this.parseSegmentId(req.params.segmentId);
+      const query: GetSegmentPage = req.query as unknown as GetSegmentPage;
 
-      const response = await this.segmentPageService.getSegmentPage({ segmentId });
+      const response = await this.segmentPageService.getSegmentPage({
+        segmentId,
+        gender: this.parseGender(query.gender),
+        page: query.page ? Number(query.page) : undefined,
+        docsOnPage: query.docsOnPage ? Number(query.docsOnPage) : undefined,
+      });
 
       return res.status(200).json(response);
     } catch (error) {
@@ -161,6 +171,20 @@ export class SegmentsController {
     }
 
     return value;
+  }
+
+  /**
+   * Проверка таблицы результатов на странице сегмента.
+   *
+   * @param {string} value - Значение параметра.
+   * @returns {TSegmentGender} all | male | female.
+   */
+  private parseGender(value: string | undefined): TSegmentGender {
+    if (value === 'male' || value === 'female') {
+      return value;
+    }
+
+    return 'all';
   }
 
   /**

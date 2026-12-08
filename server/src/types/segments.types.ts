@@ -181,15 +181,17 @@ export type TSegmentPageRow = {
   eventStart: string | null;
 };
 
-/** Данные страницы сегмента: лучшие результаты райдеров по полу и общий зачёт. */
+/** Таблица результатов на странице сегмента. */
+export type TSegmentGender = 'all' | 'male' | 'female';
+
+/** Данные страницы сегмента: страница результатов выбранной таблицы. */
 export type TSegmentPage = {
   segment: TSegmentPageInfo;
-  all: TSegmentPageRow[]; // Общий зачёт: все райдеры независимо от пола.
-  male: TSegmentPageRow[];
-  female: TSegmentPageRow[];
-  allTotal: number;
-  maleTotal: number;
-  femaleTotal: number;
+  gender: TSegmentGender;
+  results: TSegmentPageRow[]; // Строки текущей страницы, места сквозные по всей таблице.
+  total: number; // Всего результатов в выбранной таблице.
+  currentPage: number;
+  quantityPages: number;
 };
 
 /** Лучший результат атлета на сегменте (страница «Сегменты» в профиле). */
