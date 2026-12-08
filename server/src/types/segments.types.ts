@@ -203,6 +203,7 @@ export type TAthleteSegmentBestRow = {
   elapsedSeconds: number;
   avgPower: number | null;
   wattsPerKg: number | null;
+  place: number | null; // Место в общем зачёте всех райдеров на сегменте.
   lap: number;
   eventId: number;
   eventName: string | null;

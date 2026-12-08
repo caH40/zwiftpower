@@ -14,7 +14,17 @@ import ownStyles from './TableAthleteSegments.module.css';
 const cx = classnames.bind(styles);
 
 // Столбцы таблицы лучших результатов райдера на сегментах.
-const COLUMNS = ['Сегмент', 'Время', 'Мощность', 'Удельная мощность', 'Заезд'];
+const COLUMNS = [
+  { name: 'Сегмент' },
+  { name: 'Время' },
+  { name: 'Мощность' },
+  { name: 'Удельная мощность' },
+  {
+    name: 'Место',
+    tooltip: 'Место среди всех участников на этом сегменте',
+  },
+  { name: 'Заезд' },
+];
 
 /**
  * Группировка сегментов по мирам с сохранением порядка строк.
@@ -48,8 +58,8 @@ export default function TableAthleteSegments({ segments }) {
       <thead>
         <tr>
           {COLUMNS.map((column) => (
-            <th key={column}>
-              <ColumnName columnName={column} />
+            <th key={column.name}>
+              <ColumnName columnName={column.name} tooltip={column.tooltip} />
             </th>
           ))}
         </tr>
@@ -95,6 +105,7 @@ export default function TableAthleteSegments({ segments }) {
                   '—'
                 )}
               </td>
+              <td>{segment.place ?? '—'}</td>
               <td>
                 <Link className={styles.link} to={`/race/results/${segment.eventId}`}>
                   <span className={ownStyles.event__full}>

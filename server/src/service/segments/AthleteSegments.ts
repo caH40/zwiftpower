@@ -21,6 +21,12 @@ type TEventDB = {
   eventStart?: string | null;
 };
 
+/** Место райдера в общем зачёте на сегменте (результат агрегации). */
+type TSegmentPlace = {
+  _id: { segmentId: string; profileId: number };
+  place: number;
+};
+
 // Названия миров Zwift по их id.
 const WORLD_NAMES = new Map(worlds.map((world) => [world.id, world.name]));
 
@@ -53,6 +59,7 @@ export class AthleteSegmentsService {
 
     const eventsMap = await this.getEvents(winners);
     const worldsMap = await this.getSegmentWorlds(winners);
+    const placesMap = await this.getSegmentPlaces(winners, athleteId);
 
     return winners
       .map((winner) => {
@@ -61,7 +68,8 @@ export class AthleteSegmentsService {
         return this.toRow(
           winner,
           worldId,
-          eventsMap.get(winner.result.eventId)
+          eventsMap.get(winner.result.eventId),
+          placesMap.get(winner._id) ?? null
         );
       })
       .sort((a, b) => {
@@ -80,12 +88,14 @@ export class AthleteSegmentsService {
    * @param {TSegmentWinner} winner - Лучший результат на сегменте.
    * @param {number | null} worldId - Id мира сегмента.
    * @param {TEventDB} [event] - Заезд, в котором установлен результат.
+   * @param {number | null} [place] - Место в общем зачёте всех райдеров на сегменте.
    * @returns {TAthleteSegmentBestRow} Строка таблицы.
    */
   private toRow(
     winner: TSegmentWinner,
     worldId: number | null,
-    event?: TEventDB
+    event?: TEventDB,
+    place?: number | null
   ): TAthleteSegmentBestRow {
     const { result } = winner;
     const weightKg = result.weightGrams != null ? result.weightGrams / 1000 : null;
@@ -104,6 +114,7 @@ export class AthleteSegmentsService {
       elapsedSeconds: result.elapsedMs / 1000,
       avgPower: result.avgPower,
       wattsPerKg,
+      place: place ?? null,
       lap: result.lap,
       eventId: result.eventId,
       eventName: event?.name ?? null,
@@ -130,6 +141,46 @@ export class AthleteSegmentsService {
     ).lean<TEventDB[]>();
 
     return new Map(eventsDB.map((event) => [event.id, event]));
+  }
+
+  /**
+   * Места атлета в общем зачёте всех райдеров на каждом сегменте.
+   *
+   * @param {TSegmentWinner[]} winners - Лучшие результаты атлета на сегментах.
+   * @param {number} athleteId - ZwiftId атлета.
+   * @returns {Promise<Map<string, number>>} Место по id сегмента.
+   */
+  private async getSegmentPlaces(
+    winners: TSegmentWinner[],
+    athleteId: number
+  ): Promise<Map<string, number>> {
+    const segmentIds = winners.map((winner) => winner._id);
+
+    if (!segmentIds.length) {
+      return new Map();
+    }
+
+    // Лучшее время каждого райдера на сегменте (по всем заездам), затем место атлета
+    // среди всех райдеров: ранжирование по времени внутри сегмента.
+    const places = await SegmentResult.aggregate<TSegmentPlace>([
+      { $match: { segmentId: { $in: segmentIds } } },
+      {
+        $group: {
+          _id: { segmentId: '$segmentId', profileId: '$profileId' },
+          elapsedMs: { $min: '$elapsedMs' },
+        },
+      },
+      {
+        $setWindowFields: {
+          partitionBy: '$_id.segmentId',
+          sortBy: { elapsedMs: 1 },
+          output: { place: { $rank: {} } },
+        },
+      },
+      { $match: { '_id.profileId': athleteId } },
+    ]);
+
+    return new Map(places.map((item) => [item._id.segmentId, item.place]));
   }
 
   /**
