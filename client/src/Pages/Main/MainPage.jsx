@@ -22,7 +22,7 @@ function MainPage() {
     (state) => state.fetchEvents
   );
 
-  const { organizer } = useSelector((state) => state.checkAuth.value.user);
+  const { organizer, zwiftId } = useSelector((state) => state.checkAuth.value.user);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -40,10 +40,10 @@ function MainPage() {
   const toLink = (id) => navigate(`/race/schedule/${id}`);
 
   useEffect(() => {
-    dispatch(fetchEvents({ started: false, target: 'preview' }));
+    dispatch(fetchEvents({ started: false, target: 'preview', zwiftId }));
 
     return () => dispatch(resetEventsPreview());
-  }, [dispatch]);
+  }, [dispatch, zwiftId]);
 
   const shouldRenderCard = !!eventsPreview.length && statusFetchEvents === 'resolved';
 

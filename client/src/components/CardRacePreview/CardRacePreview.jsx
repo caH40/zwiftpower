@@ -6,6 +6,7 @@ import CategoriesBox from '../CategoriesBox/CategoriesBox';
 import ParamsEvent from '../ParamsEvent/ParamsEvent';
 import RulesBox from '../RulesBox/RulesBox';
 import TimeToStart from '../TimeToStart/TimeToStart';
+import IconStatusLetter from '../icons/IconStatusLetter';
 import { getTodayTomorrow } from '../../utils/date-local';
 // import TdRaceType from '../Tables/Td/TdRaceType';
 import PrivateEvent from '../PrivateEvent/PrivateEvent';
@@ -58,6 +59,18 @@ function CardRacePreview({ event, getClick }) {
             </div>
 
             <dl className={styles.list}>
+              {event.isSigned && (
+                <div className={styles.box__term}>
+                  <dt className={styles.term}>Статус</dt>
+                  <dd className={styles.term__description}>
+                    <IconStatusLetter
+                      letter="R"
+                      squareSize={18}
+                      tooltip="Вы зарегистрированы на этот заезд"
+                    />
+                  </dd>
+                </div>
+              )}
               <div className={styles.box__term}>
                 <dt className={styles.term}>Правила</dt>
                 <dd className={styles.term__description}>
