@@ -123,12 +123,12 @@ export const fetchUpdateSegments = createAsyncThunk(
  */
 export const fetchSegmentPage = createAsyncThunk(
   'segments/page',
-  async ({ segmentId, gender, page, docsOnPage }, thunkAPI) => {
+  async ({ segmentId, gender, page, docsOnPage, period }, thunkAPI) => {
     try {
       const response = await myAxios({
         url: `${serverExpress}/api/segments/${segmentId}`,
         method: 'get',
-        params: { gender, page, docsOnPage },
+        params: { gender, page, docsOnPage, period },
       });
 
       return response.data;

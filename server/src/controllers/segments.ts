@@ -40,6 +40,7 @@ export class SegmentsController {
         gender: this.parseGender(query.gender),
         page: query.page ? Number(query.page) : undefined,
         docsOnPage: query.docsOnPage ? Number(query.docsOnPage) : undefined,
+        periodDays: query.period ? Number(query.period) : undefined,
       });
 
       return res.status(200).json(response);

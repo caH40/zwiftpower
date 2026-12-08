@@ -186,7 +186,7 @@
 | `GET /api/segments/events/:eventId/best` | — | Лучший результат каждого райдера на каждом сегменте заезда (в пределах кругов), те же результаты по каждому кругу (`laps`) и параметры сегмента (`params`: тип, дистанция, набор высоты, средний уклон) из справочника, профили райдеров из `Rider`, заезд — из `ZwiftEvent` |
 | `GET /api/segments/events/:eventId/athletes/:athleteId` | — | Все прохождения указанного атлета на сегментах заезда |
 | `PUT /api/segments/events/:eventId` | `authAdmin` | Принудительно перечитывает сегменты заезда из Zwift и перезаписывает `segmentresults` |
-| `GET /api/segments/:segmentId?gender=all&page=N&docsOnPage=M` | — | Страница сегмента: лучшие результаты по всем заездам для выбранной таблицы (`gender`: `all` — общий зачёт, `male`, `female`), одна страница по `docsOnPage` записей (по умолчанию 20, максимум 100); в ответе `results`, `total`, `currentPage`, `quantityPages` |
+| `GET /api/segments/:segmentId?gender=all&page=N&docsOnPage=M&period=90` | — | Страница сегмента: лучшие результаты по всем заездам для выбранной таблицы (`gender`: `all` — общий зачёт, `male`, `female`), фильтр по дате заезда (`period`: 7, 30 или 90 дней, по умолчанию 90), одна страница по `docsOnPage` записей (по умолчанию 20, максимум 100); в ответе `results`, `total`, `currentPage`, `quantityPages` |
 
 Особенности разбора параметров (`SegmentsController`): `segmentId` проверяется как
 `^-?\d+$` (signed int64 строкой), `eventId`/`athleteId` — положительные целые.
@@ -205,10 +205,11 @@
   `Segment.id`; далее агрегация — лучший результат каждого райдера по всем заездам
   (`$group` по `profileId`), профили из `Rider`, заезды (`name`, `eventStart`) из `ZwiftEvent`.
   Пол берётся из `Rider.male`: `false` — женская таблица, `true` — мужская, если данных о поле
-  нет — райдер попадает в мужскую. Места считаются по всей таблице (в общем зачёте — сквозные по
-  времени), затем `getCurrentDocsOnPage` отдаёт запрошенную страницу: `results`, `total`,
-  `currentPage`, `quantityPages`; по умолчанию 20 строк на страницу, максимум 100.
-  Вт/кг считается из `avgPower` и `weightGrams`.
+  нет — райдер попадает в мужскую. Фильтр по дате (`period`: 7/30/90 дней) оставляет только
+  результаты заездов с `eventStart` не раньше даты отсечки. Места считаются по всей таблице
+  (в общем зачёте — сквозные по времени), затем `getCurrentDocsOnPage` отдаёт запрошенную
+  страницу: `results`, `total`, `currentPage`, `quantityPages`; по умолчанию 20 строк на страницу,
+  максимум 100. Вт/кг считается из `avgPower` и `weightGrams`.
 
 ## ⚠️ Правила и ограничения
 

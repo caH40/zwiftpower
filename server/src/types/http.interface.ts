@@ -32,6 +32,7 @@ export interface GetSegmentPage {
   gender?: string; // таблица результатов: 'all' | 'male' | 'female'
   page?: number; // номер страницы при пагинации
   docsOnPage?: number; // количество документов на одной странице при пагинации
+  period?: string; // период результатов по дате заезда: '7' | '30' | '90' дней
 }
 //
 // данные из body

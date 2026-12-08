@@ -21,6 +21,12 @@ import styles from './Segment.module.css';
 
 // Варианты переключателя таблицы: общий зачёт и раздельно по полу.
 const SEGMENT_GENDERS = [{ value: 'all', label: 'Все' }, ...GENDERS];
+// Варианты фильтра результатов по дате заезда, дни.
+const PERIODS = [
+  { value: 90, label: '90 дней' },
+  { value: 30, label: '30 дней' },
+  { value: 7, label: '7 дней' },
+];
 // Ключ localStorage для выбранного количества строк на странице.
 const localStoragePageSizeKey = `${lsPrefixSegment}pageSize`;
 
@@ -39,6 +45,7 @@ export default function Segment() {
   const [page, setPage] = useState(1);
   const initialDocsOnPage = localStorage.getItem(localStoragePageSizeKey) || 20;
   const [docsOnPage, setDocsOnPage] = useState(initialDocsOnPage);
+  const [periodDays, setPeriodDays] = useState(90);
 
   const dispatch = useDispatch();
   const { segmentPage, segmentPageStatus, error } = useSelector((state) => state.segments);
@@ -48,12 +55,20 @@ export default function Segment() {
 
   useTitle(segment?.name ? `Сегмент ${segment.name}` : 'Сегмент');
 
-  // Запрос данных при изменении таблицы, страницы или количества строк.
+  // Запрос данных при изменении таблицы, периода, страницы или количества строк.
   useEffect(() => {
     localStorage.setItem(localStoragePageSizeKey, docsOnPage);
 
-    dispatch(fetchSegmentPage({ segmentId, gender, page, docsOnPage }));
-  }, [dispatch, segmentId, gender, page, docsOnPage]);
+    dispatch(
+      fetchSegmentPage({
+        segmentId,
+        gender,
+        page,
+        docsOnPage,
+        period: periodDays,
+      })
+    );
+  }, [dispatch, segmentId, gender, page, docsOnPage, periodDays]);
 
   useEffect(() => {
     return () => dispatch(resetSegmentPage());
@@ -99,15 +114,15 @@ export default function Segment() {
 
       <div className={styles.top}>
         <div className={styles.switch}>
-          {SEGMENT_GENDERS.map((item) => (
+          {PERIODS.map((item) => (
             <button
               type="button"
               key={item.value}
               className={cn(styles.switchButton, {
-                [styles.switchButton_active]: gender === item.value,
+                [styles.switchButton_active]: periodDays === item.value,
               })}
               onClick={() => {
-                setSearchParams({ gender: item.value });
+                setPeriodDays(item.value);
                 setPage(1);
               }}
             >
@@ -116,12 +131,32 @@ export default function Segment() {
           ))}
         </div>
 
-        <PaginationSelect
-          docsOnPage={docsOnPage}
-          setDocsOnPage={setDocsOnPage}
-          records={records}
-          setPage={setPage}
-        />
+        <div className={styles.controls}>
+          <div className={styles.switch}>
+            {SEGMENT_GENDERS.map((item) => (
+              <button
+                type="button"
+                key={item.value}
+                className={cn(styles.switchButton, {
+                  [styles.switchButton_active]: gender === item.value,
+                })}
+                onClick={() => {
+                  setSearchParams({ gender: item.value });
+                  setPage(1);
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <PaginationSelect
+            docsOnPage={docsOnPage}
+            setDocsOnPage={setDocsOnPage}
+            records={records}
+            setPage={setPage}
+          />
+        </div>
       </div>
 
       <SkeletonTable status={segmentPageStatus} rows={+docsOnPage} height={40} />
@@ -133,7 +168,7 @@ export default function Segment() {
       )}
 
       {segmentPageStatus === 'resolved' && !rows.length && (
-        <p className={styles.message}>Результатов на сегменте нет.</p>
+        <p className={styles.message}>За выбранный период результатов на сегменте нет.</p>
       )}
 
       {segmentPageStatus === 'resolved' && !!rows.length && (

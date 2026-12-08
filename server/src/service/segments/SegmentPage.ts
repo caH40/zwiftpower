@@ -22,6 +22,10 @@ import {
 const RESULTS_ON_PAGE = 20;
 // Максимальное количество результатов на странице.
 const MAX_RESULTS_ON_PAGE = 100;
+// Допустимые периоды фильтра результатов по дате заезда, дни.
+const PERIOD_DAYS = [7, 30, 90];
+// Период по умолчанию, если параметр не передан или некорректен.
+const DEFAULT_PERIOD_DAYS = 90;
 
 /** Лучший результат райдера на сегменте (результат агрегации). */
 type TSegmentWinner = {
@@ -60,6 +64,7 @@ export class SegmentPageService {
    * @param {TSegmentGender} [params.gender] - Таблица результатов: all | male | female.
    * @param {number} [params.page] - Номер страницы.
    * @param {number} [params.docsOnPage] - Количество результатов на странице.
+   * @param {number} [params.periodDays] - Период результатов по дате заезда: 7, 30, 90 дней (по умолчанию 90).
    * @returns {Promise<TSegmentPage>} Данные страницы сегмента.
    */
   async getSegmentPage({
@@ -67,11 +72,13 @@ export class SegmentPageService {
     gender = 'all',
     page = 1,
     docsOnPage = RESULTS_ON_PAGE,
+    periodDays = DEFAULT_PERIOD_DAYS,
   }: {
     segmentId: string;
     gender?: TSegmentGender;
     page?: number;
     docsOnPage?: number;
+    periodDays?: number;
   }): Promise<TSegmentPage> {
     let segmentDB = await Segment.findOne({ id: segmentId }).lean<TSegment | null>();
 
@@ -93,9 +100,14 @@ export class SegmentPageService {
       throw new Error(`Сегмент ${segmentId} не найден в справочнике сегментов`);
     }
 
-    // Один лучший результат каждого райдера на сегменте (по всем заездам).
+    // В зачёт идут только заезды за выбранный период (7, 30 или 90 дней).
+    const eventIds = await this.getEventIdsForPeriod(this.toPeriodDays(periodDays));
+
+    // Один лучший результат каждого райдера на сегменте (по заездам периода).
     const winners = await SegmentResult.aggregate<TSegmentWinner>([
-      { $match: { segmentId } },
+      {
+        $match: { segmentId, eventId: { $in: eventIds } },
+      },
       { $sort: { elapsedMs: 1 } },
       { $group: { _id: '$profileId', result: { $first: '$$ROOT' } } },
     ]);
@@ -158,6 +170,35 @@ export class SegmentPageService {
    */
   private toPage(page: number): number {
     return Number.isInteger(page) && page > 0 ? page : 1;
+  }
+
+  /**
+   * Период фильтра результатов в днях (по умолчанию 90 дней).
+   *
+   * @param {number} periodDays - Запрошенный период, дни.
+   * @returns {number} Допустимый период.
+   */
+  private toPeriodDays(periodDays: number): number {
+    return PERIOD_DAYS.includes(periodDays) ? periodDays : DEFAULT_PERIOD_DAYS;
+  }
+
+  /**
+   * Id заездов за последние N дней (по дате старта заезда).
+   *
+   * @param {number} periodDays - Период, дни.
+   * @returns {Promise<number[]>} Id заездов.
+   */
+  private async getEventIdsForPeriod(periodDays: number): Promise<number[]> {
+    const cutoff = new Date(Date.now() - periodDays * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .replace('Z', '+0000');
+
+    const eventsDB = await ZwiftEvent.find(
+      { eventStart: { $gte: cutoff } },
+      { _id: false, id: true }
+    ).lean<{ id: number }[]>();
+
+    return eventsDB.map((event) => event.id);
   }
 
   /**
