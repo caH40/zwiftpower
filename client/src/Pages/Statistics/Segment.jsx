@@ -38,9 +38,10 @@ export default function Segment() {
   const { segmentId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const genderParam = searchParams.get('gender');
+  // По умолчанию открывается таблица «Все» (общий зачёт).
   const gender = SEGMENT_GENDERS.some((item) => item.value === genderParam)
     ? genderParam
-    : 'male';
+    : 'all';
 
   const [page, setPage] = useState(1);
   const initialDocsOnPage = localStorage.getItem(localStoragePageSizeKey) || 20;
