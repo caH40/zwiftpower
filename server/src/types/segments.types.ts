@@ -181,11 +181,13 @@ export type TSegmentPageRow = {
   eventStart: string | null;
 };
 
-/** Данные страницы сегмента: лучшие результаты райдеров по полу. */
+/** Данные страницы сегмента: лучшие результаты райдеров по полу и общий зачёт. */
 export type TSegmentPage = {
   segment: TSegmentPageInfo;
+  all: TSegmentPageRow[]; // Общий зачёт: все райдеры независимо от пола.
   male: TSegmentPageRow[];
   female: TSegmentPageRow[];
+  allTotal: number;
   maleTotal: number;
   femaleTotal: number;
 };

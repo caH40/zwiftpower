@@ -44,11 +44,11 @@ type TEventDB = {
 
 /**
  * Сервис страницы сегмента: лучшие результаты всех райдеров на сегменте
- * с разделением по полу.
+ * с общим зачётом и разделением по полу.
  */
 export class SegmentPageService {
   /**
-   * Лучшие результаты райдеров на сегменте, разделённые по полу.
+   * Лучшие результаты райдеров на сегменте: общий зачёт и разделение по полу.
    *
    * @param {Object} params - Параметры запроса.
    * @param {string} params.segmentId - Id сегмента (signed int64 строкой).
@@ -106,10 +106,15 @@ export class SegmentPageService {
     const sortByTime = (a: TSegmentPageRow, b: TSegmentPageRow) =>
       a.elapsedSeconds - b.elapsedSeconds;
 
+    // Общий зачёт: все райдеры независимо от пола, места сквозные.
+    const all = rows.map((item) => item.row);
+
     return {
       segment: this.toSegmentInfo(segmentDB),
+      all: all.sort(sortByTime).slice(0, RESULTS_LIMIT).map(this.withPlace),
       male: male.sort(sortByTime).slice(0, RESULTS_LIMIT).map(this.withPlace),
       female: female.sort(sortByTime).slice(0, RESULTS_LIMIT).map(this.withPlace),
+      allTotal: all.length,
       maleTotal: male.length,
       femaleTotal: female.length,
     };

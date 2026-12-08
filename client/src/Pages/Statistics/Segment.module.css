@@ -46,6 +46,9 @@
 
 .switchButton:last-child {
   border-radius: 0 0.4em 0.4em 0;
+}
+
+.switchButton + .switchButton {
   border-left: none;
 }
 

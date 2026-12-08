@@ -15,20 +15,26 @@ import { GENDERS } from '../../assets/genders';
 
 import styles from './Segment.module.css';
 
+// Варианты переключателя таблицы: общий зачёт и раздельно по полу.
+const SEGMENT_GENDERS = [{ value: 'all', label: 'Все' }, ...GENDERS];
+
 /**
  * Страница сегмента: лучшие результаты всех райдеров на сегменте
- * с переключателем «Мужчины / Женщины».
+ * с переключателем «Все / Мужчины / Женщины».
  */
 export default function Segment() {
   const { segmentId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const gender = searchParams.get('gender') === 'female' ? 'female' : 'male';
+  const genderParam = searchParams.get('gender');
+  const gender = SEGMENT_GENDERS.some((item) => item.value === genderParam)
+    ? genderParam
+    : 'male';
 
   const dispatch = useDispatch();
   const { segmentPage, segmentPageStatus, error } = useSelector((state) => state.segments);
 
   const segment = segmentPage?.segment;
-  const genderLabel = GENDERS.find((item) => item.value === gender)?.label;
+  const genderLabel = SEGMENT_GENDERS.find((item) => item.value === gender)?.label;
 
   useTitle(segment?.name ? `Сегмент ${segment.name}` : 'Сегмент');
 
@@ -38,8 +44,18 @@ export default function Segment() {
     return () => dispatch(resetSegmentPage());
   }, [dispatch, segmentId]);
 
-  const rows = (gender === 'female' ? segmentPage?.female : segmentPage?.male) ?? [];
-  const rowsTotal = (gender === 'female' ? segmentPage?.femaleTotal : segmentPage?.maleTotal) ?? 0;
+  const rowsByGender = {
+    all: segmentPage?.all,
+    male: segmentPage?.male,
+    female: segmentPage?.female,
+  };
+  const totalsByGender = {
+    all: segmentPage?.allTotal,
+    male: segmentPage?.maleTotal,
+    female: segmentPage?.femaleTotal,
+  };
+  const rows = rowsByGender[gender] ?? [];
+  const rowsTotal = totalsByGender[gender] ?? 0;
 
   return (
     <section>
@@ -77,7 +93,7 @@ export default function Segment() {
 
       <div className={styles.top}>
         <div className={styles.switch}>
-          {GENDERS.map((item) => (
+          {SEGMENT_GENDERS.map((item) => (
             <button
               type="button"
               key={item.value}

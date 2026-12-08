@@ -18,7 +18,7 @@
 | Страница / блок | Адрес |
 | :--- | :--- |
 | Каталог сегментов по мирам | `/race/statistics/segments` |
-| Страница сегмента (лучшие результаты по полу) | `/race/statistics/segments/:segmentId` |
+| Страница сегмента (общий зачёт и лучшие результаты по полу) | `/race/statistics/segments/:segmentId` |
 | Вкладка «Сегменты» на странице результатов заезда (только админ) | `/race/results/:eventId` |
 
 ## 🧩 Компоненты (только сервер)
@@ -29,7 +29,7 @@
 | `controllers/segments.ts` | `SegmentsController`: разбор параметров, ответы |
 | `service/segments/SegmentsCatalog.ts` | справочник сегментов: чтение из БД, обновление из API Zwift по TTL, группировка по мирам, выборка по маршрутам |
 | `service/segments/EventSegments.ts` | сохранение результатов сегментов заезда, лучшие результаты заезда, результаты одного атлета |
-| `service/segments/SegmentPage.ts` | страница сегмента: лучшие результаты по всем заездам, разделение по полу |
+| `service/segments/SegmentPage.ts` | страница сегмента: лучшие результаты по всем заездам, общий зачёт и разделение по полу |
 | `service/segments/zwift-segments-api.ts` | запросы в Zwift: `game_info` (JSON), `segment-results` (protobuf), разбор ответов, кэш |
 | `service/segments/protobuf.ts` | собственный декодер protobuf-lite (без сторонних библиотек) |
 | `Model/Segment.ts` | модель справочника (`segments`) |
@@ -186,7 +186,7 @@
 | `GET /api/segments/events/:eventId/best` | — | Лучший результат каждого райдера на каждом сегменте заезда (в пределах кругов), те же результаты по каждому кругу (`laps`) и параметры сегмента (`params`: тип, дистанция, набор высоты, средний уклон) из справочника, профили райдеров из `Rider`, заезд — из `ZwiftEvent` |
 | `GET /api/segments/events/:eventId/athletes/:athleteId` | — | Все прохождения указанного атлета на сегментах заезда |
 | `PUT /api/segments/events/:eventId` | `authAdmin` | Принудительно перечитывает сегменты заезда из Zwift и перезаписывает `segmentresults` |
-| `GET /api/segments/:segmentId` | — | Страница сегмента: лучшие результаты по всем заездам, раздельно мужчины/женщины |
+| `GET /api/segments/:segmentId` | — | Страница сегмента: лучшие результаты по всем заездам — общий зачёт (`all`) и раздельно мужчины/женщины (`male`, `female`), с количеством райдеров (`allTotal`, `maleTotal`, `femaleTotal`) |
 
 Особенности разбора параметров (`SegmentsController`): `segmentId` проверяется как
 `^-?\d+$` (signed int64 строкой), `eventId`/`athleteId` — положительные целые.
@@ -205,8 +205,9 @@
   `Segment.id`; далее агрегация — лучший результат каждого райдера по всем заездам
   (`$group` по `profileId`), профили из `Rider`, заезды (`name`, `eventStart`) из `ZwiftEvent`.
   Пол берётся из `Rider.male`: `false` — женская таблица, `true` — мужская, если данных о поле
-  нет — райдер попадает в мужскую. В ответе — до 100 строк на пол (`RESULTS_LIMIT`), с местами.
-  Вт/кг считается из `avgPower` и `weightGrams`.
+  нет — райдер попадает в мужскую. В ответе — до 100 строк на пол и до 100 строк общего зачёта
+  (`all`, места сквозные по времени), а также общее количество райдеров (`allTotal`, `maleTotal`,
+  `femaleTotal`). Вт/кг считается из `avgPower` и `weightGrams`.
 
 ## ⚠️ Правила и ограничения
 
