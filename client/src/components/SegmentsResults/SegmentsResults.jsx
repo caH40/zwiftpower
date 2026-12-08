@@ -6,6 +6,7 @@ import PopupSegmentsAthlete from '../PopupSegmentsAthlete/PopupSegmentsAthlete';
 import SkeletonTable from '../SkeletonLoading/SkeletonTable/SkeletonTable';
 import Button from '../UI/Button/Button';
 import IconOpenClose from '../icons/IconOpenClose';
+import NavBarButtons from '../UI/NavBarButtons/NavBarButtons';
 import { getAlert } from '../../redux/features/alertMessageSlice';
 import {
   fetchSegmentsBest,
@@ -98,6 +99,8 @@ export default function SegmentsResults({ eventId, event }) {
   const [secondsLeft, setSecondsLeft] = useState(DEFAULT_LIVE_INTERVAL * 60);
   // Выбранный круг таблиц сегментов: null — лучшие времена за весь заезд.
   const [selectedLap, setSelectedLap] = useState(null);
+  // Выбранный кнопкой сегмент заезда: null — первый сегмент в списке.
+  const [selectedSegmentId, setSelectedSegmentId] = useState(null);
 
   useEffect(() => {
     dispatch(fetchSegmentsBest({ eventId }));
@@ -129,10 +132,23 @@ export default function SegmentsResults({ eventId, event }) {
       : segment.laps?.find((lap) => lap.lap === activeLap)?.results ?? [];
 
   // Сегменты с результатами в выбранном режиме (за заезд или за круг).
-  const visibleSegments = segments.filter((segment) => getSegmentResults(segment).length);
   const visibleLiveSegments = liveSegments.filter(
     (segment) => getSegmentResults(segment).length
   );
+
+  // Сегменты заезда для панели кнопок: итоговые результаты, пока их нет — онлайн.
+  const segmentsForButtons = hasResults ? segments : liveSegments;
+  const segmentButtons = segmentsForButtons.map((segment) => ({
+    id: segment.segmentId,
+    name: segment.segmentName || `Сегмент ${segment.segmentId}`,
+  }));
+
+  // Активный сегмент: выбранный кнопкой или первый в списке.
+  const activeSegment =
+    segmentsForButtons.find((segment) => segment.segmentId === selectedSegmentId) ??
+    segmentsForButtons[0] ??
+    null;
+  const activeSegmentResults = activeSegment ? getSegmentResults(activeSegment) : [];
 
   // Онлайн-блок скрываем, как только появились итоговые таблицы сегментов.
   // После финиша он остаётся, пока итоговых результатов ещё нет.
@@ -195,6 +211,18 @@ export default function SegmentsResults({ eventId, event }) {
 
   return (
     <>
+      {/* Кнопки сегментов заезда: показывается таблица сегмента, чья кнопка активна. */}
+      {!!segmentButtons.length && (
+        <div className={styles.nav}>
+          <NavBarButtons
+            items={segmentButtons}
+            activeId={activeSegment?.segmentId}
+            onSelect={setSelectedSegmentId}
+            ariaLabel="Сегмент заезда"
+          />
+        </div>
+      )}
+
       {/* Выбор данных в таблицах сегментов: лучшие времена за заезд или за круг. */}
       {(canSelectLap || isAdmin) && (
         <div className={styles.top}>
@@ -291,16 +319,13 @@ export default function SegmentsResults({ eventId, event }) {
             <p className={styles.message}>Сегменты пока никто не проехал.</p>
           )}
 
-          {!!visibleLiveSegments.length && (
+          {!!activeSegmentResults.length && (
             <div className={styles.list}>
-              {visibleLiveSegments.map((segment) => (
-                <TableSegments
-                  key={segment.segmentId}
-                  segment={segment}
-                  results={getSegmentResults(segment)}
-                  onRiderClick={setAthleteId}
-                />
-              ))}
+              <TableSegments
+                segment={activeSegment}
+                results={activeSegmentResults}
+                onRiderClick={setAthleteId}
+              />
             </div>
           )}
         </section>
@@ -318,17 +343,19 @@ export default function SegmentsResults({ eventId, event }) {
         <p className={styles.message}>Данных по сегментам заезда нет.</p>
       )}
 
-      {!!visibleSegments.length && (
+      {/* Таблица активного сегмента (лучшие времена за заезд или за выбранный круг). */}
+      {hasResults && !!activeSegmentResults.length && (
         <div className={styles.list}>
-          {visibleSegments.map((segment) => (
-            <TableSegments
-              key={segment.segmentId}
-              segment={segment}
-              results={getSegmentResults(segment)}
-              onRiderClick={setAthleteId}
-            />
-          ))}
+          <TableSegments
+            segment={activeSegment}
+            results={activeSegmentResults}
+            onRiderClick={setAthleteId}
+          />
         </div>
+      )}
+
+      {hasResults && activeSegment && !activeSegmentResults.length && (
+        <p className={styles.message}>На выбранном круге данных по этому сегменту нет.</p>
       )}
 
       {athleteId && (

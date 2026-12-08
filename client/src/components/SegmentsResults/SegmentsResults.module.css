@@ -17,6 +17,11 @@
   margin-top: 20px;
 }
 
+/* Панель кнопок сегментов заезда. */
+.nav {
+  margin-bottom: 20px;
+}
+
 .message {
   margin: 20px 0;
   font-size: 14px;
