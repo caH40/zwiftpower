@@ -37,6 +37,8 @@ function ResultsListPage() {
     quantityPages,
     status: statusFetchEvents,
   } = useSelector((state) => state.fetchEvents);
+  // Основной ZwiftId пользователя: по нему отмечаются заезды, в которых он участвовал.
+  const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
 
   useTitle('Результаты заездов Zwift');
   const dispatch = useDispatch();
@@ -47,8 +49,8 @@ function ResultsListPage() {
     localStorage.setItem(localStoragePageSizeKey, docsOnPage);
     localStorage.setItem(localStorageFilterKey, search);
 
-    dispatch(fetchEvents({ started: true, page, docsOnPage, search }));
-  }, [dispatch, trigger, page, docsOnPage, search]);
+    dispatch(fetchEvents({ started: true, page, docsOnPage, search, zwiftId }));
+  }, [dispatch, trigger, page, docsOnPage, search, zwiftId]);
 
   // создание массива с меню модерации эвентов в таблице
   useEffect(() => {

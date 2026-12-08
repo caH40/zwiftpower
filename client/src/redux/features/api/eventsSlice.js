@@ -10,15 +10,16 @@ import { handlerErrorAsyncThunk } from './utils/handler-error';
 
 export const fetchEvents = createAsyncThunk(
   'eventsGet/fetchEvents',
-  async function ({ target, started, page, docsOnPage, search, organizerId }, thunkAPI) {
+  async function ({ target, started, page, docsOnPage, search, organizerId, zwiftId }, thunkAPI) {
     try {
       const targetCurrent = target ? `&target=${target}` : '';
       const pageStr = page ? `&page=${page}` : '';
       const docsOnPageStr = docsOnPage ? `&docsOnPage=${docsOnPage}` : '';
       const searchStr = search ? `&search=${search}` : '';
       const organizerIdStr = organizerId ? `&organizerId=${organizerId}` : '';
+      const zwiftIdStr = zwiftId ? `&zwiftId=${zwiftId}` : '';
 
-      const query = `started=${started}${targetCurrent}${pageStr}${docsOnPageStr}${searchStr}${organizerIdStr}`;
+      const query = `started=${started}${targetCurrent}${pageStr}${docsOnPageStr}${searchStr}${organizerIdStr}${zwiftIdStr}`;
 
       const response = await axios({
         url: `${serverExpress}/api/race/events?${query}`,

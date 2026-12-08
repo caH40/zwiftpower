@@ -18,6 +18,9 @@ const zwiftSignedRidersSchema = new Schema<SignedRidersSchema>({
   team: { type: mongoose.Schema.Types.ObjectId, ref: 'Team' },
 });
 
+// Поиск регистраций участника по его ZwiftId (отметка заездов в расписании).
+zwiftSignedRidersSchema.index({ id: 1 });
+
 export const ZwiftSignedRiders = model<SignedRidersSchema>(
   'ZwiftSignedRiders',
   zwiftSignedRidersSchema

@@ -38,6 +38,9 @@ function ScheduleList() {
     quantityPages,
     status: statusFetchEvents,
   } = useSelector((state) => state.fetchEvents);
+  // Основной ZwiftId пользователя: по нему отмечаются заезды, где он зарегистрирован.
+  const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
+
   useTitle('Расписание заездов Zwift');
   const dispatch = useDispatch();
 
@@ -47,8 +50,8 @@ function ScheduleList() {
     localStorage.setItem(localStoragePageSizeKey, docsOnPage);
     localStorage.setItem(localStorageFilterKey, search);
 
-    dispatch(fetchEvents({ started: false, page, docsOnPage, search }));
-  }, [dispatch, trigger, page, docsOnPage, search]);
+    dispatch(fetchEvents({ started: false, page, docsOnPage, search, zwiftId }));
+  }, [dispatch, trigger, page, docsOnPage, search, zwiftId]);
 
   useEffect(() => {
     dispatch(createScheduleMenus(eventsSchedule));

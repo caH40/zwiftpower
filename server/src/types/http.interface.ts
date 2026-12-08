@@ -25,6 +25,7 @@ export interface GetEvents {
   docsOnPage?: number;
   search?: string;
   organizerId?: string;
+  zwiftId?: number; // ZwiftId участника: отметить заезды, в которых он зарегистрирован
 }
 //
 // данные из query параметров url

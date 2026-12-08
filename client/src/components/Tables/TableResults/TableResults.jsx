@@ -13,6 +13,7 @@ import { useUserRole } from '../../../hook/useUserRole';
 import TdSeries from '../Td/TdSeries';
 import TdDistance from '../Td/TdDistance';
 import TdElevation from '../Td/TdElevation';
+import IconStatusLetter from '../../icons/IconStatusLetter';
 import SimpleLogo from '../../SimpleLogo/SimpleLogo';
 
 import styles from '../Table.module.css';
@@ -49,6 +50,16 @@ function TableResults({ events, updateResults, removeEvent, updateEventAndSinged
           // );
           return (
             <tr className={cx('hover')} key={event._id}>
+              <td>
+                {event.isParticipated && (
+                  <IconStatusLetter
+                    letter="P"
+                    squareSize={18}
+                    tooltip="Вы участвовали в этом заезде"
+                  />
+                )}
+              </td>
+
               <td>{getTimerLocal(event.eventStart, 'DDMMYY')}</td>
 
               <TdSeries

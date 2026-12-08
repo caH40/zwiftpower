@@ -15,6 +15,7 @@ import RulesBox from '../../RulesBox/RulesBox';
 import TdDistance from '../Td/TdDistance';
 import TdElevation from '../Td/TdElevation';
 import TdPrizeDraw from '../Td/TdPrizeDraw';
+import IconStatusLetter from '../../icons/IconStatusLetter';
 import styles from '../Table.module.css';
 import SimpleLogo from '../../SimpleLogo/SimpleLogo';
 
@@ -53,6 +54,16 @@ function TableSchedule({ events, updateEvent, removeEvent }) {
 
           return (
             <tr className={cx('hover')} key={event._id}>
+              <td>
+                {event.isSigned && (
+                  <IconStatusLetter
+                    letter="R"
+                    squareSize={18}
+                    tooltip="Вы зарегистрированы на этот заезд"
+                  />
+                )}
+              </td>
+
               <td className={cx('td__nowrap')}>{getToday(event.eventStart)}</td>
 
               <TdSeries

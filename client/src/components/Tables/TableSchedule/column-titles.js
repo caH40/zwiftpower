@@ -1,4 +1,5 @@
 export const scheduleListColumnsFull = [
+  { name: 'Статус', id: 14 },
   { name: 'Дата', id: 0 },
   { name: 'Серия заездов', id: 1 },
   { name: 'Название', id: 2 },

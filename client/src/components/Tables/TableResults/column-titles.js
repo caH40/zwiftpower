@@ -1,4 +1,5 @@
 export const resultsColumnsFull = [
+  { name: 'Статус', id: 12 },
   { name: 'Дата', id: 0 },
   { name: 'Серия заездов', id: 1 },
   { name: 'Название', id: 2 },

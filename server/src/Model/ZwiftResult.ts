@@ -88,4 +88,7 @@ const zwiftResultSchema = new Schema<ZwiftResultSchema>({
   finishersCount: { type: finishersCountSchema },
 });
 
+// Поиск заездов, в которых участвовал райдер (отметка участия в списке заездов).
+zwiftResultSchema.index({ profileId: 1, zwiftEventId: 1 });
+
 export const ZwiftResult = model<ZwiftResultSchema>('ZwiftResult', zwiftResultSchema);
