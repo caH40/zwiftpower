@@ -11,6 +11,9 @@ const ProfileRacingScore = lazy(() =>
 const ProfileWeightAndHeight = lazy(() =>
   import('../Pages/Profile/ProfileWeightAndHeight/ProfileWeightAndHeight')
 );
+const ProfileSegments = lazy(() =>
+  import('../Pages/Profile/ProfileSegments/ProfileSegments')
+);
 const SettingsAccount = lazy(() => import('../Pages/Profile/SettingsAccount/SettingsAccount'));
 const SettingsNotifications = lazy(() =>
   import('../Pages/Profile/SettingsNotifications/SettingsNotifications')
@@ -39,6 +42,7 @@ export function ProfileRoute({ hasAuth, user }) {
         <Route path="power" element={<ProfilePower />} />
         <Route path="weight-and-height" element={<ProfileWeightAndHeight />} />
         <Route path="racing-score" element={<ProfileRacingScore />} />
+        <Route path="segments" element={<ProfileSegments />} />
 
         {hasAuth && (
           <Route path="settings" element={<ProfileSetting />}>

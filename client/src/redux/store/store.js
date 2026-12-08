@@ -33,6 +33,7 @@ import popupInfoDevPostSlice from '../features/api/popupInfoDevPostSlice';
 import popupInfoDevPutSlice from '../features/api/popupInfoDevPutSlice';
 import userPowerCurveSlice from '../features/api/userPowerCurveSlice';
 import riderMetricsSlice from '../features/api/riderMetricsSlice';
+import athleteSegmentsSlice from '../features/api/athleteSegmentsSlice';
 import sortTableSlice from '../features/sortTableSlice';
 import actualSeriesSlice from '../features/api/series-actual/actualSeriesSlice';
 import eventPostSlice from '../features/api/event-add/eventPostSlice';
@@ -87,6 +88,7 @@ export default configureStore({
     fetchUserResults: userResultsSlice,
     fetchUserPowerCurve: userPowerCurveSlice,
     riderMetrics: riderMetricsSlice,
+    athleteSegments: athleteSegmentsSlice,
     getPopupInput: popupInputSlice,
     popupForm: popupFormSlice,
     downloadResults: downloadResultsSlice,

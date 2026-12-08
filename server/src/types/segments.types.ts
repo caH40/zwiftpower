@@ -189,3 +189,16 @@ export type TSegmentPage = {
   maleTotal: number;
   femaleTotal: number;
 };
+
+/** Лучший результат атлета на сегменте (страница «Сегменты» в профиле). */
+export type TAthleteSegmentBestRow = {
+  segmentId: string;
+  segmentName: string | null;
+  elapsedSeconds: number;
+  avgPower: number | null;
+  wattsPerKg: number | null;
+  lap: number;
+  eventId: number;
+  eventName: string | null;
+  eventStart: string | null;
+};

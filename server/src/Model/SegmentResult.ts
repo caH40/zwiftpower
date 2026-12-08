@@ -29,6 +29,8 @@ const segmentResultSchema = new Schema<SegmentResultSchema>(
 segmentResultSchema.index({ eventId: 1, segmentId: 1, elapsedMs: 1 });
 // Результаты атлета на сегментах заезда.
 segmentResultSchema.index({ eventId: 1, profileId: 1, ts: 1 });
+// Лучшие результаты атлета по всем сегментам (страница «Сегменты» в профиле).
+segmentResultSchema.index({ profileId: 1, segmentId: 1, elapsedMs: 1 });
 // Одно прохождение сегмента атлетом в конкретный момент времени.
 segmentResultSchema.index(
   { eventId: 1, segmentId: 1, profileId: 1, ts: 1 },

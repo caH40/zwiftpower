@@ -9,6 +9,7 @@ import {
   refreshProfile,
   getUserProfile,
   getRiderMetric,
+  getAthleteSegments,
   getNotifications,
   putNotifications,
   putUserStreams,
@@ -25,6 +26,7 @@ routerProfile.get('/results', getUserResults);
 routerProfile.get('/:zwiftId', getUserProfile);
 routerProfile.get('/:zwiftId/power', getUserPower);
 routerProfile.get('/:zwiftId/metrics', getRiderMetric);
+routerProfile.get('/:zwiftId/segments', getAthleteSegments);
 routerProfile.get('/:zwiftId/zwift-profiles', getZwiftProfiles);
 routerProfile.put('/zwiftid', checkAuth, putUserZwiftId);
 routerProfile.delete('/zwiftid', checkAuth, deleteUserZwiftId);

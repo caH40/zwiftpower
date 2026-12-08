@@ -22,6 +22,7 @@ import { userResultsZSchema } from '../utils/deserialization/userResults.js';
 import { handleZodError } from '../errors/handleZodError.js';
 import { ZwiftIdZSchema } from '../utils/deserialization/zwiftid.js';
 import { putExternalAccountService } from '../service/profile/externalAccount.js';
+import { AthleteSegmentsService } from '../service/segments/AthleteSegments.js';
 import { ExternalAccountZSchema } from '../utils/deserialization/profile.js';
 
 /**
@@ -85,6 +86,35 @@ export async function getUserPower(req: Request, res: Response) {
 
     const userPower = await getUserPowerService(result.data);
     res.status(200).json(userPower);
+  } catch (error) {
+    handleAndLogError(error);
+    if (error instanceof Error) {
+      res.status(400).json({ message: error.message });
+    }
+  }
+}
+
+/**
+ * Контролер получения лучших результатов райдера (zwiftId) на сегментах.
+ */
+export async function getAthleteSegments(req: Request, res: Response) {
+  try {
+    const { zwiftId } = req.params;
+
+    const result = ZwiftIdZSchema.safeParse(zwiftId);
+
+    if (!result.success) {
+      return res.status(400).json({ message: result.error.format()._errors.join(', ') });
+    }
+
+    const segments = await new AthleteSegmentsService().getBestSegments({
+      athleteId: result.data,
+    });
+
+    res.status(200).json({
+      data: { segments },
+      message: 'Лучшие результаты райдера на сегментах',
+    });
   } catch (error) {
     handleAndLogError(error);
     if (error instanceof Error) {
