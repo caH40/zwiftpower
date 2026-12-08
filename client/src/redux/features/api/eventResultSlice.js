@@ -10,16 +10,13 @@ export const fetchResultEvent = createAsyncThunk(
   'eventGet/fetchResultEvent',
   async function (payload, thunkAPI) {
     // Поддерживаются оба варианта вызова: id заезда и объект с параметрами пагинации.
-    const { eventId, page, dnf } =
+    const { eventId, page } =
       typeof payload === 'object' && payload !== null ? payload : { eventId: payload };
 
     try {
       const params = {};
       if (page) {
         params.page = page;
-      }
-      if (dnf) {
-        params.dnf = true;
       }
 
       const response = await axios({
@@ -42,6 +39,7 @@ const eventResultSlice = createSlice({
     eventData: {},
     resultsRow: [],
     resultsPrepared: [],
+    resultsDnf: [],
     quantityPages: 1,
     currentPage: 1,
     dnfTotal: 0,
@@ -53,6 +51,7 @@ const eventResultSlice = createSlice({
       state.eventData = {};
       state.resultsRow = [];
       state.resultsPrepared = [];
+      state.resultsDnf = [];
       state.quantityPages = 1;
       state.currentPage = 1;
       state.dnfTotal = 0;
@@ -66,14 +65,15 @@ const eventResultSlice = createSlice({
     builder.addCase(fetchResultEvent.fulfilled, (state, action) => {
       state.status = 'resolved';
       const { event, quantityPages, currentPage, dnfTotal } = action.payload;
-      const { results, ...eventRow } = event;
+      const { results, resultsDnf = [], ...eventRow } = event;
 
       state.resultsPrepared = results;
       state.resultsRow = results;
+      state.resultsDnf = resultsDnf;
       state.eventData = eventRow;
       state.quantityPages = quantityPages ?? 1;
       state.currentPage = currentPage ?? 1;
-      state.dnfTotal = dnfTotal ?? 0;
+      state.dnfTotal = dnfTotal ?? resultsDnf.length;
     });
     builder.addCase(fetchResultEvent.rejected, (state, action) => {
       state.status = 'rejected';

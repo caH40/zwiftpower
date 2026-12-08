@@ -157,6 +157,7 @@ export interface LoggingAdminArg {
 export interface EventWithSubgroup extends Omit<ZwiftEventSchema, 'eventSubgroups'> {
   eventSubgroups: ZwiftEventSubgroupSchema[];
   results?: UserResult[];
+  resultsDnf?: UserResult[]; // результаты сошедших райдеров (вкладка «Сход»)
 }
 /**
  * Данные Event с подгруппами и параметрами Series

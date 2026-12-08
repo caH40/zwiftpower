@@ -13,12 +13,10 @@ import styles from '../ButtonForFilter/ButtonForFilter.module.css';
  */
 function FilterPageRaceResults() {
   const { eventId } = useParams();
-  const { resultsPrepared = [], dnfTotal = 0 } = useSelector(
-    (state) => state.fetchEventResult
-  );
+  const { resultsDnf = [] } = useSelector((state) => state.fetchEventResult);
 
-  // Количество сошедших приходит с сервера вместе со страницей результатов.
-  const hasDnf = dnfTotal > 0 || resultsPrepared.some((result) => result.disqualification === 'DNF');
+  // Сошедшие приходят в ответе вместе с результатами заезда.
+  const hasDnf = resultsDnf.length > 0;
   const pages = raceResultsBtn.filter((page) => page.column !== 'dnf' || hasDnf);
 
   return (

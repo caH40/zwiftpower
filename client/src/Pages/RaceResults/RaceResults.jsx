@@ -41,28 +41,33 @@ function RaceResults({ page = 'results' }) {
   const {
     eventData,
     resultsPrepared,
+    resultsDnf,
     quantityPages,
     status: statusFetchResults,
   } = useSelector((state) => state.fetchEventResult);
   const pageCurrent = page;
   const { eventPrizes } = useSelector((state) => state.prizes);
 
-  // Номер страницы пагинации для вкладок «Результаты» и «Сход» (по 50 результатов).
+  // Номер страницы пагинации результатов заезда (по 50 результатов).
   const [pageNumber, setPageNumber] = useState(1);
-  const [pageNumberDnf, setPageNumberDnf] = useState(1);
-  const isDnf = pageCurrent === 'dnf';
-  const pageNested = isDnf ? pageNumberDnf : pageNumber;
-  const setPageNested = isDnf ? setPageNumberDnf : setPageNumber;
 
   // При переходе на другой заезд пагинация начинается с первой страницы.
   const [eventIdCurrent, setEventIdCurrent] = useState(eventId);
   if (eventIdCurrent !== eventId) {
     setEventIdCurrent(eventId);
     setPageNumber(1);
-    setPageNumberDnf(1);
   }
 
   useTitle('Результаты заезда');
+
+  // Данные уже загружены именно для этого заезда.
+  const isEventDataActual =
+    Boolean(eventData?.id) && String(eventData.id) === String(eventId);
+
+  // Скелетоны показываются только при первой загрузке заезда: при смене вкладок
+  // и страниц пагинации данные уже есть, и страница не должна уходить в загрузку.
+  const isInitialLoading = statusFetchResults === 'loading' && !isEventDataActual;
+  const statusForSkeletons = isInitialLoading ? 'loading' : 'resolved';
 
   const dispatch = useDispatch();
 
@@ -82,10 +87,11 @@ function RaceResults({ page = 'results' }) {
     };
   }, [eventId, dispatch]);
 
-  // Результаты заезда постранично, для вкладки «Сход» — только сошедшие райдеры.
+  // Результаты заезда постранично. Сошедшие райдеры приходят в том же ответе,
+  // поэтому переключение вкладок «Результаты»/«Сход» не вызывает повторную загрузку.
   useEffect(() => {
-    dispatch(fetchResultEvent({ eventId, page: pageNested, dnf: isDnf }));
-  }, [eventId, pageNested, isDnf, dispatch]);
+    dispatch(fetchResultEvent({ eventId, page: pageNumber }));
+  }, [eventId, pageNumber, dispatch]);
 
   useEffect(() => {
     if (['classicGroup', 'newbies'].includes(eventData.typeRaceCustom)) {
@@ -113,12 +119,10 @@ function RaceResults({ page = 'results' }) {
 
       <section className={styles.wrapper}>
         {/* Скелетон загрузки для Постера */}
-        <SkeletonDescEvent status={statusFetchResults} />
-        <SkeletonSeriesAd status={statusFetchResults} />
+        <SkeletonDescEvent status={statusForSkeletons} />
+        <SkeletonSeriesAd status={statusForSkeletons} />
 
-        {eventData?.id && statusFetchResults === 'resolved' && (
-          <DescriptionEventZwift event={eventData} eventId={eventId} />
-        )}
+        {isEventDataActual && <DescriptionEventZwift event={eventData} eventId={eventId} />}
 
         {eventData?.seriesId?.urlSlug && (
           <div className={styles.wrapper__series}>
@@ -144,10 +148,10 @@ function RaceResults({ page = 'results' }) {
 
         {/* Скелетон загрузки для Таблицы */}
         {pageCurrent !== 'segments' && (
-          <SkeletonTable status={statusFetchResults} rows={20} height={40} />
+          <SkeletonTable status={statusForSkeletons} rows={20} height={40} />
         )}
 
-        {pageCurrent === 'results' && !!resultsPrepared.length && (
+        {pageCurrent === 'results' && isEventDataActual && !!resultsPrepared.length && (
           <>
             <section className={styles.wrapper__wide}>
               <TableRaceResults
@@ -162,11 +166,7 @@ function RaceResults({ page = 'results' }) {
               />
             </section>
             {quantityPages > 1 && (
-              <Pagination
-                quantityPages={quantityPages}
-                page={pageNested}
-                setPage={setPageNested}
-              />
+              <Pagination quantityPages={quantityPages} page={pageNumber} setPage={setPageNumber} />
             )}
           </>
         )}
@@ -179,26 +179,17 @@ function RaceResults({ page = 'results' }) {
           </section>
         )}
 
-        {/* страница для дисквалификации результатов */}
+        {/* страница для дисквалификации результатов: сошедшие приходят в общем ответе */}
 
-        {pageCurrent === 'dnf' && statusFetchResults === 'resolved' && (          <>
+        {pageCurrent === 'dnf' && isEventDataActual && !!resultsDnf.length && (
+          <>
             <section className={styles.wrapper__wide}>
-              <TableRaceResults
-                results={resultsPrepared.filter((result) => result.disqualification === 'DNF')}
-                event={eventData}
-              />
+              <TableRaceResults results={resultsDnf} event={eventData} />
               <ServiceBox
                 updated={eventData.updated}
                 modifiedResults={eventData.modifiedResults}
               />
             </section>
-            {quantityPages > 1 && (
-              <Pagination
-                quantityPages={quantityPages}
-                page={pageNested}
-                setPage={setPageNested}
-              />
-            )}
           </>
         )}
       </section>

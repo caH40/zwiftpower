@@ -18,7 +18,6 @@ const RESULTS_ON_PAGE = 50;
  */
 type TResultsPagination = {
   page?: number; // номер страницы (1...), без номера отдаются все результаты
-  isDnf?: boolean; // страница результатов сошедших райдеров (вкладка «Сход»)
 };
 
 /**
@@ -26,7 +25,7 @@ type TResultsPagination = {
  */
 export async function getResultsService(
   eventId: number,
-  { page, isDnf }: TResultsPagination = {}
+  { page }: TResultsPagination = {}
 ) {
   const eventDB = await ZwiftEvent.findOne({ id: eventId })
     .populate('eventSubgroups')
@@ -60,6 +59,10 @@ export async function getResultsService(
 
   const message = 'Эвент с результаты заезда';
 
+  const resultsDnf = resultsWithTeamAppearance.filter(
+    (result) => result.disqualification === 'DNF'
+  );
+
   // Без номера страницы отдаются все результаты (редактирование результатов, розыгрыши призов).
   if (!page) {
     return eventResultsDto({
@@ -68,22 +71,21 @@ export async function getResultsService(
     });
   }
 
-  // Вкладки «Результаты» и «Сход» пагинируются отдельно.
-  const resultsDnf = resultsWithTeamAppearance.filter(
-    (result) => result.disqualification === 'DNF'
-  );
+  // Пагинируются только результаты заезда, сошедшие райдеры отдаются целиком:
+  // вкладка «Сход» показывает их без отдельного запроса (иначе при переключении
+  // вкладок страница уходила в состояние загрузки и мигала).
   const results = resultsWithTeamAppearance.filter(
     (result) => result.disqualification !== 'DNF'
   );
 
   const { currentDocs, currentPage, quantityPages } = getCurrentDocsOnPage(
-    isDnf ? resultsDnf : results,
+    results,
     page,
     RESULTS_ON_PAGE
   );
 
   return eventResultsDto({
-    event: { ...eventPrepared, results: currentDocs },
+    event: { ...eventPrepared, results: currentDocs, resultsDnf },
     message,
     quantityPages,
     currentPage,
