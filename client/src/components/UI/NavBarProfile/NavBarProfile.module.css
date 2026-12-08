@@ -53,6 +53,21 @@
   border-radius: 0.4em;
 }
 
+/* Название кнопки (на широких экранах) и её иконка (на узких экранах). */
+.label {
+  display: inline;
+}
+.icon {
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+/* Иконки разных компонентов приводятся к одному размеру. */
+.icon > div {
+  width: 20px;
+  height: 20px;
+}
+
 .active {
   background-color: var(--color-yellow-5);
   transition: 0.2s;
@@ -64,5 +79,57 @@
   .button {
     padding: 0.2em 0.6em;
     letter-spacing: inherit;
+  }
+}
+/* На узких экранах вместо названий кнопок показываются иконки:
+   кнопки профиля делят ширину ряда поровну и идут вплотную,
+   «Личный кабинет» — отдельной кнопкой справа. */
+@media screen and (max-width: 576px) {
+  .wrapper {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .wrapper__buttons {
+    flex: 0 1 0;
+    flex-grow: var(--profile-buttons-count, 1);
+    min-width: 0;
+    justify-content: flex-end;
+    gap: 0;
+  }
+  /* Кнопка «Личный кабинет» не растягивается вместе с рядом профиля. */
+  .wrapper__buttons_solo {
+    flex: 0 0 auto;
+  }
+  .button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.4em 0;
+    border-radius: 0;
+  }
+  /* Внутренние границы кнопок ряда не дублируются. */
+  .button + .button {
+    border-left: none;
+  }
+  /* Скруглены только крайние кнопки ряда. */
+  .wrapper__buttons .button:first-child {
+    border-top-left-radius: 0.4em;
+    border-bottom-left-radius: 0.4em;
+  }
+  .wrapper__buttons .button:last-child {
+    border-top-right-radius: 0.4em;
+    border-bottom-right-radius: 0.4em;
+  }
+  /* «Личный кабинет» — отдельная кнопка с собственной рамкой и скруглением. */
+  .button__solo {
+    flex: 0 0 auto;
+    padding: 0.4em 0.5em;
+    border-radius: 0.4em;
+  }
+  .label {
+    display: none;
+  }
+  .icon {
+    display: flex;
   }
 }
