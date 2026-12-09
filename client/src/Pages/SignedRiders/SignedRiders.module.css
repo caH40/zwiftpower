@@ -16,6 +16,22 @@
 .wrapper__wide {
   overflow-x: auto;
 }
+
+/**
+ * Блок таблицы зарегистрированных участников: прокрутка внутри блока, шапка
+ * таблицы остаётся видимой (высота — ниже фиксированного хедера сайта на 80px).
+ */
+.wrapper__scroll {
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+}
+
+.wrapper__scroll thead {
+  position: sticky;
+  top: 0;
+  /* Выше z-index элементов внутри ячеек, чтобы строки не проступали сквозь шапку. */
+  z-index: 20;
+}
 .wrapper__series {
   display: flex;
   justify-content: flex-end;

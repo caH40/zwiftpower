@@ -110,11 +110,11 @@ function SignedRiders() {
 
         {event?.id && !event.started && statusFetchEventPreview === 'resolved' && (
           <>
-            <section className={styles.wrapper__wide}>
+            <section className={`${styles.wrapper__wide} ${styles.wrapper__scroll}`}>
               <TableSignedRiders riders={event.signedRiders} event={event} />
-
-              <ServiceBox updated={event.updated} />
             </section>
+
+            <ServiceBox updated={event.updated} />
           </>
         )}
       </div>
