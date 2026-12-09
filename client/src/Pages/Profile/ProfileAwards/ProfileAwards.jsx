@@ -101,11 +101,6 @@ function ProfileAwards() {
 
       {status === 'resolved' && hasAwards && (
         <>
-          <p className={styles.updated}>
-            Мощность — за 60 дней, сегменты — за 90 дней. Обновлено:{' '}
-            {awards.computedAt ? getTimerLocal(awards.computedAt, 'DDMMYYHm') : '—'}
-          </p>
-
           {!!awards.power.length && (
             <div className={styles.section}>
               <h2 className={styles.section__title}>Мощность (60 дней)</h2>
@@ -193,6 +188,11 @@ function ProfileAwards() {
               </div>
             </div>
           )}
+
+          <p className={styles.updated}>
+            Мощность — за 60 дней, сегменты — за 90 дней. Обновлено:{' '}
+            {awards.computedAt ? getTimerLocal(awards.computedAt, 'DDMMYYHm') : '—'}
+          </p>
         </>
       )}
     </section>

@@ -3,9 +3,10 @@
 }
 
 .updated {
-  margin: 0 0 16px;
+  margin: 24px 0 0;
   font-size: 13px;
   color: #5f5f5f;
+  text-align: right;
 }
 
 .section {
