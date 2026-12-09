@@ -118,10 +118,13 @@ export class SegmentPageService {
 
     const rows = winners.map((winner) => {
       const rider = ridersMap.get(winner._id);
+      // Пол берётся из сохранённого прохождения (денормализация), справочник Rider —
+      // только запасной вариант для старых записей.
+      const male = winner.result.male ?? rider?.male ?? null;
 
       return {
         row: this.toRow(winner, rider, eventsMap.get(winner.result.eventId)),
-        gender: this.getGender(rider),
+        male,
       };
     });
 
@@ -131,14 +134,14 @@ export class SegmentPageService {
 
     const all = rows.map((item) => item.row).sort(sortByTime).map(this.withPlace);
 
-    // Разделение по полу: без данных о поле райдер попадает в мужскую таблицу.
+    // Неизвестный пол не попадает в мужскую и женскую таблицы — только в общий зачёт.
     const male = rows
-      .filter((item) => item.gender !== 'FEMALE')
+      .filter((item) => item.male === true)
       .map((item) => item.row)
       .sort(sortByTime)
       .map(this.withPlace);
     const female = rows
-      .filter((item) => item.gender === 'FEMALE')
+      .filter((item) => item.male === false)
       .map((item) => item.row)
       .sort(sortByTime)
       .map(this.withPlace);

@@ -1175,10 +1175,12 @@ export interface TSegment {
 export interface SegmentResultSchema {
   _id: Types.ObjectId;
   eventId: number; // Id заезда в Zwift.
+  eventStart?: Date | null; // Дата старта заезда (TTL 90 дней и окно наград).
   segmentId: string; // Id сегмента (int64 строкой).
   segmentName: string | null; // Название сегмента на момент заезда.
   segmentOrder: number; // Порядок сегмента в справочнике Zwift.
   profileId: number; // Id атлета в Zwift.
+  male?: boolean | null; // Пол атлета из справочника Rider.
   firstName: string | null; // Имя атлета на момент заезда.
   lastName: string | null; // Фамилия атлета на момент заезда.
   subgroupLabel?: string | null; // Категория (подгруппа) заезда атлета.

@@ -85,7 +85,7 @@ function useChartPower(powerFromEvent, isPortrait, formShowCharts) {
 
   const powerCurveDatasets90days = {
     filterWord: '90days',
-    label: '90 дней',
+    label: '60 дней',
     data:
       chartValue.column === 'watts'
         ? pointsWatts?.map((watt) => watt.value)

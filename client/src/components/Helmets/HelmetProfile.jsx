@@ -39,6 +39,12 @@ export const HelmetProfile = ({ profileId, firstName, lastName, image, page }) =
 
       titleRaw = `Лучшие результаты на сегментах ${rider}`;
       break;
+
+    case 'awards':
+      descriptionRaw = `Награды райдера ${rider} в Zwift (Звифт): места в топ-3 по мощности и сегментам, победы в серии Catchup.`;
+
+      titleRaw = `Награды райдера ${rider}`;
+      break;
   }
 
   // Запрещены двойные кавычки в мета тегах.

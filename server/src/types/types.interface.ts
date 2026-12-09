@@ -370,6 +370,7 @@ export interface ResultsSeriesDtoArg {
     winsTotal: number;
   }[];
   leaderboardCatchup: TLeaderboardsCatchupDto[] | null;
+  seasonLeader?: TCatchupLeader[] | null;
 }
 /**
  * Сокращенные данные активности с ленты активности райдера

@@ -1,6 +1,6 @@
 import { Types } from 'mongoose';
 import { ProfileDataInResult } from '../../types/model.interface.js';
-import { TLeaderboardsCatchupDto } from '../../types/types.interface.js';
+import { TCatchupLeader, TLeaderboardsCatchupDto } from '../../types/types.interface.js';
 
 export interface ResultsSeriesFetch {
   results: {
@@ -50,4 +50,6 @@ export interface ResultsSeriesFetch {
   }[];
 
   leaderboard: TLeaderboardsCatchupDto[] | null;
+  // Победитель сезона по числу побед (общий зачёт по всем группам).
+  seasonLeader?: TCatchupLeader[] | null;
 }

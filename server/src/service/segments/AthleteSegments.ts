@@ -1,6 +1,7 @@
 import { worlds } from '../../assets/zwift/lib/cjs/worlds.js';
 
 import { Segment } from '../../Model/Segment.js';
+import { Rider } from '../../Model/Rider.js';
 import { SegmentResult } from '../../Model/SegmentResult.js';
 import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
 
@@ -144,7 +145,7 @@ export class AthleteSegmentsService {
   }
 
   /**
-   * Места атлета в общем зачёте всех райдеров на каждом сегменте.
+   * Места атлета в зачёте своего пола на каждом сегменте.
    *
    * @param {TSegmentWinner[]} winners - Лучшие результаты атлета на сегментах.
    * @param {number} athleteId - ZwiftId атлета.
@@ -160,10 +161,22 @@ export class AthleteSegmentsService {
       return new Map();
     }
 
-    // Лучшее время каждого райдера на сегменте (по всем заездам), затем место атлета
-    // среди всех райдеров: ранжирование по времени внутри сегмента.
+    // Пол атлета: место считается только среди участников своего пола.
+    const rider = await Rider.findOne(
+      { zwiftId: athleteId },
+      { _id: false, male: true }
+    ).lean<{ male?: boolean | null }>();
+
+    const male = rider?.male ?? null;
+
+    if (male === null) {
+      return new Map();
+    }
+
+    // Лучшее время каждого райдера на сегменте, затем место атлета среди своего пола:
+    // ранжирование по времени внутри сегмента.
     const places = await SegmentResult.aggregate<TSegmentPlace>([
-      { $match: { segmentId: { $in: segmentIds } } },
+      { $match: { segmentId: { $in: segmentIds }, male } },
       {
         $group: {
           _id: { segmentId: '$segmentId', profileId: '$profileId' },

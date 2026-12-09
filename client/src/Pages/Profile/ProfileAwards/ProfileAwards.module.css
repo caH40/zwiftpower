@@ -1,0 +1,59 @@
+.wrapper {
+  margin-top: 20px;
+}
+
+.updated {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: #5f5f5f;
+}
+
+.section {
+  margin-bottom: 28px;
+}
+
+.section__title {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Сетка шестиугольников. */
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.message {
+  margin: 20px 0;
+  font-size: 14px;
+}
+
+.skeleton {
+  height: 190px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #f1f1f1 25%, #e6e6e6 37%, #f1f1f1 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+@media (max-width: 576px) {
+  .grid {
+    gap: 10px;
+  }
+
+  .section__title {
+    font-size: 16px;
+  }
+}

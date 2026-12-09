@@ -7,6 +7,7 @@ export const resultsSeriesDto = ({
   results,
   resultsSummary,
   leaderboardCatchup,
+  seasonLeader,
 }: ResultsSeriesDtoArg) => {
   // заготовка для дальнейшей оптимизации
   // меняется только типизация на общий интерфейс
@@ -14,6 +15,7 @@ export const resultsSeriesDto = ({
     results,
     resultsSummary,
     leaderboard: leaderboardCatchup,
+    seasonLeader: seasonLeader ?? null,
   };
   return resultsSeries;
 };

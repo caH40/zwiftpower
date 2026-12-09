@@ -4,6 +4,7 @@ export const profileButtons = [
   { id: 2, page: 'racing-score', name: 'Рейтинг' },
   { id: 3, page: 'weight-and-height', name: 'Вес' },
   { id: 4, page: 'segments', name: 'Сегменты' },
+  { id: 5, page: 'awards', name: 'Награды' },
 ];
 
 export const profileButtonsSeconds = [

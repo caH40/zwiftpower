@@ -41,6 +41,7 @@ type TEventDB = {
   _id: Types.ObjectId;
   id: number;
   name: string | null;
+  eventStart: string | null;
   eventSubgroups: TSubgroupDB[];
 };
 
@@ -283,6 +284,18 @@ export class EventSegmentsService {
     const seenResults = new Set<string>();
     const rows: TNewSegmentResult[] = [];
 
+    // Пол атлетов сохраняется вместе с прохождением: по нему считаются места в таблицах
+    // и награды, без дополнительных запросов в Rider на каждой странице.
+    const athleteIds = [...new Set(collected.map(({ result }) => result.athleteId))];
+    const ridersDB = athleteIds.length
+      ? await Rider.find(
+          { zwiftId: { $in: athleteIds } },
+          { _id: false, zwiftId: true, male: true }
+        ).lean<Array<{ zwiftId: number; male?: boolean | null }>>()
+      : [];
+    const maleById = new Map(ridersDB.map((rider) => [rider.zwiftId, rider.male ?? null]));
+    const eventStart = event.eventStart ? new Date(event.eventStart) : null;
+
     for (const { result, segment } of collected.sort((a, b) => a.result.ts - b.result.ts)) {
       // Одно прохождение сегмента атлетом может прийти в ответе дважды.
       const resultKey = `${result.segmentId}:${result.athleteId}:${result.ts}`;
@@ -303,10 +316,12 @@ export class EventSegmentsService {
 
       rows.push({
         eventId,
+        eventStart,
         segmentId: result.segmentId,
         segmentName: segment.name,
         segmentOrder: segment.order,
         profileId: result.athleteId,
+        male: maleById.get(result.athleteId) ?? null,
         firstName: result.firstName,
         lastName: result.lastName,
         lap,
@@ -337,10 +352,9 @@ export class EventSegmentsService {
     const event = await ZwiftEvent.findOne({ id: eventId })
       .populate<{ eventSubgroups: TSubgroupDB[] }>({
         path: 'eventSubgroups',
-        select: 'id eventSubgroupStart durationInSeconds routeId laps',
+        select: 'id eventStart eventSubgroupStart durationInSeconds routeId laps',
       })
       .lean<TEventDB>();
-
     if (!event) {
       throw new Error(`Заезд с id: ${eventId} не найден в базе данных сайта`);
     }

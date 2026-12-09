@@ -49,14 +49,14 @@ function LeadersInIntervals() {
       {!!maxWatts.length && statusLeadersInIntervalsFetch === 'resolved' && (
         <>
           <section>
-            <h2>Лидеры по абсолютным ваттам за 90 дней </h2>
+            <h2>Лидеры по абсолютным ваттам за 60 дней </h2>
             <article className={styles.block__table}>
               <TableLeadersInIntervals leadersInIntervals={maxWatts} type={'watts'} />
             </article>
           </section>
 
           <section>
-            <h2>Лидеры по удельной мощности за 90 дней</h2>
+            <h2>Лидеры по удельной мощности за 60 дней</h2>
             <article className={styles.block__table}>
               <TableLeadersInIntervals leadersInIntervals={maxWattsPerKg} type={'wattsPerKg'} />
             </article>

@@ -7,6 +7,7 @@ import { getResultsSeriesRaw } from './results-series.js';
 import { getResultSummary } from './summary.js';
 import { addStartGaps } from './utils.js';
 import { getLeaderboardCatchup } from './leaderboard.js';
+import { getSeasonLeaderCatchup } from './season-leader.js';
 
 /**
  * Все победители Эвентов 'Догонялок' и сводные результаты
@@ -32,8 +33,11 @@ export async function getResultsSeriesCatchup(seriesId?: Types.ObjectId) {
   // Получение сводной информации за сезон.
   const leaderboardCatchup = getLeaderboardCatchup(results);
 
+  // Победитель сезона по числу побед (общий зачёт по всем группам).
+  const seasonLeader = getSeasonLeaderCatchup(results);
+
   // Получение сводной информации за сезон.
   const resultsSummary = getResultSummary(results);
 
-  return resultsSeriesDto({ results, resultsSummary, leaderboardCatchup });
+  return resultsSeriesDto({ results, resultsSummary, leaderboardCatchup, seasonLeader });
 }

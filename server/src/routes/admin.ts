@@ -16,6 +16,7 @@ import {
   putActivityInFitFile,
   getActivityInFitFile,
   updateFitFileAndPowerCurve,
+  rebuildAwards,
   updateFairRideBan,
   getFairRideBan,
   updateClub,
@@ -51,6 +52,7 @@ routerAdmin.delete('/organizers', authAdmin, deleteOrganizers);
 routerAdmin.put('/fitfile', authAdmin, putActivityInFitFile);
 routerAdmin.get('/fitfile/:zwiftId', authAdmin, getActivityInFitFile);
 routerAdmin.put('/riders/power-curve', authAdmin, updateFitFileAndPowerCurve);
+routerAdmin.put('/awards/rebuild', authAdmin, rebuildAwards);
 routerAdmin.put('/riders/ban', authAdmin, updateFairRideBan);
 routerAdmin.get('/riders/ban/:zwiftId', authAdmin, getFairRideBan);
 routerAdmin.post('/notification', authAdmin, postNotification);

@@ -26,6 +26,7 @@ import {
   putActivityInFitFileService,
 } from '../service/fitfile.js';
 import { updateFitFileAndPowerCurveService } from '../service/power-curve.js';
+import { rebuildAllAwards } from '../service/awards/AwardsRebuild.js';
 import {
   getFairRideBanService,
   updateFairRideBanService,
@@ -339,6 +340,22 @@ export const getActivityInFitFile = async (req: Request, res: Response) => {
         res.status(400).json({ message });
       }
     } else if (error instanceof Error) {
+      res.status(400).json({ message: error.message });
+    }
+  }
+};
+
+/**
+ * Полный пересбор наград райдеров: мощность, сегменты, Catchup.
+ */
+export const rebuildAwards = async (req: Request, res: Response) => {
+  try {
+    const result = await rebuildAllAwards();
+
+    res.status(200).json({ message: 'Награды пересчитаны', data: result });
+  } catch (error) {
+    handleAndLogError(error);
+    if (error instanceof Error) {
       res.status(400).json({ message: error.message });
     }
   }

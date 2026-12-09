@@ -22,3 +22,53 @@
   justify-content: flex-end;
   margin-bottom: 15px;
 }
+
+/* Победитель сезона по числу побед. */
+.seasonLeader {
+  flex: 1 1 100%;
+  padding: 12px 16px;
+  border: 1px solid #f2c94c;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #fff6d6 0%, #ffe9a8 100%);
+}
+
+.seasonLeader__title {
+  margin-bottom: 8px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #7a5b00;
+}
+
+.seasonLeader__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+
+.seasonLeader__rider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f1f1f;
+  text-decoration: none;
+}
+
+.seasonLeader__rider:hover {
+  text-decoration: underline;
+}
+
+.seasonLeader__wins {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 13px;
+  border-radius: 12px;
+  background: #f2b705;
+  color: #1f1f1f;
+}

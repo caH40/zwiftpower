@@ -71,7 +71,7 @@ function ProfileWeight() {
               state={formShowCharts}
               setState={setFormShowCharts}
               property={'showChart90Days'}
-              title={'90 дней'}
+              title={'60 дней'}
             />
           </div>
         </div>

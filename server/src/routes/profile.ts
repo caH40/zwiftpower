@@ -10,6 +10,7 @@ import {
   getUserProfile,
   getRiderMetric,
   getAthleteSegments,
+  getProfileAwards,
   getNotifications,
   putNotifications,
   putUserStreams,
@@ -26,6 +27,7 @@ routerProfile.get('/results', getUserResults);
 routerProfile.get('/:zwiftId', getUserProfile);
 routerProfile.get('/:zwiftId/power', getUserPower);
 routerProfile.get('/:zwiftId/metrics', getRiderMetric);
+routerProfile.get('/:zwiftId/awards', getProfileAwards);
 routerProfile.get('/:zwiftId/segments', getAthleteSegments);
 routerProfile.get('/:zwiftId/zwift-profiles', getZwiftProfiles);
 routerProfile.put('/zwiftid', checkAuth, putUserZwiftId);

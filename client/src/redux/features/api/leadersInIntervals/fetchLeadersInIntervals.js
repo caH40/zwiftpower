@@ -5,7 +5,7 @@ import { serverExpress } from '../../../../config/environment';
 import { handlerErrorAsyncThunk } from '../utils/handler-error';
 
 /**
- * Получение лучших результатов райдеров на интервалах в Эвентах за 90 дней
+ * Получение лучших результатов райдеров на интервалах в Эвентах за 60 дней
  */
 export const fetchLeadersInIntervals = createAsyncThunk(
   'statistics/leadersInIntervals',

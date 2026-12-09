@@ -3,6 +3,7 @@ import { CronJob } from 'cron';
 import { controlConfirmEmail } from './authentication/control-confirm-email.js';
 import { controlNewPasswords } from './authentication/control-newpassword.js';
 import { updateAllPowerCurve } from './updates/power-curve.js';
+import { rebuildAllAwards } from './awards/AwardsRebuild.js';
 import { scheduleResultsUpdate } from './updates/results_event/results-events.js';
 import { EventSegmentsLiveService } from './segments/EventSegmentsLive.js';
 import {
@@ -91,6 +92,13 @@ export async function setTimers() {
       await updateAllRidersProfiles();
       // await updateAccessToken();
       await updateAllPowerCurve();
+      // Награды пересчитываются после обновления кривых мощности: страницы и бейджи
+      // должны смотреть на один и тот же прогон данных.
+      try {
+        await rebuildAllAwards();
+      } catch (error) {
+        handleAndLogError(error);
+      }
       await updateRidersDailyMetrics();
     },
     null,

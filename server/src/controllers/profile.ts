@@ -23,6 +23,7 @@ import { handleZodError } from '../errors/handleZodError.js';
 import { ZwiftIdZSchema } from '../utils/deserialization/zwiftid.js';
 import { putExternalAccountService } from '../service/profile/externalAccount.js';
 import { AthleteSegmentsService } from '../service/segments/AthleteSegments.js';
+import { ProfileAwardsService } from '../service/awards/ProfileAwards.js';
 import { ExternalAccountZSchema } from '../utils/deserialization/profile.js';
 
 /**
@@ -114,6 +115,33 @@ export async function getAthleteSegments(req: Request, res: Response) {
     res.status(200).json({
       data: { segments },
       message: 'Лучшие результаты райдера на сегментах',
+    });
+  } catch (error) {
+    handleAndLogError(error);
+    if (error instanceof Error) {
+      res.status(400).json({ message: error.message });
+    }
+  }
+}
+
+/**
+ * Контролер получения наград райдера (zwiftId): места по мощности, сегментам и Catchup.
+ */
+export async function getProfileAwards(req: Request, res: Response) {
+  try {
+    const { zwiftId } = req.params;
+
+    const result = ZwiftIdZSchema.safeParse(zwiftId);
+
+    if (!result.success) {
+      return res.status(400).json({ message: result.error.format()._errors.join(', ') });
+    }
+
+    const awards = await new ProfileAwardsService().get({ zwiftId: result.data });
+
+    res.status(200).json({
+      data: awards,
+      message: 'Награды райдера',
     });
   } catch (error) {
     handleAndLogError(error);

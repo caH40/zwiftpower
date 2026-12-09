@@ -37,6 +37,7 @@ const EventsEmailPreviewPage = lazy(() =>
 );
 
 const AdminOthersLayout = lazy(() => import('../Pages/AdminOthers/AdminOthersLayout'));
+const AdminTools = lazy(() => import('../Pages/AdminTools/AdminTools'));
 const AdminSiteLayout = lazy(() => import('../Pages/AdminSite/AdminSiteLayout'));
 const AdminSiteDesign = lazy(() => import('../Pages/AdminSite/Design/AdminSiteDesign'));
 const AdminFinishProtocolLayout = lazy(() =>
@@ -84,6 +85,8 @@ export function AdminRoute(isAdmin) {
             <Route index element={<Navigate to="design" replace />} />
             <Route path="design" element={<AdminSiteDesign />} />
           </Route>
+
+          <Route path="tools" element={<AdminTools />} />
 
           <Route path="others" element={<AdminOthersLayout />}>
             <Route index element={<Navigate to="finish-protocol/edit" replace />} />

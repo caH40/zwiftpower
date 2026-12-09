@@ -9,10 +9,12 @@ import { SegmentResultSchema } from '../types/model.interface.js';
 const segmentResultSchema = new Schema<SegmentResultSchema>(
   {
     eventId: { type: Number, required: true },
+    eventStart: { type: Date, default: null },
     segmentId: { type: String, required: true },
     segmentName: { type: String, default: null },
     segmentOrder: { type: Number, required: true, default: 0 },
     profileId: { type: Number, required: true },
+    male: { type: Boolean, default: null },
     firstName: { type: String, default: null },
     lastName: { type: String, default: null },
     lap: { type: Number, required: true },
@@ -31,6 +33,10 @@ segmentResultSchema.index({ eventId: 1, segmentId: 1, elapsedMs: 1 });
 segmentResultSchema.index({ eventId: 1, profileId: 1, ts: 1 });
 // Лучшие результаты атлета по всем сегментам (страница «Сегменты» в профиле).
 segmentResultSchema.index({ profileId: 1, segmentId: 1, elapsedMs: 1 });
+// Результаты по сегменту за окно (страница сегмента, награды).
+segmentResultSchema.index({ segmentId: 1, elapsedMs: 1 });
+// Срок хранения прохождений — 90 дней с даты заезда.
+segmentResultSchema.index({ eventStart: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 });
 // Одно прохождение сегмента атлетом в конкретный момент времени.
 segmentResultSchema.index(
   { eventId: 1, segmentId: 1, profileId: 1, ts: 1 },

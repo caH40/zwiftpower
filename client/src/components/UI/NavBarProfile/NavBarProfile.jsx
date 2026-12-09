@@ -10,6 +10,7 @@ import IconScoreBased from '../../icons/IconScoreBased';
 import IconWeight from '../../icons/IconWeight';
 import IconParamsRoute from '../../icons/Params/IconParamsRoute';
 import IconProfile from '../../icons/IconProfile';
+import IconCupRank from '../../icons/IconCupRank';
 
 import styles from './NavBarProfile.module.css';
 
@@ -20,6 +21,7 @@ const PROFILE_ICONS = {
   'racing-score': IconScoreBased,
   'weight-and-height': IconWeight,
   segments: IconParamsRoute,
+  awards: IconCupRank,
   'settings/account': IconProfile,
 };
 

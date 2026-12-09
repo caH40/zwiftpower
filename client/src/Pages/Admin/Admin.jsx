@@ -10,6 +10,7 @@ import IconEmail from '../../components/icons/IconEmail';
 import IconRider2 from '../../components/icons/IconRider2';
 import IconRaceType from '../../components/icons/IconRaceType';
 import IconWebsite from '../../components/icons/IconWebsite';
+import IconRepair from '../../components/icons/IconRepair';
 
 const items = [
   { to: '/admin/users', title: 'Пользователи', icon: IconUsers, activeOn: '/admin/users' },
@@ -30,6 +31,7 @@ const items = [
     activeOn: '/admin/notifications',
   },
   { to: '/admin/site', title: 'Сайт', icon: IconWebsite, activeOn: '/admin/site' },
+  { to: '/admin/tools', title: 'Инструменты', icon: IconRepair, activeOn: '/admin/tools' },
   { to: '/admin/others', title: 'Разное', icon: IconRaceType, activeOn: '/admin/others' },
 ];
 
