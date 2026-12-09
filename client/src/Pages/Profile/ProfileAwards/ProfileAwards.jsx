@@ -95,6 +95,8 @@ function ProfileAwards() {
       0;
 
   const powerAwards = awards ? mergePowerAwards(awards.power, awards.powerPerKg) : [];
+  // Награды без отдельного раздела: сейчас Catchup, сюда же добавляются будущие типы.
+  const otherAwards = awards ? awards.catchup : [];
 
   return (
     <section className={styles.wrapper}>
@@ -175,11 +177,12 @@ function ProfileAwards() {
             </div>
           )}
 
-          {!!awards.catchup.length && (
+          {!!otherAwards.length && (
             <div className={styles.section}>
-              <h2 className={styles.section__title}>Catchup</h2>
+              {/* Общий блок для наград, которым не нужен отдельный раздел (сейчас — Catchup). */}
+              <h2 className={styles.section__title}>Разное</h2>
               <div className={styles.grid}>
-                {awards.catchup.map((award) => (
+                {otherAwards.map((award) => (
                   <AwardHexagon
                     key={award.title}
                     to={award.urlSlug ? `/series/${award.urlSlug}/results` : undefined}
