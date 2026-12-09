@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 
 import useTitle from '../../../hook/useTitle';
 import { HelmetProfile } from '../../../components/Helmets/HelmetProfile';
-import AwardHexagon from '../../../components/AwardHexagon/AwardHexagon';
+import AwardBadge from '../../../components/AwardBadge/AwardBadge';
 import {
   fetchProfileAwards,
   resetProfileAwards,
@@ -21,6 +21,31 @@ const INTERVAL_LABELS = {
   300: '5 мин',
   1200: '20 мин',
 };
+
+// Интервалы в именах файлов готовых бейджей мощности.
+const POWER_BADGE_INTERVALS = {
+  15: '15s',
+  60: '1min',
+  300: '5min',
+  1200: '20min',
+};
+
+/**
+ * Путь к готовому SVG-бейджу абсолютной мощности.
+ * Для удельной мощности изображений пока нет — остаётся временная фигура.
+ *
+ * @param {Object} award - Награда профиля.
+ * @returns {string | undefined} Путь к бейджу.
+ */
+function getPowerBadgePath(award) {
+  const interval = POWER_BADGE_INTERVALS[award.interval];
+
+  if (award.kind !== 'power' || !interval) {
+    return undefined;
+  }
+
+  return `/images/badges/power-watts-${interval}-p${award.place}.svg`;
+}
 
 // Подписи зачётов по полу.
 const GENDER_LABELS = {
@@ -137,13 +162,20 @@ function ProfileAwards() {
                   const value = isWattsPerKg
                     ? `${award.value.toFixed(2)} вт/кг`
                     : `${Math.round(award.value)} вт`;
+                  // Для абсолютной мощности есть готовые SVG-бейджи с названием интервала.
+                  const image = getPowerBadgePath(award);
 
                   return (
-                    <AwardHexagon
+                    <AwardBadge
                       key={`${award.kind}-${award.gender}-${award.interval}`}
                       to={`/race/statistics/leaders/${award.gender}`}
-                      caption={getPlaceLabel(award.place)}
-                      title={`${intervalLabel} · ${GENDER_LABELS[award.gender]}`}
+                      image={image}
+                      caption={
+                        image
+                          ? `${getPlaceLabel(award.place)} · ${GENDER_LABELS[award.gender]}`
+                          : getPlaceLabel(award.place)
+                      }
+                      title={image ? undefined : `${intervalLabel} · ${GENDER_LABELS[award.gender]}`}
                       value={value}
                       place={award.place}
                       tooltip={`${metric} ${intervalLabel} — ${getPlaceLabel(
@@ -161,7 +193,7 @@ function ProfileAwards() {
               <h2 className={styles.section__title}>Сегменты</h2>
               <div className={styles.grid}>
                 {awards.segments.map((award) => (
-                  <AwardHexagon
+                  <AwardBadge
                     key={`${award.segmentId}-${award.gender}`}
                     to={`/race/statistics/segments/${award.segmentId}?gender=${award.gender}`}
                     caption={`${getPlaceLabel(award.place)} · ${GENDER_LABELS[award.gender]}`}
@@ -183,7 +215,7 @@ function ProfileAwards() {
               <h2 className={styles.section__title}>Разное</h2>
               <div className={styles.grid}>
                 {otherAwards.map((award) => (
-                  <AwardHexagon
+                  <AwardBadge
                     key={award.title}
                     to={award.urlSlug ? `/series/${award.urlSlug}/results` : undefined}
                     caption="Победитель сезона"

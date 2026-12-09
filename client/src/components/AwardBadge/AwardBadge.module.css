@@ -1,0 +1,145 @@
+/* Готовое изображение бейджа с подписями под ним. */
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 150px;
+  color: #1f1f1f;
+  text-decoration: none;
+  text-align: center;
+}
+
+.badge:hover .badge__image {
+  transform: translateY(-2px);
+}
+
+.badge__image {
+  display: block;
+  width: 132px;
+  height: 132px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18));
+  transition: transform 0.15s ease;
+}
+
+.badge__caption {
+  margin-top: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #6a6a6a;
+}
+
+.badge__title {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge__value {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Временная фигура с надписью внутри (пока нет изображения). */
+.shape {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 156px;
+  height: 172px;
+  padding: 0 24px;
+  text-align: center;
+  text-decoration: none;
+  color: #1f1f1f;
+  clip-path: polygon(29% 0%, 71% 0%, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0% 71%, 0% 29%);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18));
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.shape:hover {
+  transform: translateY(-2px);
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));
+}
+
+/* 1-е место — золото, 2-е — серебро, 3-е — бронза. */
+.shape_place1 {
+  background: linear-gradient(160deg, #ffe98a 0%, #f2b705 100%);
+}
+
+.shape_place2 {
+  background: linear-gradient(160deg, #eef2f6 0%, #b4bec9 100%);
+}
+
+.shape_place3 {
+  background: linear-gradient(160deg, #f3cba9 0%, #c4834f 100%);
+}
+
+.shape__caption {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+
+.shape__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  word-break: break-word;
+}
+
+.shape__value {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@media (max-width: 576px) {
+  .badge {
+    width: 132px;
+  }
+
+  .badge__image {
+    width: 116px;
+    height: 116px;
+  }
+
+  .shape {
+    width: 132px;
+    height: 146px;
+    padding: 0 20px;
+  }
+
+  .shape__title {
+    font-size: 11px;
+  }
+
+  .shape__value {
+    font-size: 13px;
+  }
+}
