@@ -180,7 +180,7 @@ export async function buildPowerAwards(now: Date): Promise<TAward[]> {
 
 /**
  * Награды по сегментам: места 1–3 по лучшему времени райдера за 90 дней,
- * в общем зачёте и раздельно по полу.
+ * только раздельно по полу (общий зачёт «Все» наград не даёт).
  *
  * @param {Date} now - Момент пересчёта.
  * @returns {Promise<TAward[]>} Документы наград.
@@ -230,14 +230,13 @@ export async function buildSegmentAwards(now: Date): Promise<TAward[]> {
   }
 
   const awards: TAward[] = [];
-  const genders: TAwardGender[] = ['all', 'male', 'female'];
+  const genders: TAwardGender[] = ['male', 'female'];
 
   for (const [segmentId, candidates] of bySegment) {
     for (const gender of genders) {
-      const filtered =
-        gender === 'all'
-          ? candidates
-          : candidates.filter((candidate) => candidate.male === (gender === 'male'));
+      const filtered = candidates.filter(
+        (candidate) => candidate.male === (gender === 'male')
+      );
 
       const ranked = rankWithTies(filtered, (item) => item.elapsedMs, SEGMENT_PLACES, 'asc');
 
