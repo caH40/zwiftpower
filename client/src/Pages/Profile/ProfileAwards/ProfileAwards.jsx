@@ -29,6 +29,26 @@ const GENDER_LABELS = {
   female: 'женщины',
 };
 
+// Порядок наград в блоке «Мощность»: интервал, затем абсолютная мощность, затем удельная.
+const POWER_KIND_ORDER = { power: 0, powerPerKg: 1 };
+const POWER_GENDER_ORDER = { male: 0, female: 1 };
+
+/**
+ * Объединение наград по мощности и удельной мощности в один список.
+ *
+ * @param {Array<Object>} power - Награды по абсолютной мощности.
+ * @param {Array<Object>} powerPerKg - Награды по удельной мощности.
+ * @returns {Array<Object>} Награды, отсортированные по интервалу, метрике и полу.
+ */
+function mergePowerAwards(power, powerPerKg) {
+  return [...power, ...powerPerKg].sort(
+    (a, b) =>
+      (a.interval ?? 0) - (b.interval ?? 0) ||
+      (POWER_KIND_ORDER[a.kind] ?? 9) - (POWER_KIND_ORDER[b.kind] ?? 9) ||
+      (POWER_GENDER_ORDER[a.gender] ?? 9) - (POWER_GENDER_ORDER[b.gender] ?? 9)
+  );
+}
+
 /**
  * Подпись места в награде.
  *
@@ -74,6 +94,8 @@ function ProfileAwards() {
     awards.power.length + awards.powerPerKg.length + awards.segments.length + awards.catchup.length >
       0;
 
+  const powerAwards = awards ? mergePowerAwards(awards.power, awards.powerPerKg) : [];
+
   return (
     <section className={styles.wrapper}>
       <HelmetProfile
@@ -101,55 +123,40 @@ function ProfileAwards() {
 
       {status === 'resolved' && hasAwards && (
         <>
-          {!!awards.power.length && (
+          {!!powerAwards.length && (
             <div className={styles.section}>
-              <h2 className={styles.section__title}>Мощность (60 дней)</h2>
+              <h2 className={styles.section__title}>Мощность</h2>
               <div className={styles.grid}>
-                {awards.power.map((award) => (
-                  <AwardHexagon
-                    key={`${award.gender}-${award.interval}`}
-                    to={`/race/statistics/leaders/${award.gender}`}
-                    caption={getPlaceLabel(award.place)}
-                    title={`${INTERVAL_LABELS[award.interval] ?? `${award.interval} сек`} · ${
-                      GENDER_LABELS[award.gender]
-                    }`}
-                    value={`${Math.round(award.value)} вт`}
-                    place={award.place}
-                    tooltip={`Мощность ${INTERVAL_LABELS[award.interval] ?? ''} — ${getPlaceLabel(
-                      award.place
-                    )} (${GENDER_LABELS[award.gender]})`}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+                {powerAwards.map((award) => {
+                  const isWattsPerKg = award.kind === 'powerPerKg';
+                  const intervalLabel =
+                    INTERVAL_LABELS[award.interval] ?? `${award.interval} сек`;
+                  const metric = isWattsPerKg ? 'Удельная мощность' : 'Мощность';
+                  const value = isWattsPerKg
+                    ? `${award.value.toFixed(2)} вт/кг`
+                    : `${Math.round(award.value)} вт`;
 
-          {!!awards.powerPerKg.length && (
-            <div className={styles.section}>
-              <h2 className={styles.section__title}>Удельная мощность (60 дней)</h2>
-              <div className={styles.grid}>
-                {awards.powerPerKg.map((award) => (
-                  <AwardHexagon
-                    key={`${award.gender}-${award.interval}`}
-                    to={`/race/statistics/leaders/${award.gender}`}
-                    caption={getPlaceLabel(award.place)}
-                    title={`${INTERVAL_LABELS[award.interval] ?? `${award.interval} сек`} · ${
-                      GENDER_LABELS[award.gender]
-                    }`}
-                    value={`${award.value.toFixed(2)} вт/кг`}
-                    place={award.place}
-                    tooltip={`Удельная мощность ${
-                      INTERVAL_LABELS[award.interval] ?? ''
-                    } — ${getPlaceLabel(award.place)} (${GENDER_LABELS[award.gender]})`}
-                  />
-                ))}
+                  return (
+                    <AwardHexagon
+                      key={`${award.kind}-${award.gender}-${award.interval}`}
+                      to={`/race/statistics/leaders/${award.gender}`}
+                      caption={getPlaceLabel(award.place)}
+                      title={`${intervalLabel} · ${GENDER_LABELS[award.gender]}`}
+                      value={value}
+                      place={award.place}
+                      tooltip={`${metric} ${intervalLabel} — ${getPlaceLabel(
+                        award.place
+                      )} (${GENDER_LABELS[award.gender]})`}
+                    />
+                  );
+                })}
               </div>
             </div>
           )}
 
           {!!awards.segments.length && (
             <div className={styles.section}>
-              <h2 className={styles.section__title}>Сегменты (90 дней)</h2>
+              <h2 className={styles.section__title}>Сегменты</h2>
               <div className={styles.grid}>
                 {awards.segments.map((award) => (
                   <AwardHexagon
