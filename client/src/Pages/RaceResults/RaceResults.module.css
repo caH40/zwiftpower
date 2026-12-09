@@ -17,7 +17,9 @@
 .wrapper__scroll thead {
   position: sticky;
   top: 0;
-  z-index: 2;
+  /* Выше z-index элементов внутри ячеек (в таблице максимум 11 — бар блока NP/VI),
+     чтобы строки не проступали сквозь шапку. */
+  z-index: 20;
 }
 .link {
   display: block;

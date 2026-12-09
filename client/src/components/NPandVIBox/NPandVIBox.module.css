@@ -6,6 +6,9 @@
   font-size: 15px;
   color: #ffffff00;
   background-color: #c5c5c5;
+  /* z-index бара и текста не должен выходить за пределы блока и перекрывать
+     закреплённую шапку таблицы. */
+  isolation: isolate;
   overflow: hidden;
 }
 .box__text {
