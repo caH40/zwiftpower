@@ -142,7 +142,11 @@ function RaceResults({ page = 'results' }) {
 
           {/* Фильтры данных в таблице (для вкладок результатов и схода) */}
           {pageCurrent !== 'segments' && (
-            <NavBarResultsRaceTable results={resultsPrepared} hideDocsOnPage={true} />
+            <NavBarResultsRaceTable
+              results={resultsPrepared}
+              hideDocsOnPage={true}
+              showPowerSource={true}
+            />
           )}
         </nav>
 

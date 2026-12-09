@@ -15,13 +15,14 @@ function NavBarResultsRace({
   hideDocsOnPage,
   hideFilterColumn,
   categoriesButton,
+  showPowerSource,
 }) {
   return (
     <div className={styles.box}>
       {hideCategory ? null : (
         <FilterCategory results={results} categoriesFromFilters={categoriesButton} />
       )}
-      <FilterWatts />
+      <FilterWatts showPowerSource={showPowerSource} />
 
       {!hideFilterColumn && <FilterColumn />}
 
