@@ -153,18 +153,18 @@ function RaceResults({ page = 'results' }) {
 
         {pageCurrent === 'results' && isEventDataActual && !!resultsPrepared.length && (
           <>
-            <section className={styles.wrapper__wide}>
+            <section className={`${styles.wrapper__wide} ${styles.wrapper__scroll}`}>
               <TableRaceResults
                 results={resultsPrepared.filter((result) => result.disqualification !== 'DNF')}
                 event={eventData}
                 status={statusFetchResults}
                 docsOnPage={20}
               />
-              <ServiceBox
-                updated={eventData.updated}
-                modifiedResults={eventData.modifiedResults}
-              />
             </section>
+            <ServiceBox
+              updated={eventData.updated}
+              modifiedResults={eventData.modifiedResults}
+            />
             {quantityPages > 1 && (
               <Pagination quantityPages={quantityPages} page={pageNumber} setPage={setPageNumber} />
             )}
@@ -183,13 +183,13 @@ function RaceResults({ page = 'results' }) {
 
         {pageCurrent === 'dnf' && isEventDataActual && !!resultsDnf.length && (
           <>
-            <section className={styles.wrapper__wide}>
+            <section className={`${styles.wrapper__wide} ${styles.wrapper__scroll}`}>
               <TableRaceResults results={resultsDnf} event={eventData} />
-              <ServiceBox
-                updated={eventData.updated}
-                modifiedResults={eventData.modifiedResults}
-              />
             </section>
+            <ServiceBox
+              updated={eventData.updated}
+              modifiedResults={eventData.modifiedResults}
+            />
           </>
         )}
       </section>

@@ -4,6 +4,21 @@
 .wrapper__wide {
   overflow-x: auto;
 }
+
+/**
+ * Блок таблицы результатов заезда: прокрутка внутри блока, шапка таблицы
+ * остаётся видимой (положение ниже фиксированного хедера сайта — 60px, отступ 20px).
+ */
+.wrapper__scroll {
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+}
+
+.wrapper__scroll thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
 .link {
   display: block;
   text-decoration: none;
