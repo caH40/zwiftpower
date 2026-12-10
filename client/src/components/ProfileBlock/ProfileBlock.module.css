@@ -109,6 +109,96 @@
   transform: translateY(-2px);
 }
 
+/* Награды райдера: ряд бейджей с наложением, если он не помещается по ширине. */
+.awards {
+  flex: 1 1 240px;
+  align-self: flex-start;
+  min-width: 240px;
+  max-width: 100%;
+  padding: 4px 0 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.awards::-webkit-scrollbar {
+  display: none;
+}
+.awards__row {
+  display: flex;
+  align-items: center;
+  width: max-content;
+}
+.awards__row > * + * {
+  margin-left: var(--awards-shift, 0px);
+}
+.awards__badge,
+.awards__segments {
+  position: relative;
+  z-index: var(--awards-order, 1);
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18));
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.awards__badge {
+  display: block;
+}
+.awards__badgeImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.awards__badge:hover,
+.awards__segments:hover {
+  z-index: 20;
+  transform: translateY(-2px);
+}
+.awards__segments {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  color: #6b4500;
+}
+/* Видимая часть заглушки того же размера, что и октагон SVG-бейджа мощности:
+   у него рисунок занимает ~82% ширины изображения. */
+.awards__segments::before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  z-index: -1;
+  clip-path: polygon(29% 0%, 71% 0%, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0% 71%, 0% 29%);
+}
+/* Цвета заглушек сегментов: золото, серебро, бронза. */
+.awards__segments_gold::before {
+  background: linear-gradient(160deg, #ffe98a 0%, #f2b705 100%);
+}
+.awards__segments_silver::before {
+  background: linear-gradient(160deg, #eef2f6 0%, #b4bec9 100%);
+}
+.awards__segments_bronze::before {
+  background: linear-gradient(160deg, #f3cba9 0%, #c4834f 100%);
+}
+.awards__segments_silver {
+  color: #3f4b57;
+}
+.awards__segments_bronze {
+  color: #5a3010;
+}
+.awards__segmentsCaption {
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.awards__segmentsValue {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 @media screen and (max-width: 576px) {
   .wrapper {
     margin-bottom: 10px;
@@ -116,10 +206,30 @@
   .params {
     gap: 10px 20px;
   }
+  /* На мобильных награды стоят справа от лого, данные райдера — ниже. */
+  .block__img {
+    order: 1;
+  }
+  .awards {
+    order: 2;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .list {
+    order: 3;
+  }
   .box__term + .box__term {
     margin-top: 3px;
   }
   .term {
     flex-basis: 50px;
+  }
+  .awards__badge,
+  .awards__segments {
+    width: 52px;
+    height: 52px;
+  }
+  .awards__segmentsValue {
+    font-size: 18px;
   }
 }
