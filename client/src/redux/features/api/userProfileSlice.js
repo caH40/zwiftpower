@@ -43,6 +43,7 @@ const userProfileSlice = createSlice({
       state.powerCurve = {};
       state.quantityRace = null;
       state.externalAccountServices = [];
+      state.status = null;
     },
   },
   extraReducers: (builder) => {
