@@ -31,8 +31,8 @@ const POWER_BADGE_INTERVALS = {
 };
 
 /**
- * Путь к готовому SVG-бейджу абсолютной мощности.
- * Для удельной мощности изображений пока нет — остаётся временная фигура.
+ * Путь к готовому SVG-бейджу мощности: абсолютная — молния,
+ * удельная — пружинные весы (`-spring-a`).
  *
  * @param {Object} award - Награда профиля.
  * @returns {string | undefined} Путь к бейджу.
@@ -40,11 +40,13 @@ const POWER_BADGE_INTERVALS = {
 function getPowerBadgePath(award) {
   const interval = POWER_BADGE_INTERVALS[award.interval];
 
-  if (award.kind !== 'power' || !interval) {
+  if (!interval || (award.kind !== 'power' && award.kind !== 'powerPerKg')) {
     return undefined;
   }
 
-  return `/images/badges/power-watts-${interval}-p${award.place}.svg`;
+  const suffix = award.kind === 'powerPerKg' ? '-spring-a' : '';
+
+  return `/images/badges/power-watts-${interval}-p${award.place}${suffix}.svg`;
 }
 
 // Подписи зачётов по полу.
@@ -162,7 +164,7 @@ function ProfileAwards() {
                   const value = isWattsPerKg
                     ? `${award.value.toFixed(2)} вт/кг`
                     : `${Math.round(award.value)} вт`;
-                  // Для абсолютной мощности есть готовые SVG-бейджи с названием интервала.
+                  // Для обеих метрик мощности есть готовые SVG-бейджи с названием интервала.
                   const image = getPowerBadgePath(award);
 
                   return (
