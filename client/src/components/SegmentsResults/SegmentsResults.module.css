@@ -17,6 +17,27 @@
   margin-top: 20px;
 }
 
+/* Заголовок сегмента и таблицы его прохождений. */
+.segmentHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.segmentLink {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-dark);
+  text-decoration: none;
+}
+
+.segmentLink:hover {
+  text-decoration: underline;
+}
+
+
 /* Панель кнопок сегментов заезда. */
 .nav {
   margin-bottom: 20px;

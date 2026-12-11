@@ -11,7 +11,7 @@ export const getSegmentsColumns = () => {
     { name: 'Райдер', id: 3 },
     { name: 'Мощность', id: 4 },
     { name: 'Удельная мощность', id: 5 },
-    { name: 'Круг', id: 6 },
+    { name: 'Круг / попытка', id: 6 },
   ];
 };
 

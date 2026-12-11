@@ -15,6 +15,22 @@ import styles from './PopupSegmentsAthlete.module.css';
 const cx = classnames.bind(tableStyles);
 
 /**
+ * Подпись прохождения сегмента: круг и номер попытки внутри круга.
+ *
+ * @param {Object} result - Результат атлета на сегменте.
+ * @returns {string|number} Подпись прохождения.
+ */
+function getPassageLabel(result) {
+  const passCount = result.passCount ?? 1;
+
+  if (passCount > 1) {
+    return `${result.lap} / ${result.pass ?? 1}`;
+  }
+
+  return result.lap ?? result.attempt;
+}
+
+/**
  * Модальное окно со всеми результатами атлета на сегментах заезда.
  *
  * @param {Object} props - Пропсы компонента.
@@ -64,7 +80,7 @@ export default function PopupSegmentsAthlete({ eventId, athleteId, onClose }) {
               <thead>
                 <tr>
                   <th>Сегмент</th>
-                  <th>Круг</th>
+                  <th>Круг / попытка</th>
                   <th>Время</th>
                   <th>Мощность</th>
                   <th>Удельная мощность</th>
@@ -77,7 +93,7 @@ export default function PopupSegmentsAthlete({ eventId, athleteId, onClose }) {
                     key={`${result.segmentId}-${result.attempt}`}
                   >
                     <td>{result.segmentName || `Сегмент ${result.segmentId}`}</td>
-                    <td>{result.attempt}</td>
+                    <td>{getPassageLabel(result)}</td>
                     <td>{secondesToTimeThousandths(result.elapsedSeconds * 1000)}</td>
                     <td>
                       {result.avgPower != null ? (

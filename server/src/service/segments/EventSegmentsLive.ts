@@ -12,6 +12,7 @@ import { acquireLock, releaseLock } from '../jobs/lock.js';
 import { handleAndLogError } from '../../errors/error.js';
 import { getSegmentResults } from './zwift-segments-api.js';
 import { SegmentsCatalogService } from './SegmentsCatalog.js';
+import { getSegmentPassCounts } from './route-segments.js';
 
 // types
 import { SegmentResultSchema } from '../../types/model.interface.js';
@@ -74,6 +75,7 @@ type TEventWindow = {
 type TSegmentInfo = {
   name: string | null;
   order: number;
+  passCount: number; // Сколько раз сегмент проезжается за один круг.
 };
 
 // Подгруппа, по которой собираются онлайн-результаты.
@@ -85,7 +87,7 @@ type TLiveSubgroup = {
 };
 
 type TSegmentBestWinner = {
-  _id: { segmentId: string; profileId: number; lap: number };
+  _id: { segmentId: string; profileId: number; attempt: number };
   result: SegmentResultSchema;
 };
 
@@ -105,8 +107,9 @@ type TSegmentBestGroup = {
   segmentId: string;
   segmentName: string | null;
   segmentOrder: number;
+  passCount: number; // Максимальное число прохождений сегмента на круг.
   best: Map<number, TSegmentBestResult>; // profileId → лучший результат за весь заезд.
-  laps: Map<number, TSegmentBestResult[]>; // Круг → результаты райдеров на этом круге.
+  passes: Map<string, TSegmentBestLap>; // `${lap}:${pass}` → результаты на этом прохождении.
 };
 
 // Сортировка результатов по времени прохождения сегмента.
@@ -152,14 +155,15 @@ export class EventSegmentsLiveService {
       .map((group) => ({
         segmentId: group.segmentId,
         segmentName: group.segmentName,
+        passCount: group.passCount,
         params: paramsMap.get(group.segmentId) ?? null,
         // Сначала лучший результат: сортировка по времени прохождения сегмента.
         results: [...group.best.values()].sort(byElapsedSeconds),
-        laps: [...group.laps.entries()]
-          .sort(([a], [b]) => a - b)
-          .map(([lap, lapResults]): TSegmentBestLap => ({
-            lap,
-            results: lapResults.sort(byElapsedSeconds),
+        laps: [...group.passes.values()]
+          .sort((a, b) => a.lap - b.lap || a.pass - b.pass)
+          .map((passage): TSegmentBestLap => ({
+            ...passage,
+            results: [...passage.results].sort(byElapsedSeconds),
           })),
       }));
 
@@ -275,10 +279,15 @@ export class EventSegmentsLiveService {
           seenResults.add(resultKey);
 
           const attemptKey = `${result.segmentId}:${result.athleteId}`;
-          const lap = (attempts.get(attemptKey) ?? 0) + 1;
-          attempts.set(attemptKey, lap);
+          const attempt = (attempts.get(attemptKey) ?? 0) + 1;
+          attempts.set(attemptKey, attempt);
 
-          if (window.lapsLimit && lap > window.lapsLimit) {
+          const passCount = segment.passCount || 1;
+          const lap = Math.ceil(attempt / passCount);
+          const pass = ((attempt - 1) % passCount) + 1;
+          const subgroupLaps = Number(liveSubgroup.subgroup.laps) || null;
+
+          if (subgroupLaps && attempt > subgroupLaps * passCount) {
             continue;
           }
 
@@ -291,7 +300,10 @@ export class EventSegmentsLiveService {
             firstName: result.firstName,
             lastName: result.lastName,
             subgroupLabel: liveSubgroup.subgroup.subgroupLabel,
+            attempt,
             lap,
+            pass,
+            passCount,
             ts: result.ts,
             elapsedMs: result.elapsedMs,
             avgPower: result.avgPower,
@@ -373,10 +385,11 @@ export class EventSegmentsLiveService {
   ): Promise<{ groups: TSegmentBestGroup[] }> {
     const winners = await SegmentResultLive.aggregate<TSegmentBestWinner>([
       { $match: { eventId, ...(lapsLimit ? { lap: { $lte: lapsLimit } } : {}) } },
-      { $sort: { segmentId: 1, lap: 1, elapsedMs: 1 } },
+      { $addFields: { attemptOrder: { $ifNull: ['$attempt', '$lap'] } } },
+      { $sort: { segmentId: 1, attemptOrder: 1, elapsedMs: 1 } },
       {
         $group: {
-          _id: { segmentId: '$segmentId', profileId: '$profileId', lap: '$lap' },
+          _id: { segmentId: '$segmentId', profileId: '$profileId', attempt: '$attemptOrder' },
           result: { $first: '$$ROOT' },
         },
       },
@@ -389,7 +402,7 @@ export class EventSegmentsLiveService {
     const groups = new Map<string, TSegmentBestGroup>();
 
     for (const winner of winners) {
-      const { segmentId, profileId, lap } = winner._id;
+      const { segmentId, profileId, attempt } = winner._id;
 
       // Безымянные сегменты (road segments) не показываем.
       if (!winner.result.segmentName) {
@@ -400,16 +413,25 @@ export class EventSegmentsLiveService {
         segmentId,
         segmentName: winner.result.segmentName,
         segmentOrder: winner.result.segmentOrder,
+        passCount: 1,
         best: new Map<number, TSegmentBestResult>(),
-        laps: new Map<number, TSegmentBestResult[]>(),
+        passes: new Map<string, TSegmentBestLap>(),
       };
 
-      const bestResult = this.toBestResult(winner.result, lap, ridersMap.get(profileId));
+      const bestResult = this.toBestResult(winner.result, attempt, ridersMap.get(profileId));
 
-      // Результаты райдера на конкретном круге.
-      const lapResults = group.laps.get(lap) ?? [];
-      lapResults.push(bestResult);
-      group.laps.set(lap, lapResults);
+      // Результаты райдера на конкретном прохождении сегмента.
+      const passageKey = `${bestResult.lap}:${bestResult.pass}`;
+      const passage: TSegmentBestLap = group.passes.get(passageKey) ?? {
+        lap: bestResult.lap,
+        pass: bestResult.pass,
+        passCount: bestResult.passCount,
+        results: [],
+      };
+      passage.passCount = Math.max(passage.passCount, bestResult.passCount);
+      passage.results.push(bestResult);
+      group.passes.set(passageKey, passage);
+      group.passCount = Math.max(group.passCount, bestResult.passCount);
 
       // Лучший результат райдера за весь заезд.
       const athleteBest = group.best.get(profileId);
@@ -519,16 +541,22 @@ export class EventSegmentsLiveService {
     const segmentsCatalogService = new SegmentsCatalogService();
     const segmentsDB = await segmentsCatalogService.getForRoutes(ids);
 
-    for (const segment of segmentsDB) {
-      // Безымянные сегменты — внутренние участки дорог, в таблицы не включаются.
-      if (!segment.name) {
-        continue;
-      }
+    for (const routeId of ids) {
+      const routeSegments = segmentsDB.filter((segment) =>
+        segment.onRoutes?.includes(routeId)
+      );
+      const passCounts = getSegmentPassCounts(routeId, routeSegments);
 
-      for (const routeId of segment.onRoutes ?? []) {
+      for (const segment of routeSegments) {
+        // Безымянные сегменты — внутренние участки дорог, в таблицы не включаются.
+        if (!segment.name) {
+          continue;
+        }
+
         segmentsByRoute.get(routeId)?.set(segment.id, {
           name: segment.name,
           order: segment.order,
+          passCount: passCounts.get(segment.id) ?? 1,
         });
       }
     }
@@ -787,7 +815,7 @@ export class EventSegmentsLiveService {
    * Преобразование результата сегмента к виду «лучший результат».
    *
    * @param {SegmentResultSchema} result - Результат прохождения сегмента.
-   * @param {number} attempt - Номер прохождения (круг).
+   * @param {number} attempt - Сквозной номер прохождения сегмента.
    * @param {TRiderProfileDB} [rider] - Профиль райдера из справочника.
    * @returns {TSegmentBestResult} Лучший результат.
    */
@@ -803,6 +831,9 @@ export class EventSegmentsLiveService {
       profile: this.toRiderProfile(result, rider),
       category: result.subgroupLabel ?? null,
       attempt,
+      lap: result.lap,
+      pass: result.pass ?? 1,
+      passCount: result.passCount ?? 1,
       ts: result.ts,
       elapsedSeconds: result.elapsedMs / 1000,
       avgPower: result.avgPower,

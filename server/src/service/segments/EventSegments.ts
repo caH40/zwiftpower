@@ -7,6 +7,7 @@ import { ZwiftResult } from '../../Model/ZwiftResult.js';
 
 import { getSegmentResults } from './zwift-segments-api.js';
 import { SegmentsCatalogService } from './SegmentsCatalog.js';
+import { getSegmentPassCounts } from './route-segments.js';
 
 // types
 import { SegmentResultSchema } from '../../types/model.interface.js';
@@ -55,11 +56,12 @@ type TEventWindow = {
 type TSegmentInfo = {
   name: string | null;
   order: number; // Порядок сегмента в справочнике Zwift.
+  passCount: number; // Сколько раз сегмент проезжается за один круг.
 };
 
-// Лучший результат райдера на сегменте (результат агрегации по кругу).
+// Лучший результат райдера на сегменте (результат агрегации по прохождению).
 type TSegmentBestWinner = {
-  _id: { segmentId: string; profileId: number; lap: number };
+  _id: { segmentId: string; profileId: number; attempt: number };
   result: SegmentResultSchema;
 };
 
@@ -80,8 +82,9 @@ type TSegmentBestGroup = {
   segmentId: string;
   segmentName: string | null;
   segmentOrder: number;
+  passCount: number; // Максимальное число прохождений сегмента на круг.
   best: Map<number, TSegmentBestResult>; // profileId → лучший результат за весь заезд.
-  laps: Map<number, TSegmentBestResult[]>; // Круг → результаты райдеров на этом круге.
+  passes: Map<string, TSegmentBestLap>; // `${lap}:${pass}` → результаты на этом прохождении.
 };
 
 // Сортировка результатов по времени прохождения сегмента.
@@ -144,14 +147,16 @@ export class EventSegmentsService {
   }): Promise<TSegmentsBestResults> {
     const { event, from, to, lapsLimit } = await this.getEventWindow(eventId);
 
-    // Один лучший результат каждого райдера на каждом сегменте и на каждом круге
-    // (в пределах кругов заезда).
+    // Один лучший результат каждого райдера на каждом прохождении сегмента
+    // (в пределах кругов заезда). Прохождение — это не круг: на одном круге
+    // сегмент может встретиться несколько раз.
     const winners = await SegmentResult.aggregate<TSegmentBestWinner>([
       { $match: { eventId, ...(lapsLimit ? { lap: { $lte: lapsLimit } } : {}) } },
-      { $sort: { segmentId: 1, lap: 1, elapsedMs: 1 } },
+      { $addFields: { attemptOrder: { $ifNull: ['$attempt', '$lap'] } } },
+      { $sort: { segmentId: 1, attemptOrder: 1, elapsedMs: 1 } },
       {
         $group: {
-          _id: { segmentId: '$segmentId', profileId: '$profileId', lap: '$lap' },
+          _id: { segmentId: '$segmentId', profileId: '$profileId', attempt: '$attemptOrder' },
           result: { $first: '$$ROOT' },
         },
       },
@@ -167,7 +172,7 @@ export class EventSegmentsService {
     const groups = new Map<string, TSegmentBestGroup>();
 
     for (const winner of winners) {
-      const { segmentId, profileId, lap } = winner._id;
+      const { segmentId, profileId, attempt } = winner._id;
 
       // Безымянные сегменты (road segments) из старых сохранённых данных не показываем.
       if (!winner.result.segmentName) {
@@ -178,21 +183,30 @@ export class EventSegmentsService {
         segmentId,
         segmentName: winner.result.segmentName,
         segmentOrder: winner.result.segmentOrder,
+        passCount: 1,
         best: new Map<number, TSegmentBestResult>(),
-        laps: new Map<number, TSegmentBestResult[]>(),
+        passes: new Map<string, TSegmentBestLap>(),
       };
 
       const bestResult = this.toBestResult(
         winner.result,
-        lap,
+        attempt,
         ridersMap.get(profileId),
         categoriesMap.get(profileId)
       );
 
-      // Результаты райдера на конкретном круге.
-      const lapResults = group.laps.get(lap) ?? [];
-      lapResults.push(bestResult);
-      group.laps.set(lap, lapResults);
+      // Результаты райдера на конкретном прохождении сегмента.
+      const passageKey = `${bestResult.lap}:${bestResult.pass}`;
+      const passage: TSegmentBestLap = group.passes.get(passageKey) ?? {
+        lap: bestResult.lap,
+        pass: bestResult.pass,
+        passCount: bestResult.passCount,
+        results: [],
+      };
+      passage.passCount = Math.max(passage.passCount, bestResult.passCount);
+      passage.results.push(bestResult);
+      group.passes.set(passageKey, passage);
+      group.passCount = Math.max(group.passCount, bestResult.passCount);
 
       // Лучший результат райдера за весь заезд.
       const athleteBest = group.best.get(profileId);
@@ -212,13 +226,14 @@ export class EventSegmentsService {
       .map((group) => ({
         segmentId: group.segmentId,
         segmentName: group.segmentName,
+        passCount: group.passCount,
         params: paramsMap.get(group.segmentId) ?? null,
         results: [...group.best.values()].sort(byElapsedSeconds),
-        laps: [...group.laps.entries()]
-          .sort(([a], [b]) => a - b)
-          .map(([lap, results]): TSegmentBestLap => ({
-            lap,
-            results: results.sort(byElapsedSeconds),
+        laps: [...group.passes.values()]
+          .sort((a, b) => a.lap - b.lap || a.pass - b.pass)
+          .map((passage): TSegmentBestLap => ({
+            ...passage,
+            results: [...passage.results].sort(byElapsedSeconds),
           })),
       }));
 
@@ -235,7 +250,7 @@ export class EventSegmentsService {
    * @param {number} params.eventId - Id заезда в Zwift.
    */
   async saveEventSegments({ eventId }: { eventId: number }): Promise<void> {
-    const { event, to, lapsLimit } = await this.getEventWindow(eventId);
+    const { event, to } = await this.getEventWindow(eventId);
     const participantsBySubgroup = await this.getParticipantsBySubgroup(event._id);
 
     // Пока результаты заезда не сохранены в БД, участники неизвестны: сегменты не сохраняем,
@@ -246,12 +261,17 @@ export class EventSegmentsService {
 
     const segmentsByRoute = await this.getSegmentsByRoute(event);
     // Прохождения сегментов участниками подгрупп в окне от старта подгруппы.
-    const collected: Array<{ result: TZwiftSegmentResult; segment: TSegmentInfo }> = [];
+    const collected: Array<{
+      result: TZwiftSegmentResult;
+      segment: TSegmentInfo;
+      laps: number | null;
+    }> = [];
 
     for (const subgroup of event.eventSubgroups ?? []) {
       const startMs = this.toMs(subgroup.eventSubgroupStart);
       const participants = participantsBySubgroup.get(subgroup.id);
       const segments = segmentsByRoute.get(subgroup.routeId ?? -1);
+      const laps = Number(subgroup.laps) || null;
 
       if (!startMs || !participants?.size || !segments?.size) {
         continue;
@@ -273,13 +293,14 @@ export class EventSegmentsService {
           continue;
         }
 
-        collected.push({ result, segment });
+        collected.push({ result, segment, laps });
       }
     }
 
-    // Нумерация прохождений сегмента (кругов) для каждого атлета отдельно.
+    // Нумерация прохождений сегмента для каждого атлета отдельно.
     // Прохождения сверх количества кругов заезда (райдер продолжил кататься по маршруту
-    // после финиша) не сохраняются.
+    // после финиша) не сохраняются. За один круг сегмент может встретиться несколько раз,
+    // поэтому лимит считается как «круги × прохождений на круг».
     const attempts = new Map<string, number>();
     const seenResults = new Set<string>();
     const rows: TNewSegmentResult[] = [];
@@ -296,7 +317,9 @@ export class EventSegmentsService {
     const maleById = new Map(ridersDB.map((rider) => [rider.zwiftId, rider.male ?? null]));
     const eventStart = event.eventStart ? new Date(event.eventStart) : null;
 
-    for (const { result, segment } of collected.sort((a, b) => a.result.ts - b.result.ts)) {
+    for (const { result, segment, laps } of collected.sort(
+      (a, b) => a.result.ts - b.result.ts
+    )) {
       // Одно прохождение сегмента атлетом может прийти в ответе дважды.
       const resultKey = `${result.segmentId}:${result.athleteId}:${result.ts}`;
 
@@ -307,10 +330,14 @@ export class EventSegmentsService {
       seenResults.add(resultKey);
 
       const attemptKey = `${result.segmentId}:${result.athleteId}`;
-      const lap = (attempts.get(attemptKey) ?? 0) + 1;
-      attempts.set(attemptKey, lap);
+      const attempt = (attempts.get(attemptKey) ?? 0) + 1;
+      attempts.set(attemptKey, attempt);
 
-      if (lapsLimit && lap > lapsLimit) {
+      const passCount = segment.passCount || 1;
+      const lap = Math.ceil(attempt / passCount);
+      const pass = ((attempt - 1) % passCount) + 1;
+
+      if (laps && attempt > laps * passCount) {
         continue;
       }
 
@@ -324,7 +351,10 @@ export class EventSegmentsService {
         male: maleById.get(result.athleteId) ?? null,
         firstName: result.firstName,
         lastName: result.lastName,
+        attempt,
         lap,
+        pass,
+        passCount,
         ts: result.ts,
         elapsedMs: result.elapsedMs,
         avgPower: result.avgPower,
@@ -419,17 +449,23 @@ export class EventSegmentsService {
     const segmentsCatalogService = new SegmentsCatalogService();
     const segmentsDB = await segmentsCatalogService.getForRoutes(routeIds);
 
-    for (const segment of segmentsDB) {
-      // Сегменты без названия в справочнике Zwift — это внутренние участки дорог
-      // (road segments), а не спринты/KOM. В таблицы сегментов заезда они не включаются.
-      if (!segment.name) {
-        continue;
-      }
+    for (const routeId of routeIds) {
+      const routeSegments = segmentsDB.filter((segment) =>
+        segment.onRoutes?.includes(routeId)
+      );
+      const passCounts = getSegmentPassCounts(routeId, routeSegments);
 
-      for (const routeId of segment.onRoutes ?? []) {
+      for (const segment of routeSegments) {
+        // Сегменты без названия в справочнике Zwift — это внутренние участки дорог
+        // (road segments), а не спринты/KOM. В таблицы сегментов заезда они не включаются.
+        if (!segment.name) {
+          continue;
+        }
+
         segmentsByRoute.get(routeId)?.set(segment.id, {
           name: segment.name,
           order: segment.order,
+          passCount: passCounts.get(segment.id) ?? 1,
         });
       }
     }
@@ -488,7 +524,10 @@ export class EventSegmentsService {
       athleteId: result.profileId,
       firstName: result.firstName,
       lastName: result.lastName,
-      attempt: result.lap,
+      attempt: result.attempt ?? result.lap,
+      lap: result.lap,
+      pass: result.pass ?? 1,
+      passCount: result.passCount ?? 1,
       ts: result.ts,
       elapsedSeconds: result.elapsedMs / 1000,
       avgPower: result.avgPower,
@@ -555,7 +594,7 @@ export class EventSegmentsService {
    * Преобразование результата сегмента к виду лучшего результата.
    *
    * @param {SegmentResultSchema} result - Результат прохождения сегмента.
-   * @param {number} attempt - Номер прохождения (круг).
+   * @param {number} attempt - Сквозной номер прохождения сегмента.
    * @param {TRiderProfileDB} [rider] - Профиль райдера из справочника.
    * @param {string} [category] - Категория (подгруппа) райдера.
    * @returns {TSegmentBestResult} Лучший результат.
@@ -573,6 +612,9 @@ export class EventSegmentsService {
       profile: this.toRiderProfile(result, rider),
       category: category ?? null,
       attempt,
+      lap: result.lap,
+      pass: result.pass ?? 1,
+      passCount: result.passCount ?? 1,
       ts: result.ts,
       elapsedSeconds: result.elapsedMs / 1000,
       avgPower: result.avgPower,

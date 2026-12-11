@@ -32,3 +32,48 @@
   height: 24px;
   cursor: pointer;
 }
+
+/* Ячейка «Круг / попытка» — явная кнопка открытия прохождений райдера. */
+.passageCell {
+  white-space: nowrap;
+}
+
+.passageButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-blue-4);
+  cursor: pointer;
+  background-color: rgba(69, 128, 211, 0.06);
+  border: 1px dashed #9db4cf;
+  border-radius: 6px;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.passageButton > span:first-child {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.passageButton:hover,
+.passageButton:focus-visible {
+  color: var(--color-text-dark);
+  background-color: var(--color-yellow-5-transparent);
+  border-color: var(--color-blue-main);
+  border-style: solid;
+  outline: none;
+}
+
+.passageIcon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+}
+
+.passageIcon svg {
+  width: 16px;
+  height: 16px;
+}

@@ -40,7 +40,10 @@ export type TEventSegmentResult = {
   athleteId: number;
   firstName: string | null;
   lastName: string | null;
-  attempt: number; // Порядковый номер прохождения сегмента атлетом (круг).
+  attempt: number; // Сквозной номер прохождения сегмента атлетом (1, 2, 3…).
+  lap: number; // Номер круга заезда.
+  pass: number; // Номер прохождения сегмента внутри круга.
+  passCount: number; // Сколько раз сегмент встречается на одном круге.
   ts: number;
   elapsedSeconds: number;
   avgPower: number | null;
@@ -80,17 +83,22 @@ export type TSegmentBestResult = {
   lastName: string | null;
   profile: TSegmentRiderProfile | null;
   category: string | null; // Категория (подгруппа) заезда атлета.
-  attempt: number; // Круг, на котором показан лучший результат.
+  attempt: number; // Сквозной номер прохождения сегмента атлетом.
+  lap: number; // Круг заезда, на котором показан результат.
+  pass: number; // Номер прохождения сегмента внутри круга.
+  passCount: number; // Сколько раз сегмент встречается на одном круге.
   ts: number;
   elapsedSeconds: number;
   avgPower: number | null;
   wattsPerKg: number | null;
 };
 
-/** Лучшие результаты райдеров на сегменте за один круг. */
+/** Лучшие результаты райдеров на сегменте за одно прохождение. */
 export type TSegmentBestLap = {
-  lap: number; // Номер прохождения сегмента (круг).
-  results: TSegmentBestResult[]; // По одному лучшему результату каждого райдера на этом круге.
+  lap: number; // Номер круга заезда.
+  pass: number; // Номер прохождения сегмента внутри круга.
+  passCount: number; // Сколько раз сегмент встречается на одном круге.
+  results: TSegmentBestResult[]; // По одному лучшему результату каждого райдера на этом прохождении.
 };
 
 /** Параметры сегмента из справочника (для строки параметров в таблицах заезда). */
@@ -105,9 +113,10 @@ export type TSegmentBestParams = {
 export type TSegmentBest = {
   segmentId: string;
   segmentName: string | null;
+  passCount: number; // Сколько раз сегмент встречается на одном круге.
   params: TSegmentBestParams | null; // Параметры сегмента из справочника.
   results: TSegmentBestResult[]; // По одному лучшему результату каждого райдера за весь заезд.
-  laps: TSegmentBestLap[]; // Лучшие результаты по кругам.
+  laps: TSegmentBestLap[]; // Лучшие результаты по кругам и прохождениям.
 };
 
 /** Ответ: лучшие результаты райдеров по всем сегментам заезда. */

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 
 import TableSegments from '../Tables/TableSegments/TableSegments';
 import PopupSegmentsAthlete from '../PopupSegmentsAthlete/PopupSegmentsAthlete';
 import SkeletonTable from '../SkeletonLoading/SkeletonTable/SkeletonTable';
+import SegmentParams from '../SegmentParams/SegmentParams';
 import Button from '../UI/Button/Button';
 import IconOpenClose from '../icons/IconOpenClose';
 import NavBarButtons from '../UI/NavBarButtons/NavBarButtons';
@@ -41,23 +43,75 @@ function formatCountdown(seconds) {
 }
 
 /**
- * Номера кругов, по которым есть результаты на сегментах.
+ * Ключ прохождения сегмента: круг и номер попытки внутри круга.
  *
- * @param {Array<Object>} segments - Сегменты заезда с лучшими результатами.
- * @returns {number[]} Номера кругов по возрастанию.
+ * @param {Object} item - Прохождение из ответа API.
+ * @returns {string} Ключ прохождения.
  */
-function getLapNumbers(segments) {
-  const laps = new Set();
+function getPassageKey(item) {
+  return `${item.lap}:${item.pass ?? 1}`;
+}
 
-  for (const segment of segments) {
-    for (const lap of segment.laps ?? []) {
-      if (lap.results?.length) {
-        laps.add(lap.lap);
-      }
+/**
+ * Варианты выбора прохождений сегмента: круг + попытка.
+ *
+ * @param {Object} segment - Сегмент заезда с результатами.
+ * @returns {Array<{ key: string, lap: number, pass: number, passCount: number }>} Варианты.
+ */
+function getSegmentPassageOptions(segment) {
+  const options = new Map();
+
+  for (const item of segment.laps ?? []) {
+    if (!item.results?.length) {
+      continue;
+    }
+
+    const pass = item.pass ?? 1;
+    const key = getPassageKey(item);
+
+    if (!options.has(key)) {
+      options.set(key, {
+        key,
+        lap: item.lap,
+        pass,
+        passCount: item.passCount ?? segment.passCount ?? 1,
+      });
     }
   }
 
-  return [...laps].sort((a, b) => a - b);
+  return [...options.values()].sort((a, b) => a.lap - b.lap || a.pass - b.pass);
+}
+
+/**
+ * Подпись варианта прохождения в селекте.
+ *
+ * @param {Object} option - Вариант прохождения.
+ * @returns {string} Подпись.
+ */
+function getPassageOptionLabel(option) {
+  if (option.passCount > 1) {
+    return `Круг ${option.lap} / попытка ${option.pass}`;
+  }
+
+  return `Круг ${option.lap}`;
+}
+
+/**
+ * Результаты сегмента для выбранного прохождения.
+ * Без выбранного прохождения возвращаются лучшие результаты за весь заезд.
+ *
+ * @param {Object} segment - Сегмент заезда с результатами.
+ * @param {string|null} passageKey - Ключ выбранного прохождения.
+ * @returns {Array<Object>} Результаты для таблицы.
+ */
+function getPassageResults(segment, passageKey) {
+  if (passageKey == null) {
+    return segment.results ?? [];
+  }
+
+  return (
+    segment.laps?.find((item) => getPassageKey(item) === passageKey)?.results ?? []
+  );
 }
 
 /**
@@ -97,8 +151,8 @@ export default function SegmentsResults({ eventId, event }) {
   const [liveInterval, setLiveInterval] = useState(DEFAULT_LIVE_INTERVAL);
   // Осталось секунд до следующего автообновления онлайн-результатов.
   const [secondsLeft, setSecondsLeft] = useState(DEFAULT_LIVE_INTERVAL * 60);
-  // Выбранный круг таблиц сегментов: null — лучшие времена за весь заезд.
-  const [selectedLap, setSelectedLap] = useState(null);
+  // Выбранное прохождение сегмента: null — лучшие времена за весь заезд.
+  const [selectedPassage, setSelectedPassage] = useState(null);
   // Выбранный кнопкой сегмент заезда: null — первый сегмент в списке.
   const [selectedSegmentId, setSelectedSegmentId] = useState(null);
 
@@ -120,20 +174,11 @@ export default function SegmentsResults({ eventId, event }) {
     ? new Date(live.updatedAt).toLocaleTimeString('ru-RU')
     : null;
 
-  // Номера кругов с результатами: зависят от того, сколько проехали райдеры.
-  const lapNumbers = getLapNumbers(hasResults ? segments : liveSegments);
-  const activeLap = lapNumbers.includes(selectedLap) ? selectedLap : null;
-  const canSelectLap = lapNumbers.length > 1;
-
-  // Результаты сегмента для выбранного круга или лучшие за весь заезд.
-  const getSegmentResults = (segment) =>
-    activeLap == null
-      ? segment.results ?? []
-      : segment.laps?.find((lap) => lap.lap === activeLap)?.results ?? [];
-
-  // Сегменты с результатами в выбранном режиме (за заезд или за круг).
+  // Сегменты с результатами: хотя бы одно прохождение.
   const visibleLiveSegments = liveSegments.filter(
-    (segment) => getSegmentResults(segment).length
+    (segment) =>
+      (segment.results?.length ?? 0) > 0 ||
+      (segment.laps ?? []).some((lap) => lap.results?.length)
   );
 
   // Сегменты заезда для панели кнопок: итоговые результаты, пока их нет — онлайн.
@@ -148,7 +193,41 @@ export default function SegmentsResults({ eventId, event }) {
     segmentsForButtons.find((segment) => segment.segmentId === selectedSegmentId) ??
     segmentsForButtons[0] ??
     null;
-  const activeSegmentResults = activeSegment ? getSegmentResults(activeSegment) : [];
+
+  // Варианты прохождений активного сегмента и выбранный вариант.
+  const passageOptions = activeSegment
+    ? getSegmentPassageOptions(activeSegment)
+    : [];
+  const activePassage = passageOptions.some((option) => option.key === selectedPassage)
+    ? selectedPassage
+    : null;
+  const activeResults = activeSegment
+    ? getPassageResults(activeSegment, activePassage)
+    : [];
+  const canSelectPassage = passageOptions.length > 0;
+
+  // Заголовок сегмента и таблица выбранного прохождения.
+  const renderSegmentTable = (segment, results) => (
+    <>
+      <div className={styles.segmentHead}>
+        <Link
+          className={styles.segmentLink}
+          to={`/race/statistics/segments/${segment.segmentId}`}
+          title="Открыть страницу сегмента со всеми результатами"
+        >
+          {segment.segmentName || `Сегмент ${segment.segmentId}`}
+        </Link>
+        <SegmentParams params={segment.params} iconSize={16} />
+      </div>
+
+      <TableSegments
+        segment={segment}
+        results={results}
+        onRiderClick={setAthleteId}
+        showCaption={false}
+      />
+    </>
+  );
 
   // Онлайн-блок скрываем, как только появились итоговые таблицы сегментов.
   // После финиша он остаётся, пока итоговых результатов ещё нет.
@@ -223,23 +302,21 @@ export default function SegmentsResults({ eventId, event }) {
         </div>
       )}
 
-      {/* Выбор данных в таблицах сегментов: лучшие времена за заезд или за круг. */}
-      {(canSelectLap || isAdmin) && (
+      {/* Выбор данных в таблице сегмента: за заезд или конкретный круг и попытка. */}
+      {(canSelectPassage || isAdmin) && (
         <div className={styles.top}>
-          {canSelectLap && (
+          {canSelectPassage && (
             <div className={styles.selectBox}>
               <select
                 className={styles.select}
                 aria-label="Показывать"
-                value={activeLap ?? ''}
-                onChange={(e) =>
-                  setSelectedLap(e.target.value === '' ? null : Number(e.target.value))
-                }
+                value={activePassage ?? ''}
+                onChange={(e) => setSelectedPassage(e.target.value || null)}
               >
                 <option value="">За заезд</option>
-                {lapNumbers.map((lap) => (
-                  <option key={lap} value={lap}>
-                    Круг {lap}
+                {passageOptions.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {getPassageOptionLabel(option)}
                   </option>
                 ))}
               </select>
@@ -319,13 +396,9 @@ export default function SegmentsResults({ eventId, event }) {
             <p className={styles.message}>Сегменты пока никто не проехал.</p>
           )}
 
-          {!!activeSegmentResults.length && (
+          {!!activeResults.length && (
             <div className={styles.list}>
-              <TableSegments
-                segment={activeSegment}
-                results={activeSegmentResults}
-                onRiderClick={setAthleteId}
-              />
+              {renderSegmentTable(activeSegment, activeResults)}
             </div>
           )}
         </section>
@@ -343,19 +416,17 @@ export default function SegmentsResults({ eventId, event }) {
         <p className={styles.message}>Данных по сегментам заезда нет.</p>
       )}
 
-      {/* Таблица активного сегмента (лучшие времена за заезд или за выбранный круг). */}
-      {hasResults && !!activeSegmentResults.length && (
+      {/* Таблица выбранного прохождения активного сегмента. */}
+      {hasResults && !!activeResults.length && (
         <div className={styles.list}>
-          <TableSegments
-            segment={activeSegment}
-            results={activeSegmentResults}
-            onRiderClick={setAthleteId}
-          />
+          {renderSegmentTable(activeSegment, activeResults)}
         </div>
       )}
 
-      {hasResults && activeSegment && !activeSegmentResults.length && (
-        <p className={styles.message}>На выбранном круге данных по этому сегменту нет.</p>
+      {hasResults && activeSegment && !activeResults.length && (
+        <p className={styles.message}>
+          Для выбранного круга и попытки данных по этому сегменту нет.
+        </p>
       )}
 
       {athleteId && (

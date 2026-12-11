@@ -4,7 +4,7 @@ import { SegmentResultSchema } from '../types/model.interface.js';
 
 /**
  * Результат прохождения сегмента атлетом в заезде.
- * Документ = одно прохождение (атлет × сегмент × круг).
+ * Документ = одно прохождение (атлет × сегмент × прохождение).
  */
 const segmentResultSchema = new Schema<SegmentResultSchema>(
   {
@@ -17,7 +17,10 @@ const segmentResultSchema = new Schema<SegmentResultSchema>(
     male: { type: Boolean, default: null },
     firstName: { type: String, default: null },
     lastName: { type: String, default: null },
+    attempt: { type: Number, default: null },
     lap: { type: Number, required: true },
+    pass: { type: Number, default: 1 },
+    passCount: { type: Number, default: 1 },
     ts: { type: Number, required: true },
     elapsedMs: { type: Number, required: true },
     avgPower: { type: Number, default: null },

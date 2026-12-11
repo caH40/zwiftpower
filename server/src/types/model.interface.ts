@@ -1170,7 +1170,7 @@ export interface TSegment {
 
 /**
  * Результат прохождения сегмента атлетом в заезде.
- * Документ = одно прохождение (атлет × сегмент × круг).
+ * Документ = одно прохождение (атлет × сегмент × прохождение).
  */
 export interface SegmentResultSchema {
   _id: Types.ObjectId;
@@ -1184,7 +1184,10 @@ export interface SegmentResultSchema {
   firstName: string | null; // Имя атлета на момент заезда.
   lastName: string | null; // Фамилия атлета на момент заезда.
   subgroupLabel?: string | null; // Категория (подгруппа) заезда атлета.
-  lap: number; // Порядковый номер прохождения сегмента атлетом.
+  attempt?: number; // Сквозной номер прохождения сегмента атлетом (1, 2, 3…).
+  lap: number; // Номер круга заезда, на котором пройден сегмент.
+  pass?: number; // Номер прохождения сегмента внутри круга (1…passCount).
+  passCount?: number; // Сколько раз сегмент встречается на одном круге маршрута.
   ts: number; // Серверное время прохождения (мс).
   elapsedMs: number; // Время на сегменте (мс).
   avgPower: number | null;
