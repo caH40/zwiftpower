@@ -213,10 +213,15 @@ export async function deleteEventAndResults(req: Request, res: Response) {
 export async function getResults(req: Request, res: Response) {
   try {
     const { eventId } = req.params;
-    const { page } = req.query as { page?: string };
+    const { page, category } = req.query as { page?: string; category?: string };
     const pageNumber = page && Number(page) > 0 ? Math.trunc(Number(page)) : undefined;
+    const categoryFilter =
+      typeof category === 'string' && category.trim() ? category.trim() : undefined;
 
-    const eventResults = await getResultsService(+eventId, { page: pageNumber });
+    const eventResults = await getResultsService(+eventId, {
+      page: pageNumber,
+      category: categoryFilter,
+    });
     res.status(200).json(eventResults);
   } catch (error) {
     handleAndLogError(error);

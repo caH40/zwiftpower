@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -42,9 +42,14 @@ function RaceResults({ page = 'results' }) {
     eventData,
     resultsPrepared,
     resultsDnf,
+    categories,
     quantityPages,
     status: statusFetchResults,
   } = useSelector((state) => state.fetchEventResult);
+  // Выбранная категория протокола: фильтрация и пагинация выполняются на сервере.
+  const { name: categoryName } = useSelector((state) => state.filterCategory.value);
+  const category = categoryName === 'All' ? undefined : categoryName;
+  const categoryRef = useRef(category);
   const pageCurrent = page;
   const { eventPrizes } = useSelector((state) => state.prizes);
 
@@ -89,9 +94,20 @@ function RaceResults({ page = 'results' }) {
 
   // Результаты заезда постранично. Сошедшие райдеры приходят в том же ответе,
   // поэтому переключение вкладок «Результаты»/«Сход» не вызывает повторную загрузку.
+  // При смене категории сначала возвращаемся на первую страницу, затем запрашиваем
+  // отфильтрованный протокол — количество страниц считает сервер.
   useEffect(() => {
-    dispatch(fetchResultEvent({ eventId, page: pageNumber }));
-  }, [eventId, pageNumber, dispatch]);
+    if (categoryRef.current !== category) {
+      categoryRef.current = category;
+
+      if (pageNumber !== 1) {
+        setPageNumber(1);
+        return;
+      }
+    }
+
+    dispatch(fetchResultEvent({ eventId, page: pageNumber, category }));
+  }, [eventId, pageNumber, category, dispatch]);
 
   useEffect(() => {
     if (['classicGroup', 'newbies'].includes(eventData.typeRaceCustom)) {
@@ -144,6 +160,7 @@ function RaceResults({ page = 'results' }) {
           {pageCurrent !== 'segments' && (
             <NavBarResultsRaceTable
               results={resultsPrepared}
+              categoriesButton={categories}
               hideDocsOnPage={true}
               showPowerSource={true}
             />

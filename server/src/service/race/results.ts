@@ -14,10 +14,11 @@ import { addTeamAppearance } from '../preparation/teamAppearance.js';
 const RESULTS_ON_PAGE = 50;
 
 /**
- * Параметры пагинации результатов заезда.
+ * Параметры пагинации и фильтрации результатов заезда.
  */
 type TResultsPagination = {
   page?: number; // номер страницы (1...), без номера отдаются все результаты
+  category?: string; // категория (подгруппа) для фильтрации протокола
 };
 
 /**
@@ -25,7 +26,7 @@ type TResultsPagination = {
  */
 export async function getResultsService(
   eventId: number,
-  { page }: TResultsPagination = {}
+  { page, category }: TResultsPagination = {}
 ) {
   const eventDB = await ZwiftEvent.findOne({ id: eventId })
     .populate('eventSubgroups')
@@ -59,36 +60,50 @@ export async function getResultsService(
 
   const message = 'Эвент с результаты заезда';
 
-  const resultsDnf = resultsWithTeamAppearance.filter(
+  // Категории всего протокола, а не только текущей страницы: по ним строятся фильтры.
+  const categories = [
+    ...new Set(
+      resultsWithTeamAppearance
+        .map((result) => result.subgroupLabel)
+        .filter((label): label is string => Boolean(label))
+    ),
+  ];
+
+  // Фильтрация по категории выполняется на сервере, чтобы пагинация считалась
+  // по результатам выбранной категории, а не по всему протоколу.
+  const resultsFilteredByCategory =
+    category && category !== 'All'
+      ? resultsWithTeamAppearance.filter((result) => result.subgroupLabel === category)
+      : resultsWithTeamAppearance;
+
+  const resultsDnf = resultsFilteredByCategory.filter(
     (result) => result.disqualification === 'DNF'
   );
 
   // Без номера страницы отдаются все результаты (редактирование результатов, розыгрыши призов).
   if (!page) {
     return eventResultsDto({
-      event: { ...eventPrepared, results: resultsWithTeamAppearance },
+      event: { ...eventPrepared, results: resultsFilteredByCategory },
       message,
+      categories,
     });
   }
 
   // Пагинируются только результаты заезда, сошедшие райдеры отдаются целиком:
   // вкладка «Сход» показывает их без отдельного запроса (иначе при переключении
   // вкладок страница уходила в состояние загрузки и мигала).
-  const results = resultsWithTeamAppearance.filter(
+  const results = resultsFilteredByCategory.filter(
     (result) => result.disqualification !== 'DNF'
   );
 
-  const { currentDocs, currentPage, quantityPages } = getCurrentDocsOnPage(
-    results,
-    page,
-    RESULTS_ON_PAGE
-  );
+  const pagination = getCurrentDocsOnPage(results, page, RESULTS_ON_PAGE);
 
   return eventResultsDto({
-    event: { ...eventPrepared, results: currentDocs, resultsDnf },
+    event: { ...eventPrepared, results: pagination.currentDocs, resultsDnf },
     message,
-    quantityPages,
-    currentPage,
+    categories,
+    quantityPages: pagination.quantityPages,
+    currentPage: pagination.quantityPages ? pagination.currentPage : 1,
     dnfTotal: resultsDnf.length,
   });
 }

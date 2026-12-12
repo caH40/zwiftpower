@@ -355,6 +355,7 @@ export interface ResultsEventAdditional {
 export interface EventResultsDtoArg {
   event: EventWithSubgroup;
   message: string;
+  categories?: string[]; // все категории протокола для фильтров
   quantityPages?: number; // количество страниц при пагинации результатов
   currentPage?: number; // номер отданной страницы результатов
   dnfTotal?: number; // количество сошедших райдеров (для вкладки «Сход»)

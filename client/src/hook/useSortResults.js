@@ -13,24 +13,16 @@ const defaultSorting = { columnName: 'Время', isRasing: true };
  * @returns
  */
 export const useSortResults = (results, typeRaceCustom) => {
-  const filterCategory = useSelector((state) => state.filterCategory.value);
   const filterWatts = useSelector((state) => state.filterWatts.value);
   const powerSource = useSelector((state) => state.filterPowerSource.value);
   const activeSortingDB = useSelector((state) => state.sortTable.activeSorting);
   const activeSorting = activeSortingDB || defaultSorting;
 
   const resultSortedAndFiltered = useMemo(() => {
-    let filteredResults = [...results];
-
-    // фильтрация результатов по принадлежности к подгруппе (категории) райдера
-    if (filterCategory.name !== 'All') {
-      filteredResults = [...results].filter(
-        (result) => result.subgroupLabel === filterCategory.name
-      );
-    }
-
+    // Категория уже отфильтрована на сервере: здесь остаются только сортировка
+    // и пересчёт отставаний под выбранную сортировку.
     const sortedAndFilteredResults = sortTable(
-      filteredResults,
+      [...results],
       activeSorting,
       filterWatts,
       powerSource
@@ -56,7 +48,7 @@ export const useSortResults = (results, typeRaceCustom) => {
     }
 
     return sortedAndFilteredResults;
-  }, [filterCategory, filterWatts, powerSource, activeSorting, results]);
+  }, [filterWatts, powerSource, activeSorting, results, typeRaceCustom]);
 
   return resultSortedAndFiltered;
 };

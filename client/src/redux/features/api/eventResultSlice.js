@@ -10,13 +10,16 @@ export const fetchResultEvent = createAsyncThunk(
   'eventGet/fetchResultEvent',
   async function (payload, thunkAPI) {
     // Поддерживаются оба варианта вызова: id заезда и объект с параметрами пагинации.
-    const { eventId, page } =
+    const { eventId, page, category } =
       typeof payload === 'object' && payload !== null ? payload : { eventId: payload };
 
     try {
       const params = {};
       if (page) {
         params.page = page;
+      }
+      if (category && category !== 'All') {
+        params.category = category;
       }
 
       const response = await axios({
@@ -40,6 +43,7 @@ const eventResultSlice = createSlice({
     resultsRow: [],
     resultsPrepared: [],
     resultsDnf: [],
+    categories: [],
     quantityPages: 1,
     currentPage: 1,
     dnfTotal: 0,
@@ -52,6 +56,7 @@ const eventResultSlice = createSlice({
       state.resultsRow = [];
       state.resultsPrepared = [];
       state.resultsDnf = [];
+      state.categories = [];
       state.quantityPages = 1;
       state.currentPage = 1;
       state.dnfTotal = 0;
@@ -64,12 +69,13 @@ const eventResultSlice = createSlice({
     });
     builder.addCase(fetchResultEvent.fulfilled, (state, action) => {
       state.status = 'resolved';
-      const { event, quantityPages, currentPage, dnfTotal } = action.payload;
+      const { event, categories = [], quantityPages, currentPage, dnfTotal } = action.payload;
       const { results, resultsDnf = [], ...eventRow } = event;
 
       state.resultsPrepared = results;
       state.resultsRow = results;
       state.resultsDnf = resultsDnf;
+      state.categories = categories;
       state.eventData = eventRow;
       state.quantityPages = quantityPages ?? 1;
       state.currentPage = currentPage ?? 1;

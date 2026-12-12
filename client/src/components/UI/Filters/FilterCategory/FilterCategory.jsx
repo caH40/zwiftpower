@@ -6,18 +6,19 @@ import { plusCategories } from '../../../../assets/rule-category';
 import { getButtonPositionClassName } from '../../../../utils/buttonClasses';
 
 import styles from './FilterCategory.module.css';
-import { getCategoriesSortedDry } from './categoriesSort';
+import { getCategoriesSortedDry, sortCategories } from './categoriesSort';
 
 function FilterCategory({ results, categoriesFromFilters }) {
   const categoryState = useSelector((state) => state.filterCategory.value);
 
-  const categories =
-    categoriesFromFilters ||
-    getCategoriesSortedDry({
-      results,
-      getCategory: (r) => r.subgroupLabel,
-      needAbsolute: true,
-    });
+  // Категории всего протокола приходят с сервера; если их нет — берём со страницы.
+  const categories = categoriesFromFilters?.length
+    ? ['All', ...sortCategories(categoriesFromFilters.filter((category) => category !== 'All'))]
+    : getCategoriesSortedDry({
+        results,
+        getCategory: (r) => r.subgroupLabel,
+        needAbsolute: true,
+      });
   const quantityCategories = categories.length;
 
   return (
