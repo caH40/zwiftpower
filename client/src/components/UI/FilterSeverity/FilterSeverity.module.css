@@ -1,0 +1,82 @@
+.block {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding-left: 0.35rem;
+}
+
+.label {
+  font-size: 13px;
+  color: var(--color-text-minor);
+  margin-right: 2px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Roboto';
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+  border: 1px solid var(--color-border-minor);
+  border-radius: 0.4em;
+  padding: 0.45em 0.7em;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  user-select: none;
+  background-color: var(--color-text-main);
+  color: var(--color-text-minor);
+  transition: 0.2s;
+}
+
+.button:hover {
+  background-color: var(--color-bg-minor-2);
+}
+
+.count {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 0.15em 0.45em;
+  border-radius: 0.6em;
+  background-color: var(--color-bg-minor-2);
+  color: var(--color-text-minor);
+}
+
+.all.active {
+  background-color: var(--color-blue-main);
+  border-color: var(--color-blue-main);
+  color: var(--color-text-main);
+}
+
+.critical.active {
+  background-color: var(--error);
+  border-color: var(--error);
+  color: var(--color-text-main);
+}
+
+.major.active {
+  background-color: var(--color-orange-main);
+  border-color: var(--color-orange-main);
+  color: var(--color-text-main);
+}
+
+.minor.active {
+  background-color: var(--color-yellow-3);
+  border-color: var(--color-yellow-3);
+  color: var(--color-text-main);
+}
+
+.button.active .count {
+  background-color: rgba(255, 255, 255, 0.25);
+  color: var(--color-text-main);
+}
+
+@media screen and (max-width: 576px) {
+  .button {
+    font-size: 12px;
+    padding: 0.35em 0.55em;
+  }
+}

@@ -9,12 +9,14 @@ import {
   TTelegram,
 } from './model.interface.js';
 import { TImportanceCoefficientsLevels } from './points.types.js';
+import { TSeverityFilter } from '../common/types/logs.interface.js';
 
 // данные из query параметров url
 export interface GetLogsAdmins {
   page?: number; // номер страницы при пагинации
   docsOnPage?: number; // количество документов на одной странице при пагинации
   search?: string; // фильтр поиска
+  severity?: TSeverityFilter; // фильтр по группе важности ошибки
 }
 //
 // данные из query параметров url

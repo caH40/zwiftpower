@@ -8,6 +8,7 @@ import TableLogsErrors from '../../components/Tables/TableLogsErrors/TableLogsEr
 import { fetchLogsErrors, resetLogsErrors } from '../../redux/features/api/logsErrorsSlice';
 import Pagination from '../../components/UI/Pagination/Pagination';
 import FilterBoxForTable from '../../components/UI/FilterBoxForTable/FilterBoxForTable';
+import FilterSeverity from '../../components/UI/FilterSeverity/FilterSeverity';
 import IconTrash from '../../components/icons/IconTrash';
 import { fetchLogDelete } from '../../redux/features/api/logDeleteSlice';
 import { useLastPage } from '../../hook/useLastPage';
@@ -17,6 +18,7 @@ import styles from './LogsErrors.module.css';
 function LogsErrors() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [severity, setSeverity] = useState('all');
   const [arrayId, setArrayId] = useState([]);
   const [checkedTotal, setCheckedTotal] = useState(false);
 
@@ -27,6 +29,7 @@ function LogsErrors() {
     logs,
     page: pageFromServer,
     quantityPages,
+    severityCounts,
   } = useSelector((state) => state.logsErrors);
   const { trigger } = useSelector((state) => state.logErrorDelete);
   const dispatch = useDispatch();
@@ -40,9 +43,9 @@ function LogsErrors() {
       return;
     }
     localStorage.setItem('recordsOnPageLogs', docsOnPage);
-    dispatch(fetchLogsErrors({ page, docsOnPage, search }));
+    dispatch(fetchLogsErrors({ page, docsOnPage, search, severity }));
     setArrayId([]);
-  }, [dispatch, page, docsOnPage, search, trigger]);
+  }, [dispatch, page, docsOnPage, search, severity, trigger]);
 
   // очистка setCheckedTotal и массива logs errors
   useEffect(() => {
@@ -90,6 +93,13 @@ function LogsErrors() {
           setPage={setPage}
         />
       </div>
+
+      <FilterSeverity
+        severity={severity}
+        setSeverity={setSeverity}
+        severityCounts={severityCounts}
+        setPage={setPage}
+      />
       {logs[0] && (
         <>
           <TableLogsErrors

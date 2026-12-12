@@ -5,9 +5,9 @@ import { getAlert } from '../alertMessageSlice';
 
 export const fetchLogsErrors = createAsyncThunk(
   'logsGet/logsErrors',
-  async function ({ page, docsOnPage, search }, thunkAPI) {
+  async function ({ page, docsOnPage, search, severity }, thunkAPI) {
     try {
-      const query = `docsOnPage=${docsOnPage}&page=${page}&search=${search}`;
+      const query = `docsOnPage=${docsOnPage}&page=${page}&search=${search}&severity=${severity}`;
       const response = await myAxios({
         url: `/api/logs/errors?${query}`,
         method: 'get',
@@ -28,6 +28,7 @@ const logsErrorsSlice = createSlice({
     logs: [],
     quantityPages: 0,
     page: 1,
+    severityCounts: { critical: 0, major: 0, minor: 0, total: 0 },
 
     status: null,
     error: null,
@@ -49,6 +50,7 @@ const logsErrorsSlice = createSlice({
       state.logs = action.payload.logs;
       state.page = +action.payload.page;
       state.quantityPages = +action.payload.quantityPages;
+      state.severityCounts = action.payload.severityCounts;
     });
     builder.addCase(fetchLogsErrors.rejected, (state, action) => {
       state.status = 'rejected';

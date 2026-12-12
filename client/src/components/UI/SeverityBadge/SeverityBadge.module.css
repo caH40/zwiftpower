@@ -1,0 +1,23 @@
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  padding: 0.35em 0.55em;
+  border-radius: 0.4em;
+  color: var(--color-text-main);
+}
+
+.critical {
+  background-color: var(--error);
+}
+
+.major {
+  background-color: var(--color-orange-main);
+}
+
+.minor {
+  background-color: var(--color-yellow-3);
+}

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 
 import { CheckBoxForArray } from '../../UI/CheckBoxForArray/CheckBoxForArray';
+import SeverityBadge from '../../UI/SeverityBadge/SeverityBadge';
 import { getTimerLocal } from '../../../utils/date-local';
 
 import styles from '../Table.module.css';
@@ -31,6 +32,9 @@ function TableLogsErrors({ checkedTotal, arrayId, setArrayId, logs }) {
               </td>
               <td onClick={() => getNavigate(log._id)}>
                 {getTimerLocal(log.timestamp, 'DDMMYYHm')}
+              </td>
+              <td onClick={() => getNavigate(log._id)}>
+                <SeverityBadge severity={log.severity} reason={log.severityReason} />
               </td>
               <td onClick={() => getNavigate(log._id)}>{log.method}</td>
               <td onClick={() => getNavigate(log._id)}>{log.route || log.url}</td>

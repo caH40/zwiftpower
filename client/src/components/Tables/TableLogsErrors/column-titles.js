@@ -1,11 +1,12 @@
 export const logsErrorsColumnsFull = [
   { name: '', id: 0 },
   { name: 'Дата', id: 1 },
-  { name: 'Метод', id: 2 },
-  { name: 'Маршрут', id: 3 },
-  { name: 'Message', id: 4 },
-  { name: 'Type', id: 5 },
-  { name: 'ResponseData', id: 6 },
+  { name: 'Важность', id: 2 },
+  { name: 'Метод', id: 3 },
+  { name: 'Маршрут', id: 4 },
+  { name: 'Message', id: 5 },
+  { name: 'Type', id: 6 },
+  { name: 'ResponseData', id: 7 },
 ];
 
 export const logsErrorsColumns = () => {
