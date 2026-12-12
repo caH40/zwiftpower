@@ -174,7 +174,7 @@ function RaceResults({ page = 'results' }) {
 
         {pageCurrent === 'results' && isEventDataActual && !!resultsPrepared.length && (
           <>
-            <section className={`${styles.wrapper__wide} ${styles.wrapper__scroll}`}>
+            <section className={styles.wrapper__wide}>
               <TableRaceResults
                 results={resultsPrepared.filter((result) => result.disqualification !== 'DNF')}
                 event={eventData}
@@ -204,7 +204,7 @@ function RaceResults({ page = 'results' }) {
 
         {pageCurrent === 'dnf' && isEventDataActual && !!resultsDnf.length && (
           <>
-            <section className={`${styles.wrapper__wide} ${styles.wrapper__scroll}`}>
+            <section className={styles.wrapper__wide}>
               <TableRaceResults results={resultsDnf} event={eventData} />
             </section>
             <ServiceBox
