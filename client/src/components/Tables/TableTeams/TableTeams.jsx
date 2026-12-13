@@ -44,7 +44,7 @@ export default function TableTeams({ teams = [] }) {
               <td>{index + 1}</td>
               <td>
                 <Link className={tableStyles.team} to={`/teams/${urlSlug}/members`}>
-                  <SimpleLogo name={name} sources={logoUrls} squareSize={28} />
+                  <SimpleLogo name={name} sources={logoUrls} squareSize={36} />
                   <span>{name}</span>
                 </Link>
               </td>
