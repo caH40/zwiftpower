@@ -4,7 +4,15 @@
   gap: 15px;
   flex-wrap: wrap;
 }
-.control {
-  text-align: right;
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
   margin-bottom: 1rem;
+}
+.switcher {
+  display: flex;
+  margin-left: auto;
 }
