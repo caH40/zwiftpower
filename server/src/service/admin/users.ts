@@ -8,9 +8,10 @@ import { filterBySearch } from '../../utils/search.js';
 
 /**
  * Поля пользователя, по которым выполняется поиск в таблице /admin/users:
- * «Данные из zwiftId» (имя райдера), «username», «Почта».
+ * «Данные из zwiftId» (имя райдера), «username», «Почта», «zwiftId».
+ * zwiftId — число, поэтому сравнение идёт по строковому представлению (частичное совпадение).
  */
-const SEARCH_FIELDS = ['firstName', 'lastName', 'username', 'email'] as const;
+const SEARCH_FIELDS = ['firstName', 'lastName', 'username', 'email', 'zwiftId'] as const;
 
 /**
  * Сервис получения зарегистрированных Users на сайте zwiftpower.ru.

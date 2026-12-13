@@ -47,7 +47,7 @@ function Users() {
           setSearch={setSearch}
           docsOnPage={docsOnPage}
           setDocsOnPage={setDocsOnPage}
-          placeholder={'поиск: имя, username, почта'}
+          placeholder={'поиск: имя, username, почта, zwiftId'}
           setPage={setPage}
         />
       </div>
