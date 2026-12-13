@@ -6,7 +6,7 @@ import PopupMenuCP from '../../PopupMenuCP/PopupMenuCP';
 
 import styles from './FilterColumn.module.css';
 
-function FilterColumn({ fullConfig = false }) {
+function FilterColumn({ config = 'cp' }) {
   const [isOpened, setIsOpened] = useState(false);
 
   const openMenuCP = () => setIsOpened((prev) => !prev);
@@ -14,10 +14,10 @@ function FilterColumn({ fullConfig = false }) {
   return (
     <div className={styles.box}>
       <ButtonForFilterCheckbox getClick={openMenuCP}>
-        <span>{fullConfig ? 'Настроить' : 'Данные CP'}</span>
+        <span>{config === 'cp' ? 'Данные CP' : 'Настроить'}</span>
         <IconOpenClose isOpened={isOpened} />
       </ButtonForFilterCheckbox>
-      {isOpened && <PopupMenuCP setIsOpened={setIsOpened} fullConfig={fullConfig} />}
+      {isOpened && <PopupMenuCP setIsOpened={setIsOpened} config={config} />}
     </div>
   );
 }

@@ -22,7 +22,15 @@ const cx = classnames.bind(styles);
 function TableSignedRiders({ riders = [], event }) {
   const [getLeaders, getSweepers] = useLeader(event);
   const columnsCP = useSelector((state) => state.columnsCP.value);
+  const columnsVisibility = useSelector((state) => state.columnsSignedRiders.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
+
+  const visibleColumns = new Set(
+    columnsVisibility.flatMap((group) =>
+      group.columns.filter((column) => column.isVisible).map((column) => column.key)
+    )
+  );
+  const isColumnVisible = (key) => visibleColumns.has(key);
 
   // Сортировка и фильтрация таблицы.
   const ridersSortedAndFiltered = useSortSignedRiders(riders);
@@ -37,9 +45,11 @@ function TableSignedRiders({ riders = [], event }) {
         {ridersSortedAndFiltered.map((rider, index) => (
           <tr className={cx('hover', { current: zwiftId === rider.id })} key={rider._id}>
             <td>{index + 1}</td>
-            <td>
-              <CategoryBox showLabel={true} label={rider.subgroupLabel} circle={true} />
-            </td>
+            {isColumnVisible('category') && (
+              <td>
+                <CategoryBox showLabel={true} label={rider.subgroupLabel} circle={true} />
+              </td>
+            )}
             <TdRider
               profile={{ ...rider, gender: rider.male ? 'MALE' : 'FEMALE' }}
               profileId={rider.id}
@@ -48,19 +58,23 @@ function TableSignedRiders({ riders = [], event }) {
             />
 
             {/* Принадлежность к команде */}
-            <td>
-              {rider.team && (
-                <TeamLogoBox
-                  team={rider.team}
-                  background={rider.team.appearance?.badgeBackground}
-                  color={rider.team.appearance?.badgeTextColor}
-                />
-              )}
-            </td>
+            {isColumnVisible('team') && (
+              <td>
+                {rider.team && (
+                  <TeamLogoBox
+                    team={rider.team}
+                    background={rider.team.appearance?.badgeBackground}
+                    color={rider.team.appearance?.badgeTextColor}
+                  />
+                )}
+              </td>
+            )}
 
-            <td>
-              <CategoryRSBox racingScore={rider.racingScore || 0} zwiftId={rider.id} />
-            </td>
+            {isColumnVisible('racingScore') && (
+              <td>
+                <CategoryRSBox racingScore={rider.racingScore || 0} zwiftId={rider.id} />
+              </td>
+            )}
 
             {/* столбцы с CriticalPower */}
             {columnsCP.map((column, indexColumnCP) => {
@@ -81,10 +95,14 @@ function TableSignedRiders({ riders = [], event }) {
               }
               return null;
             })}
-            <TdWeight weight={rider.weight} zwiftId={rider.id} />
-            <td>{tdHeight(rider.height / 10)}</td>
-            <td>{getAgeCategory(rider.age)}</td>
-            <td className={cx('link')}>{tdLinkZP(rider.id)}</td>
+            {isColumnVisible('weight') && (
+              <TdWeight weight={rider.weight} zwiftId={rider.id} />
+            )}
+            {isColumnVisible('height') && <td>{tdHeight(rider.height / 10)}</td>}
+            {isColumnVisible('age') && <td>{getAgeCategory(rider.age)}</td>}
+            {isColumnVisible('zpLink') && (
+              <td className={cx('link')}>{tdLinkZP(rider.id)}</td>
+            )}
           </tr>
         ))}
       </tbody>

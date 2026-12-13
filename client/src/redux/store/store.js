@@ -14,6 +14,7 @@ import filterSeasonSlice from '../features/filterSeason';
 import siteSettingsSlice from '../features/siteSettingsSlice';
 import columnsCPSlice from '../features/columnsCPSlice';
 import columnsRaceResultsSlice from '../features/columnsRaceResultsSlice';
+import columnsSignedRidersSlice from '../features/columnsSignedRidersSlice';
 import eventsSlice from '../features/api/eventsSlice';
 import resultsUpdateSlice from '../features/api/resultsUpdateSlice';
 import changeEventSlice from '../features/api/changeEventSlice';
@@ -80,6 +81,7 @@ export default configureStore({
     siteSettings: siteSettingsSlice,
     columnsCP: columnsCPSlice,
     columnsRaceResults: columnsRaceResultsSlice,
+    columnsSignedRiders: columnsSignedRidersSlice,
     fetchEventResult: eventResultSlice,
     fetchEvents: eventsSlice,
     fetchResults: resultsUpdateSlice,

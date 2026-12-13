@@ -25,7 +25,9 @@ function NavBarResultsRace({
       )}
       <FilterWatts showPowerSource={showPowerSource} />
 
-      {!hideFilterColumn && <FilterColumn fullConfig={fullColumnSettings} />}
+      {!hideFilterColumn && (
+        <FilterColumn config={fullColumnSettings ? 'raceResults' : 'cp'} />
+      )}
 
       {!hideDocsOnPage && (
         <PaginationSelect

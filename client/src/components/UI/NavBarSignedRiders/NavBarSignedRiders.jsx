@@ -10,7 +10,7 @@ function NavBarSignedRiders() {
   return (
     <div className={styles.box}>
       <FilterWatts />
-      <FilterColumn />
+      <FilterColumn config="signedRiders" />
     </div>
   );
 }

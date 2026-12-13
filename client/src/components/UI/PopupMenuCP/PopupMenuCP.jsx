@@ -3,22 +3,28 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { setColumnsCP } from '../../../redux/features/columnsCPSlice';
 import { setRaceResultsColumnVisibility } from '../../../redux/features/columnsRaceResultsSlice';
+import { setSignedRidersColumnVisibility } from '../../../redux/features/columnsSignedRidersSlice';
 import { RACE_RESULTS_COLUMN_GROUPS } from '../../../assets/raceResultsColumns';
+import { SIGNED_RIDERS_COLUMN_GROUPS } from '../../../assets/signedRidersColumns';
 import RCheckboxUni from '../ReduxUI/RCheckboxUni/RCheckboxUni';
 
 import styles from './PopupMenuCP.module.css';
 
 /**
- * Меню настройки столбцов таблицы результатов.
- * Для остальных таблиц (например, зарегистрированных участников) сохраняется
- * прежнее меню только с интервалами CP.
+ * Меню настройки столбцов таблицы.
+ * config: 'cp' — только интервалы CP, 'raceResults' — результаты заезда,
+ * 'signedRiders' — зарегистрированные участники.
  */
-function PopupMenuCP({ setIsOpened, fullConfig = false }) {
+function PopupMenuCP({ setIsOpened, config = 'cp' }) {
   const dispatch = useDispatch();
   const columnsCP = useSelector((state) => state.columnsCP.value);
-  const columnsSettings = useSelector((state) => state.columnsRaceResults.value);
+  const columnsSettings = useSelector((state) =>
+    config === 'signedRiders'
+      ? state.columnsSignedRiders.value
+      : state.columnsRaceResults.value
+  );
 
-  if (!fullConfig) {
+  if (config === 'cp') {
     return (
       <div className={styles.box} onMouseLeave={() => setIsOpened(false)}>
         {columnsCP.map((cp) => (
@@ -34,8 +40,17 @@ function PopupMenuCP({ setIsOpened, fullConfig = false }) {
     );
   }
 
-  const menuGroups = RACE_RESULTS_COLUMN_GROUPS.flatMap((group) =>
-    group.id === 'power'
+  const isSignedRiders = config === 'signedRiders';
+  const columnGroups = isSignedRiders
+    ? SIGNED_RIDERS_COLUMN_GROUPS
+    : RACE_RESULTS_COLUMN_GROUPS;
+  const setVisibility = isSignedRiders
+    ? setSignedRidersColumnVisibility
+    : setRaceResultsColumnVisibility;
+  const cpAfterGroupId = isSignedRiders ? 'rating' : 'power';
+
+  const menuGroups = columnGroups.flatMap((group) =>
+    group.id === cpAfterGroupId
       ? [group, { id: 'cp', title: 'Интервалы CP', isCpGroup: true }]
       : [group]
   );
@@ -79,7 +94,7 @@ function PopupMenuCP({ setIsOpened, fullConfig = false }) {
                       checked={settingsColumn?.isVisible ?? true}
                       onChange={(event) =>
                         dispatch(
-                          setRaceResultsColumnVisibility({
+                          setVisibility({
                             key: column.key,
                             isVisible: event.target.checked,
                           })
