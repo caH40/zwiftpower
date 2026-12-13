@@ -14,6 +14,7 @@ import { eventParamsDto } from '../dto/eventParams.dto.js';
 import { getNextWeekRacesService } from '../service/race/events_list/next-week.js';
 import { SeriesOrganizerController } from './SeriesOrganizer.js';
 import { enqueueUpdate, getUpdateJob, TEnqueueUpdateResult } from '../service/jobs/queue.js';
+import { RacePointsService } from '../service/RacePoints/RacePointsService.js';
 
 // types
 import { GetEvents, PostEvent } from '../types/http.interface.js';
@@ -223,6 +224,29 @@ export async function getResults(req: Request, res: Response) {
       category: categoryFilter,
     });
     res.status(200).json(eventResults);
+  } catch (error) {
+    handleAndLogError(error);
+    if (error instanceof Error) {
+      res.status(400).json({ message: error.message });
+    }
+  }
+}
+
+/**
+ * Ручной пересчёт рейтинговых очков ZPRU в результатах заезда.
+ */
+export async function putRacePoints(req: Request, res: Response) {
+  try {
+    const { eventId } = req.body as { eventId?: string };
+
+    if (!eventId) {
+      return res.status(400).json({ message: 'Не передан eventId заезда' });
+    }
+
+    const racePoints = new RacePointsService();
+    await racePoints.recalculatePoints(eventId);
+
+    res.status(200).json({ message: 'Очки ZPRU пересчитаны' });
   } catch (error) {
     handleAndLogError(error);
     if (error instanceof Error) {

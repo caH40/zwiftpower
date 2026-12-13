@@ -4,6 +4,7 @@ import axios from 'axios';
 
 import { getAlert } from '../alertMessageSlice';
 import { serverExpress } from '../../../config/environment';
+import { myAxios } from '../../../api/axios';
 
 // Результаты заезда: без параметров пагинации отдаются все, с номером страницы — по 50.
 export const fetchResultEvent = createAsyncThunk(
@@ -36,8 +37,28 @@ export const fetchResultEvent = createAsyncThunk(
   }
 );
 
-const eventResultSlice = createSlice({
-  name: 'eventGet',
+/**
+ * Ручной пересчёт рейтинговых очков ZPRU в результатах заезда.
+ */
+export const fetchUpdateRacePoints = createAsyncThunk(
+  'eventGet/updateRacePoints',
+  async function ({ eventId }, thunkAPI) {
+    try {
+      const response = await myAxios({
+        url: '/api/race/points',
+        method: 'put',
+        data: { eventId },
+      });
+      return response.data;
+    } catch (error) {
+      const message = error.response?.data?.message || error.message;
+      thunkAPI.dispatch(getAlert({ message, type: 'error', isOpened: true }));
+      return thunkAPI.rejectWithValue({ message });
+    }
+  }
+);
+
+const eventResultSlice = createSlice({  name: 'eventGet',
   initialState: {
     eventData: {},
     resultsRow: [],

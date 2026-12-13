@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import cn from 'classnames';
 
 import { gapStart } from '../../utils/event';
@@ -8,6 +8,9 @@ import { getTimerLocal } from '../../utils/date-local';
 import IconEdit from '../icons/IconEdit';
 import IconModify from '../icons/IconModify';
 import IconPrize from '../icons/IconPrize';
+import IconZPoints from '../icons/IconZPoints';
+import { fetchUpdateRacePoints } from '../../redux/features/api/eventResultSlice';
+import { getAlert } from '../../redux/features/alertMessageSlice';
 
 import ParamsEvent from '../ParamsEvent/ParamsEvent';
 import CategoryBoxDescription from '../CategoryBoxDescription/CategoryBoxDescription';
@@ -29,7 +32,12 @@ function DescriptionEventZwift({ event, forSchedule, eventId }) {
   const [isMenuOpened, setIsMenuOpened] = useState(false);
   const [menuPosition, setMenuPosition] = useState(null);
   const menuButtonRef = useRef(null);
-  const { moderator, organizer } = useSelector((state) => state.checkAuth.value.user);
+  const { role, moderator, organizer } = useSelector(
+    (state) => state.checkAuth.value.user
+  );
+  const dispatch = useDispatch();
+
+  const isAdmin = role === 'admin';
 
   // Проверка что текущий Эвент создан в клубе, который может модерировать пользователь.
   const isAllowedModerate = moderator?.clubs.includes(event?.microserviceExternalResourceId);
@@ -47,6 +55,24 @@ function DescriptionEventZwift({ event, forSchedule, eventId }) {
 
   const modifyResultsEvent = () => {
     navigate(`/results/edit/${eventId}`);
+  };
+
+  // Ручной пересчёт очков ZPRU по текущему протоколу заезда.
+  const updateRacePoints = () => {
+    setIsMenuOpened(false);
+
+    dispatch(fetchUpdateRacePoints({ eventId: event?._id }))
+      .unwrap()
+      .then(() => {
+        dispatch(
+          getAlert({
+            message: 'Очки ZPRU пересчитаны. Обновите страницу.',
+            type: 'success',
+            isOpened: true,
+          })
+        );
+      })
+      .catch(() => {});
   };
 
   // Открытие меню управления заездом.
@@ -108,7 +134,7 @@ function DescriptionEventZwift({ event, forSchedule, eventId }) {
           <div className={styles.box__left}>
             <div className={styles.box__title}>
               <h2 className={styles.title}>{event?.name}</h2>
-              {(isAllowedModerate || isEventOrganizer) && (
+              {(isAllowedModerate || isEventOrganizer || isAdmin) && (
                 <div className={styles.box__actions} ref={menuButtonRef}>
                   <IconEdit
                     tooltip={'Управление заездом'}
@@ -140,6 +166,16 @@ function DescriptionEventZwift({ event, forSchedule, eventId }) {
                           >
                             <IconModify squareSize={20} />
                             <span className={menuStyles.label}>Модерация заезда</span>
+                          </li>
+                        )}
+
+                        {isAdmin && (
+                          <li
+                            className={menuStyles.item}
+                            onClick={updateRacePoints}
+                          >
+                            <IconZPoints squareSize={20} />
+                            <span className={menuStyles.label}>Пересчитать очки ZPRU</span>
                           </li>
                         )}
 
