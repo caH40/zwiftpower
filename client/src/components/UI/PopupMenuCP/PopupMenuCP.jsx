@@ -7,6 +7,7 @@ import { setSignedRidersColumnVisibility } from '../../../redux/features/columns
 import { RACE_RESULTS_COLUMN_GROUPS } from '../../../assets/raceResultsColumns';
 import { SIGNED_RIDERS_COLUMN_GROUPS } from '../../../assets/signedRidersColumns';
 import RCheckboxUni from '../ReduxUI/RCheckboxUni/RCheckboxUni';
+import checkboxStyles from '../ReduxUI/RCheckboxUni/RCheckboxUni.module.css';
 
 import styles from './PopupMenuCP.module.css';
 
@@ -56,18 +57,16 @@ function PopupMenuCP({ setIsOpened, config = 'cp' }) {
   );
 
   return (
-    <div
-      className={`${styles.box} ${styles.box__wide}`}
-      onMouseLeave={() => setIsOpened(false)}
-    >
+    <div className={`${styles.box} ${styles.box__wide}`}>
       {menuGroups.map((group) => (
         <section className={styles.group} key={group.id}>
           <h4 className={styles.groupTitle}>{group.title}</h4>
 
           {group.isCpGroup
             ? columnsCP.map((cp) => (
-                <label className={styles.checkboxLabel} key={cp.id}>
+                <label className={checkboxStyles.label} key={cp.id}>
                   <input
+                    className={checkboxStyles.input}
                     type="checkbox"
                     checked={cp.isVisible}
                     onChange={(event) =>
@@ -88,8 +87,9 @@ function PopupMenuCP({ setIsOpened, config = 'cp' }) {
                   ?.columns.find((item) => item.key === column.key);
 
                 return (
-                  <label className={styles.checkboxLabel} key={column.key}>
+                  <label className={checkboxStyles.label} key={column.key}>
                     <input
+                      className={checkboxStyles.input}
                       type="checkbox"
                       checked={settingsColumn?.isVisible ?? true}
                       onChange={(event) =>

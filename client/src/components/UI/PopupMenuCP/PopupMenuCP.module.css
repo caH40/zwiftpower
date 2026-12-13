@@ -15,6 +15,22 @@
   width: 280px;
   max-height: 70vh;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-orange-main) var(--color-bg-minor-3);
+}
+
+.box__wide::-webkit-scrollbar {
+  width: 8px;
+}
+
+.box__wide::-webkit-scrollbar-track {
+  background-color: var(--color-bg-minor-3);
+  border-radius: 4px;
+}
+
+.box__wide::-webkit-scrollbar-thumb {
+  background-color: var(--color-orange-main);
+  border-radius: 4px;
 }
 
 .group {
@@ -26,26 +42,11 @@
 }
 
 .groupTitle {
-  margin: 0 0 5px;
-  padding-bottom: 3px;
+  margin: 0 0 4px;
+  padding-bottom: 2px;
   border-bottom: 1px solid var(--color-border-minor);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: var(--color-text-minor);
-}
-
-.checkboxLabel {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 2px 0;
-  font-size: 13px;
-  line-height: 1.25;
-  cursor: pointer;
-}
-
-.checkboxLabel input {
-  margin: 2px 0 0;
-  flex: 0 0 auto;
+  font-family: 'Roboto';
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
 }
