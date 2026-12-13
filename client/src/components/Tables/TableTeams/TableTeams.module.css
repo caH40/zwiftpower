@@ -21,3 +21,11 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* На мобильных экранах столбец описания не показывается (заголовок и ячейки). */
+@media screen and (max-width: 576px) {
+  .hideOnMobile,
+  .description.hideOnMobile {
+    display: none;
+  }
+}

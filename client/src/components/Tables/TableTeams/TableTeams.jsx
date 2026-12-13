@@ -50,7 +50,10 @@ export default function TableTeams({ teams = [] }) {
               </td>
               <td>{shortName}</td>
               <td>{totalMembers}</td>
-              <td className={tableStyles.description} title={description || undefined}>
+              <td
+                className={`${tableStyles.description} ${tableStyles.hideOnMobile}`}
+                title={description || undefined}
+              >
                 {description || '—'}
               </td>
             </tr>

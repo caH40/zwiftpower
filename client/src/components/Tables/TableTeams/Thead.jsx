@@ -1,6 +1,7 @@
 import IconArrows from '../../icons/IconArrows';
 
 import styles from '../Table.module.css';
+import tableStyles from './TableTeams.module.css';
 
 import { teamColumns } from './column-titles';
 
@@ -12,9 +13,12 @@ function Thead({ isRaising, getSort }) {
   return (
     <thead>
       <tr>
-        {teamColumns.map((column) =>
-          column.sortable ? (
-            <th key={column.id}>
+        {teamColumns.map((column) => (
+          <th
+            key={column.id}
+            className={column.hideOnMobile ? tableStyles.hideOnMobile : undefined}
+          >
+            {column.sortable ? (
               <div className={styles.th__box}>
                 <span>{column.name}</span>
                 <IconArrows
@@ -24,11 +28,11 @@ function Thead({ isRaising, getSort }) {
                   activeDate={{ isActive: true, isRaising }}
                 />
               </div>
-            </th>
-          ) : (
-            <th key={column.id}>{column.name}</th>
-          )
-        )}
+            ) : (
+              column.name
+            )}
+          </th>
+        ))}
       </tr>
     </thead>
   );

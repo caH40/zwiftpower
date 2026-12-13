@@ -3,5 +3,6 @@ export const teamColumns = [
   { name: 'Команда', id: 1, sortable: true },
   { name: 'Короткое название', id: 2 },
   { name: 'Участники', id: 3 },
-  { name: 'Описание', id: 4 },
+  // На мобильных экранах столбец скрывается (см. hideOnMobile в CSS).
+  { name: 'Описание', id: 4, hideOnMobile: true },
 ];
