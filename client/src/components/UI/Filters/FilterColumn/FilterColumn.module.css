@@ -1,3 +1,8 @@
 .box {
   position: relative;
 }
+
+.box__word button {
+  width: 115px;
+  min-width: 115px;
+}

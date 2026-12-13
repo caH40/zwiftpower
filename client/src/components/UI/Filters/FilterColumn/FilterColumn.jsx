@@ -37,9 +37,16 @@ function FilterColumn({ config = 'cp' }) {
   }, [isOpened]);
 
   return (
-    <div className={styles.box} ref={boxRef}>
+    <div
+      className={config === 'cp' ? styles.box : `${styles.box} ${styles.box__word}`}
+      ref={boxRef}
+    >
       <ButtonForFilterCheckbox getClick={openMenuCP}>
-        <span>{config === 'cp' ? 'Данные CP' : 'Настроить'}</span>
+        {config === 'cp' ? (
+          <span>Данные CP</span>
+        ) : (
+          <span>Столбцы</span>
+        )}
         <IconOpenClose isOpened={isOpened} />
       </ButtonForFilterCheckbox>
       {isOpened && <PopupMenuCP setIsOpened={setIsOpened} config={config} />}
