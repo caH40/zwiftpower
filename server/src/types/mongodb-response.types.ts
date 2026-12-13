@@ -184,7 +184,7 @@ export type TGeneralClassificationDB = TSeriesClassification;
 
 export type TTeamForListDB = Pick<
   TTeam,
-  '_id' | 'name' | 'shortName' | 'urlSlug' | 'logoFileInfo' | 'posterFileInfo'
+  '_id' | 'name' | 'shortName' | 'urlSlug' | 'logoFileInfo' | 'posterFileInfo' | 'description'
 >;
 
 export type TTeamPublicDB = Omit<

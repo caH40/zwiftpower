@@ -67,7 +67,12 @@ export class TeamService {
   async getAll(): Promise<{ data: TTeamForListDto[]; message: string }> {
     const teamsDB = await this.teamRepository.getAllForClient();
 
-    const teams = teamsDB.map((team) => teamForListDto(team));
+    // Количество участников по командам для таблицы на странице /teams.
+    const membersCount = await this.teamRepository.getMembersCount();
+
+    const teams = teamsDB.map((team) =>
+      teamForListDto(team, membersCount.get(String(team._id)) ?? 0)
+    );
 
     return { data: teams, message: 'Список команд' };
   }

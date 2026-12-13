@@ -38,18 +38,24 @@ export default function TableTeams({ teams = [] }) {
       <caption className={styles.hidden}>Команды</caption>
       <Thead isRaising={isRaising} getSort={getSort} />
       <tbody>
-        {sortedTeams.map(({ _id, name, shortName, urlSlug, logoUrls }, index) => (
-          <tr className={styles.hover} key={_id}>
-            <td>{index + 1}</td>
-            <td>
-              <Link className={tableStyles.team} to={`/teams/${urlSlug}/members`}>
-                <SimpleLogo name={name} sources={logoUrls} squareSize={28} />
-                <span>{name}</span>
-              </Link>
-            </td>
-            <td>{shortName}</td>
-          </tr>
-        ))}
+        {sortedTeams.map(
+          ({ _id, name, shortName, urlSlug, logoUrls, description, totalMembers }, index) => (
+            <tr className={styles.hover} key={_id}>
+              <td>{index + 1}</td>
+              <td>
+                <Link className={tableStyles.team} to={`/teams/${urlSlug}/members`}>
+                  <SimpleLogo name={name} sources={logoUrls} squareSize={28} />
+                  <span>{name}</span>
+                </Link>
+              </td>
+              <td>{shortName}</td>
+              <td>{totalMembers}</td>
+              <td className={tableStyles.description} title={description || undefined}>
+                {description || '—'}
+              </td>
+            </tr>
+          )
+        )}
       </tbody>
     </table>
   );

@@ -72,8 +72,21 @@ export class TeamRepository {
         urlSlug: 1,
         logoFileInfo: 1,
         posterFileInfo: 1,
+        description: 1,
       }
     ).lean<TTeamForListDB[]>();
+  }
+
+  /**
+   * Количество участников по командам: Map, где ключ — _id команды (строка).
+   */
+  async getMembersCount(): Promise<Map<string, number>> {
+    const counts = await TeamMemberModel.aggregate<{
+      _id: Types.ObjectId;
+      totalMembers: number;
+    }>([{ $group: { _id: '$team', totalMembers: { $sum: 1 } } }]);
+
+    return new Map(counts.map(({ _id, totalMembers }) => [String(_id), totalMembers]));
   }
 
   /**

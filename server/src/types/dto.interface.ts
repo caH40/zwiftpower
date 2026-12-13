@@ -274,6 +274,8 @@ export type TTeamForListDto = Pick<TTeam, 'name' | 'shortName' | 'urlSlug'> & {
   _id: string;
   logoUrls?: Record<string, string>;
   posterUrls?: Record<string, string>;
+  description?: string;
+  totalMembers: number;
 };
 
 export type TTeamPublicDto = Omit<

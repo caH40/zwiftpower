@@ -11,19 +11,28 @@ import { TTeamForListDB, TTeamPublicDB } from '../types/mongodb-response.types.j
 import { RiderProfileSchema } from '../types/model.interface.js';
 import { Types } from 'mongoose';
 
-export function teamForListDto({
-  _id,
-  name,
-  shortName,
-  urlSlug,
-  logoFileInfo,
-  posterFileInfo,
-}: TTeamForListDB): TTeamForListDto {
+/**
+ * Данные команды для списка команд.
+ * @param team документ команды из БД
+ * @param totalMembers количество участников команды (0, если не запрашивалось)
+ */
+export function teamForListDto(
+  {
+    _id,
+    name,
+    shortName,
+    urlSlug,
+    logoFileInfo,
+    posterFileInfo,
+    description,
+  }: TTeamForListDB,
+  totalMembers = 0
+): TTeamForListDto {
   const _idStr = _id.toString();
   const logoUrls = createUrlsToFileCloud(logoFileInfo);
   const posterUrls = createUrlsToFileCloud(posterFileInfo);
 
-  return { _id: _idStr, name, shortName, urlSlug, logoUrls, posterUrls };
+  return { _id: _idStr, name, shortName, urlSlug, logoUrls, posterUrls, description, totalMembers };
 }
 
 export function teamPublicDto(team: TTeamPublicDB): TTeamPublicDto {
