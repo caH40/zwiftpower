@@ -1,4 +1,5 @@
 import IconArrows from '../../icons/IconArrows';
+import ColumnName from '../Th/ColumnName';
 
 import styles from '../Table.module.css';
 import tableStyles from './TableTeams.module.css';
@@ -6,8 +7,8 @@ import tableStyles from './TableTeams.module.css';
 import { teamColumns } from './column-titles';
 
 /**
- * Шапка таблицы команд. Сортировка по названию — стрелками в столбце «Команда»,
- * как в остальных таблицах сайта.
+ * Шапка таблицы команд: названия столбцов выводятся иконками (ColumnName),
+ * сортировка по названию — стрелками в столбце «Команда», как в остальных таблицах сайта.
  */
 function Thead({ isRaising, getSort }) {
   return (
@@ -20,7 +21,7 @@ function Thead({ isRaising, getSort }) {
           >
             {column.sortable ? (
               <div className={styles.th__box}>
-                <span>{column.name}</span>
+                <ColumnName columnName={column.name} tooltip={column.name} />
                 <IconArrows
                   columnName={column.name}
                   getClick={getSort}
@@ -29,7 +30,7 @@ function Thead({ isRaising, getSort }) {
                 />
               </div>
             ) : (
-              column.name
+              <ColumnName columnName={column.name} tooltip={column.name} />
             )}
           </th>
         ))}

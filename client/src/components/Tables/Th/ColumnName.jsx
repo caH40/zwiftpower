@@ -44,6 +44,7 @@ import IconDraw from '../../icons/IconDraw';
 const columnNameMap = new Map([
   ['Дата', IconDateTime],
   ['Название', IconTitle],
+  ['Короткое название', IconTitle],
   ['Подъем', IconParamsAscent],
   ['Расстояние', IconParamsDistance],
   ['Длительность', IconParamsDuration],
