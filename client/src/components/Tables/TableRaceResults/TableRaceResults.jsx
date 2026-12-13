@@ -40,8 +40,16 @@ function TableRaceResults({ results, event }) {
   const [columnActive, setColumnActive] = useState(false);
 
   const columnsCP = useSelector((state) => state.columnsCP.value);
+  const columnsVisibility = useSelector((state) => state.columnsRaceResults.value);
   const powerSource = useSelector((state) => state.filterPowerSource.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
+
+  const visibleColumns = new Set(
+    columnsVisibility.flatMap((group) =>
+      group.columns.filter((column) => column.isVisible).map((column) => column.key)
+    )
+  );
+  const isColumnVisible = (key) => visibleColumns.has(key);
 
   const [getLeaders, getSweepers] = useLeader(event);
 
@@ -77,9 +85,11 @@ function TableRaceResults({ results, event }) {
                 />
               </td>
 
-              <td>
-                <CategoryBox showLabel={true} label={result.subgroupLabel} circle={true} />
-              </td>
+              {isColumnVisible('category') && (
+                <td>
+                  <CategoryBox showLabel={true} label={result.subgroupLabel} circle={true} />
+                </td>
+              )}
 
               <TdRider
                 profile={profile}
@@ -89,33 +99,41 @@ function TableRaceResults({ results, event }) {
               />
 
               {/* Принадлежность к команде */}
-              <td>
-                {profile.team && (
-                  <TeamLogoBox
-                    team={profile.team}
-                    background={profile.team?.appearance?.badgeBackground}
-                    color={profile.team?.appearance?.badgeTextColor}
-                  />
-                )}
-              </td>
+              {isColumnVisible('team') && (
+                <td>
+                  {profile.team && (
+                    <TeamLogoBox
+                      team={profile.team}
+                      background={profile.team?.appearance?.badgeBackground}
+                      color={profile.team?.appearance?.badgeTextColor}
+                    />
+                  )}
+                </td>
+              )}
 
               <td>{tdTime(result.activityData.durationInMilliseconds.addition)}</td>
-              <TdGap gap={result.gap} dsq={isDsq} />
-              <TdGap gap={result.gapPrev} dsq={isDsq} />
-              <TdSpeed speed={result.speed} />
+              {isColumnVisible('gapLeader') && <TdGap gap={result.gap} dsq={isDsq} />}
+              {isColumnVisible('gapPrev') && <TdGap gap={result.gapPrev} dsq={isDsq} />}
+              {isColumnVisible('speed') && <TdSpeed speed={result.speed} />}
 
-              <TdWattsPerKg
-                valueAddition={result.wattsPerKg.addition}
-                powerSource={powerSourceCurrent}
-              />
-
-              <td>{tdWatts(result.sensorData.avgWatts.addition)}</td>
-              <td>
-                <NPandVIBox
-                  variabilityIndex={result.variabilityIndex}
-                  normalizedPower={result.normalizedPower}
+              {isColumnVisible('wattsPerKg') && (
+                <TdWattsPerKg
+                  valueAddition={result.wattsPerKg.addition}
+                  powerSource={powerSourceCurrent}
                 />
-              </td>
+              )}
+
+              {isColumnVisible('avgPower') && (
+                <td>{tdWatts(result.sensorData.avgWatts.addition)}</td>
+              )}
+              {isColumnVisible('normalizedPower') && (
+                <td>
+                  <NPandVIBox
+                    variabilityIndex={result.variabilityIndex}
+                    normalizedPower={result.normalizedPower}
+                  />
+                </td>
+              )}
 
               {columnsCP.map((column, indexColumnCP) => {
                 const id = `TdCpWatts-${indexColumnCP}`;
@@ -136,22 +154,34 @@ function TableRaceResults({ results, event }) {
                 return null;
               })}
 
-              <td>
-                <CategoryRSBox
-                  racingScore={result.profileData.racingScore || 0}
-                  zwiftId={result.profileId}
-                />
-              </td>
+              {isColumnVisible('racingScore') && (
+                <td>
+                  <CategoryRSBox
+                    racingScore={result.profileData.racingScore || 0}
+                    zwiftId={result.profileId}
+                  />
+                </td>
+              )}
 
-              <td>{tdHeartRate(result.sensorData.heartRateData.avgHeartRate.addition)}</td>
-              <TdWeight weight={profile.weightInGrams.addition} zwiftId={result.profileId} />
-              <td>{tdHeight(profile.heightInCentimeters.addition)}</td>
-              <td>{getAgeCategory(profile.age)}</td>
+              {isColumnVisible('heartRate') && (
+                <td>{tdHeartRate(result.sensorData.heartRateData.avgHeartRate.addition)}</td>
+              )}
+              {isColumnVisible('weight') && (
+                <TdWeight weight={profile.weightInGrams.addition} zwiftId={result.profileId} />
+              )}
+              {isColumnVisible('height') && (
+                <td>{tdHeight(profile.heightInCentimeters.addition)}</td>
+              )}
+              {isColumnVisible('age') && <td>{getAgeCategory(profile.age)}</td>}
 
               {/* zpruPoints */}
-              <td>{result.points?.zpruFinishPoints || null}</td>
+              {isColumnVisible('zpruPoints') && (
+                <td>{result.points?.zpruFinishPoints || null}</td>
+              )}
 
-              <TdDifferent isPairedSteeringDevice={result.sensorData.pairedSteeringDevice} />
+              {isColumnVisible('different') && (
+                <TdDifferent isPairedSteeringDevice={result.sensorData.pairedSteeringDevice} />
+              )}
 
               {/* Модерация данных райдера */}
               {isAdmin && (

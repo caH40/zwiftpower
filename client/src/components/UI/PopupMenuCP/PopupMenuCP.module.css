@@ -10,3 +10,42 @@
   outline: 1px solid var(--color-border-minor);
   z-index: 100;
 }
+
+.box__wide {
+  width: 280px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.group {
+  padding: 0 4px 8px;
+}
+
+.group:last-child {
+  padding-bottom: 0;
+}
+
+.groupTitle {
+  margin: 0 0 5px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--color-border-minor);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-text-minor);
+}
+
+.checkboxLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 2px 0;
+  font-size: 13px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.checkboxLabel input {
+  margin: 2px 0 0;
+  flex: 0 0 auto;
+}

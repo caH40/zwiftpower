@@ -13,6 +13,7 @@ import filterPowerSourceSlice from '../features/filterPowerSourceSlice';
 import filterSeasonSlice from '../features/filterSeason';
 import siteSettingsSlice from '../features/siteSettingsSlice';
 import columnsCPSlice from '../features/columnsCPSlice';
+import columnsRaceResultsSlice from '../features/columnsRaceResultsSlice';
 import eventsSlice from '../features/api/eventsSlice';
 import resultsUpdateSlice from '../features/api/resultsUpdateSlice';
 import changeEventSlice from '../features/api/changeEventSlice';
@@ -78,6 +79,7 @@ export default configureStore({
     filterSeason: filterSeasonSlice,
     siteSettings: siteSettingsSlice,
     columnsCP: columnsCPSlice,
+    columnsRaceResults: columnsRaceResultsSlice,
     fetchEventResult: eventResultSlice,
     fetchEvents: eventsSlice,
     fetchResults: resultsUpdateSlice,

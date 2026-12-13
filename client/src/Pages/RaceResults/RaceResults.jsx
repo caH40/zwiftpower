@@ -163,6 +163,7 @@ function RaceResults({ page = 'results' }) {
               categoriesButton={categories}
               hideDocsOnPage={true}
               showPowerSource={true}
+              fullColumnSettings={true}
             />
           )}
         </nav>

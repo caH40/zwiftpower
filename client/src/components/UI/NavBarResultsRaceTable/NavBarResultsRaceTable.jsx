@@ -14,6 +14,7 @@ function NavBarResultsRace({
   setPage,
   hideDocsOnPage,
   hideFilterColumn,
+  fullColumnSettings,
   categoriesButton,
   showPowerSource,
 }) {
@@ -24,7 +25,7 @@ function NavBarResultsRace({
       )}
       <FilterWatts showPowerSource={showPowerSource} />
 
-      {!hideFilterColumn && <FilterColumn />}
+      {!hideFilterColumn && <FilterColumn fullConfig={fullColumnSettings} />}
 
       {!hideDocsOnPage && (
         <PaginationSelect
