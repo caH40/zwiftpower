@@ -4,6 +4,13 @@ import { User } from '../../Model/User.js';
 import { UserSchema } from '../../types/model.interface.js';
 import { TResponseService } from '../../types/http.interface.js';
 import { getCurrentDocsOnPage } from '../../utils/pagination.js';
+import { filterBySearch } from '../../utils/search.js';
+
+/**
+ * Поля пользователя, по которым выполняется поиск в таблице /admin/users:
+ * «Данные из zwiftId» (имя райдера), «username», «Почта».
+ */
+const SEARCH_FIELDS = ['firstName', 'lastName', 'username', 'email'] as const;
 
 /**
  * Сервис получения зарегистрированных Users на сайте zwiftpower.ru.
@@ -13,9 +20,11 @@ import { getCurrentDocsOnPage } from '../../utils/pagination.js';
 export const getUsersService = async ({
   page = 1,
   docsOnPage,
+  search,
 }: {
   page?: number;
   docsOnPage?: number;
+  search?: string;
 } = {}) => {
   const usersDB: Omit<UserSchema, 'password'>[] = await User.find(
     {},
@@ -44,13 +53,16 @@ export const getUsersService = async ({
     return { ...user, imageSrc, firstName, lastName, _id };
   });
 
-  // Пагинация не запрошена — отдаются все пользователи.
+  // Поиск по нескольким полям одновременно (без учета регистра).
+  const usersFiltered = filterBySearch(users, search, [...SEARCH_FIELDS]);
+
+  // Пагинация не запрошена — отдаются все найденные пользователи.
   if (!docsOnPage) {
-    return { users, page: 1, quantityPages: 1 };
+    return { users: usersFiltered, page: 1, quantityPages: 1 };
   }
 
   const { currentDocs, currentPage, quantityPages } = getCurrentDocsOnPage(
-    users,
+    usersFiltered,
     Number(page),
     Number(docsOnPage)
   );

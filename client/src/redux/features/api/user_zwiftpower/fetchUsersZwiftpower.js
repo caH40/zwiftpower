@@ -8,14 +8,16 @@ import { handlerErrorAsyncThunk } from '../utils/handler-error';
 
 /**
  * Получение зарегистрированных Users на сайте zwiftpower.ru.
- * С параметрами page/docsOnPage возвращается одна страница (таблица /admin/users),
+ * С параметрами page/docsOnPage/search возвращается одна страница (таблица /admin/users),
  * без параметров — все пользователи (выпадающие списки на других страницах).
  */
 export const fetchUsersZwiftpower = createAsyncThunk(
   'user/getUsersZwiftpower',
-  async function ({ page, docsOnPage } = {}, thunkAPI) {
+  async function ({ page, docsOnPage, search } = {}, thunkAPI) {
     try {
-      const query = docsOnPage ? `?page=${page}&docsOnPage=${docsOnPage}` : '';
+      const query = docsOnPage
+        ? `?page=${page}&docsOnPage=${docsOnPage}&search=${encodeURIComponent(search || '')}`
+        : '';
 
       const response = await myAxios({
         url: `${serverExpress}/api/admin/users${query}`,

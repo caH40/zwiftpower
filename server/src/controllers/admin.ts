@@ -38,8 +38,8 @@ import { ZwiftIdZSchema } from '../utils/deserialization/zwiftid.js';
  */
 export const getUsers = async (req: Request, res: Response) => {
   try {
-    // Параметры пагинации: приходят только со страницы /admin/users.
-    const params: { page?: number; docsOnPage?: number } = req.query;
+    // Параметры пагинации и поиска: приходят только со страницы /admin/users.
+    const params: { page?: number; docsOnPage?: number; search?: string } = req.query;
 
     const users = await getUsersService(params);
     res.status(200).json(users);
