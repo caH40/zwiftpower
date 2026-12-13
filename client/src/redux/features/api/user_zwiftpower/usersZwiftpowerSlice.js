@@ -5,6 +5,8 @@ import { fetchUsersZwiftpower, fetchUsersZwiftpowerForModerator } from './fetchU
 const initialState = {
   usersForModerator: [],
   users: [],
+  page: 1,
+  quantityPages: 0,
   status: null,
   error: null,
 };
@@ -16,6 +18,8 @@ const usersZwiftpowerSlice = createSlice({
     resetUsers: (state) => {
       state.users = [];
       state.usersForModerator = [];
+      state.page = 1;
+      state.quantityPages = 0;
     },
   },
 
@@ -26,7 +30,9 @@ const usersZwiftpowerSlice = createSlice({
     });
 
     builder.addCase(fetchUsersZwiftpower.fulfilled, (state, action) => {
-      state.users = action.payload;
+      state.users = action.payload.users;
+      state.page = +action.payload.page;
+      state.quantityPages = +action.payload.quantityPages;
       state.error = null;
       state.status = 'resolved';
     });

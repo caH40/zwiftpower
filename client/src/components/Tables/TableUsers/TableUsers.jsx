@@ -13,7 +13,7 @@ import Thead from './Thead';
 
 const cx = classnames.bind(styles);
 
-function TableUsers({ users }) {
+function TableUsers({ users, startNumber = 0 }) {
   return (
     <table className={cx('table')}>
       <caption className={styles.caption}>Зарегистрированные пользователи</caption>
@@ -21,7 +21,7 @@ function TableUsers({ users }) {
       <tbody>
         {users.map((user, index) => (
           <tr className={styles.hover} key={user._id}>
-            <td>{index + 1}</td>
+            <td>{startNumber + index + 1}</td>
             <td>
               <div className={styles.rider__logo}>
                 <LogoRider

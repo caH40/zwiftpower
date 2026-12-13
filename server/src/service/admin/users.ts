@@ -3,15 +3,26 @@ import { Rider } from '../../Model/Rider.js';
 import { User } from '../../Model/User.js';
 import { UserSchema } from '../../types/model.interface.js';
 import { TResponseService } from '../../types/http.interface.js';
+import { getCurrentDocsOnPage } from '../../utils/pagination.js';
 
 /**
- * Сервис получения всех зарегистрированных Users на сайте zwiftpower.ru
+ * Сервис получения зарегистрированных Users на сайте zwiftpower.ru.
+ * Без docsOnPage возвращаются все пользователи (для выпадающих списков на других страницах),
+ * с docsOnPage — только запрошенная страница (таблица /admin/users).
  */
-export const getUsersService = async () => {
+export const getUsersService = async ({
+  page = 1,
+  docsOnPage,
+}: {
+  page?: number;
+  docsOnPage?: number;
+} = {}) => {
   const usersDB: Omit<UserSchema, 'password'>[] = await User.find(
     {},
     { password: false, __v: false }
-  ).lean();
+  )
+    .sort({ _id: 1 })
+    .lean();
 
   const zwiftIds = usersDB.map((user) => user.zwiftId);
 
@@ -33,7 +44,18 @@ export const getUsersService = async () => {
     return { ...user, imageSrc, firstName, lastName, _id };
   });
 
-  return users;
+  // Пагинация не запрошена — отдаются все пользователи.
+  if (!docsOnPage) {
+    return { users, page: 1, quantityPages: 1 };
+  }
+
+  const { currentDocs, currentPage, quantityPages } = getCurrentDocsOnPage(
+    users,
+    Number(page),
+    Number(docsOnPage)
+  );
+
+  return { users: currentDocs, page: currentPage, quantityPages };
 };
 
 /**
