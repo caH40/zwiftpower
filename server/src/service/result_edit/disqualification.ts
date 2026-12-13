@@ -1,6 +1,7 @@
 import { changeRankResults } from './results-ranked.js';
 import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
 import { ZwiftResult } from '../../Model/ZwiftResult.js';
+import { RacePointsService } from '../RacePoints/RacePointsService.js';
 
 // types
 import { PutResultParams } from '../../types/types.interface.js';
@@ -76,6 +77,11 @@ export const setDisqualification = async ({
 
   // Изменение мест в протоколе из-за установки/снятия дисквалификации результата райдера.
   await changeRankResults(eventDB._id, eventDB.typeRaceCustom);
+
+  // После изменения мест очки ZPRU пересчитываются по актуальному протоколу:
+  // для заездов с группами — отдельно по каждой группе.
+  const racePoints = new RacePointsService();
+  await racePoints.setPoints(eventDB._id.toString());
 
   if (resultDB.isDisqualification) {
     return { message: `Райдер ${rider} дисквалифицирован`, eventId: resultDB.eventId };

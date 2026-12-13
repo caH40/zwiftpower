@@ -2,6 +2,7 @@ import { handleAndLogError } from '../../errors/error.js';
 import { EventRepository } from '../../repositories/Event.js';
 import { EventResultRepository } from '../../repositories/EventResult.js';
 import { PointsWithOutStageResults } from './PointsWithoutStageResults.js';
+import { GROUP_PROTOCOL_EVENT_TYPES } from '../../assets/constants.js';
 
 // types
 
@@ -42,7 +43,7 @@ export class RacePointsService {
       // Заезды не входящие в серию заездов, или где не создаются отдельные результаты для этапов серии.
 
       // 1. Определение, общий зачет или деление по категориям. Зависит от типа Эвента.
-      const hasGroupedResults = event.typeRaceCustom === 'classicGroup';
+      const hasGroupedResults = GROUP_PROTOCOL_EVENT_TYPES.includes(event.typeRaceCustom);
 
       // Результаты заезда.
       const results = await this.eventResultRepository.getByEventId(event._id.toString());
