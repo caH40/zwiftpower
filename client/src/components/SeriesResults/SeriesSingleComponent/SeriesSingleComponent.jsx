@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useParams } from 'react-router-dom';
 
 import { resetGeneralClassificationStages } from '../../../redux/features/api/series/seriesPublicSlice';
 import { fetchGeneralClassification } from '../../../redux/features/api/series/fetchSeries';
@@ -12,6 +12,7 @@ import TableGCTour from '../../Tables/TableGCTour/TableGCTour';
 import Pagination from '../../UI/Pagination/Pagination';
 import PaginationSelect from '../../UI/PaginationSelect/PaginationSelect';
 import { records } from '../../../assets/constants';
+import { setFilterCategory } from '../../../redux/features/filterCategorySlice';
 
 import styles from './SeriesSingleComponent.module.css';
 
@@ -20,11 +21,11 @@ import styles from './SeriesSingleComponent.module.css';
  * Использует такую же структуру кнопок и таблиц, как тур.
  */
 export default function SeriesSingleComponent() {
-  const {
-    generalClassification,
-    seriesPublicOne,
-  } = useSelector((state) => state.seriesPublic);
+  const { generalClassification, seriesPublicOne } = useSelector(
+    (state) => state.seriesPublic
+  );
   const { urlSlug, orderedStages, stages = [] } = seriesPublicOne;
+  const { category } = useParams();
 
   const filteredOrderedStages = [...new Set(orderedStages)];
   const startedStageOrders = [
@@ -46,7 +47,15 @@ export default function SeriesSingleComponent() {
   const limit = Number(docsOnPage) || 20;
   const quantityPages = Math.max(1, Math.ceil(filteredCount / limit));
 
-  const isParentPath = location.pathname === `/series/${urlSlug}/results`;
+  const isParentPath =
+    location.pathname === `/series/${urlSlug}/results` || Boolean(category);
+  const categoryName = category ? decodeURIComponent(category) : 'All';
+
+  useEffect(() => {
+    if (isParentPath) {
+      dispatch(setFilterCategory({ name: categoryName, isActive: true }));
+    }
+  }, [isParentPath, categoryName, dispatch]);
 
   useEffect(() => {
     setPage(1);
@@ -82,12 +91,16 @@ export default function SeriesSingleComponent() {
               <nav className={styles.block__nav}>
                 <NavBarGCTable
                   results={generalClassification.results}
-                  showAll={false}
                   categoriesButton={getCategoriesSortedDry({
                     results: generalClassification.results,
                     getCategory: (r) => r.finalCategory,
                     needAbsolute: true,
                   })}
+                  getCategoryUrl={(categoryValue) =>
+                    categoryValue === 'All'
+                      ? `/series/${urlSlug}/results`
+                      : `/series/${urlSlug}/results/${encodeURIComponent(categoryValue)}`
+                  }
                 />
                 <PaginationSelect
                   docsOnPage={docsOnPage}
