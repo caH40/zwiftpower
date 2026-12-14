@@ -16,7 +16,7 @@ function Thead({ isSeriesCreator, isAdmin, hiddenColumns }) {
         {filterColumn(raceResultsColumnsStart, hiddenColumns).map((column) => (
           <th key={column.id}>
             <div className={styles.th__box}>
-              <ColumnName columnName={column.name} />
+              <ColumnName columnName={column.name} tooltip={column.tooltip} />
             </div>
           </th>
         ))}

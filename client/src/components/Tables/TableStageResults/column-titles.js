@@ -3,6 +3,11 @@ export const raceResultsColumnsStart = [
   { name: 'Категория', id: 1 },
   { name: 'Райдер', id: 2 },
   { name: 'Команда', id: 3 },
+  {
+    name: 'Личные очки',
+    id: 9,
+    tooltip: 'Очки за место согласно таблице очков серии',
+  },
   { name: 'Время', id: 4 },
   { name: 'Отставание от лидера', id: 5 },
   { name: 'Отставание от райдера впереди', id: 6 },
@@ -18,11 +23,6 @@ export const raceResultsColumnsEnd = [
   { name: 'Вес', id: 13 },
   { name: 'Рост', id: 14 },
   { name: 'Возраст', id: 15 },
-  {
-    name: 'Личные очки',
-    id: 16,
-    tooltip: 'Очки за место согласно таблице очков серии',
-  },
   { name: 'ZPRU Очки', id: 17, tooltip: 'zpru рейтинговые очки' },
   { name: 'Разное', id: 18 },
 ];

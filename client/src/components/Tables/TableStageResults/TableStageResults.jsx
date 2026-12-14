@@ -135,6 +135,9 @@ function TableStageResults({
                   )}
                 </td>
 
+                {/* Личные очки за этап согласно таблице очков серии */}
+                <td>{result.points?.personalPoints ?? '—'}</td>
+
                 {/* Столбец с названием Место */}
                 <ShowColumn columnName={'Место'} hiddenColumns={hiddenColumns}></ShowColumn>
 
@@ -193,9 +196,6 @@ function TableStageResults({
                 <TdWeight weight={profile.weightInGrams} zwiftId={result.profileId} />
                 <td>{tdHeight(profile.heightInCentimeters)}</td>
                 <td>{getAgeCategory(profile.age)}</td>
-
-                {/* Личные очки за этап согласно таблице очков серии */}
-                <td>{result.points?.personalPoints ?? '—'}</td>
 
                 {/* zpruPoints */}
                 <td>{result.points?.zpruFinishPoints || null}</td>

@@ -40,6 +40,7 @@ import IconPrize from '../../icons/IconPrize';
 import IconImage from '../../icons/IconImage';
 import IconStatus from '../../icons/IconStatus';
 import IconDraw from '../../icons/IconDraw';
+import IconPersonalPoints from '../../icons/IconPersonalPoints';
 
 const columnNameMap = new Map([
   ['Дата', IconDateTime],
@@ -85,6 +86,7 @@ const columnNameMap = new Map([
   ['Участники', IconParticipants],
   ['Огонь', IconFire],
   ['ZPRU Очки', IconZPoints],
+  ['Личные очки', IconPersonalPoints],
   ['Розыгрыш призов, шт.', IconPrize],
   ['Изображение', IconImage],
   ['Приз', IconPrize],
