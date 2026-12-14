@@ -25,8 +25,11 @@ export default function NavBarSeriesPublicResults({ urlSlug, orderedStages, addC
         {buttons.map((buttonLink, index) => (
           <NavLink
             className={({ isActive }) => {
+              const stagePath = `${resultsBase}${buttonLink.page}`;
               const isButtonActive =
-                buttonLink.page === '' ? isCategoryResults : isActive;
+                buttonLink.page === ''
+                  ? isCategoryResults
+                  : pathname === stagePath || pathname.startsWith(`${stagePath}/`);
 
               return getButtonClasses({
                 isActive: isButtonActive,

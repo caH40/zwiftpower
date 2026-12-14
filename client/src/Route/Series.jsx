@@ -31,6 +31,10 @@ export function SeriesRoute() {
 
         <Route path="/series/:urlSlug/results" element={<SeriesOneResults />}>
           <Route path="/series/:urlSlug/results/stage/:stageOrder" element={<StageResults />} />
+          <Route
+            path="/series/:urlSlug/results/stage/:stageOrder/:category"
+            element={<StageResults />}
+          />
         </Route>
         <Route path="/series/:urlSlug/results/:category" element={<SeriesOneResults />} />
 

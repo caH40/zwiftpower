@@ -17,11 +17,16 @@ function NavBarResultsRace({
   fullColumnSettings,
   categoriesButton,
   showPowerSource,
+  getCategoryUrl,
 }) {
   return (
     <div className={styles.box}>
       {hideCategory ? null : (
-        <FilterCategory results={results} categoriesFromFilters={categoriesButton} />
+        <FilterCategory
+          results={results}
+          categoriesFromFilters={categoriesButton}
+          getCategoryUrl={getCategoryUrl}
+        />
       )}
       <FilterWatts showPowerSource={showPowerSource} />
 

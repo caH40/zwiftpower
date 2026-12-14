@@ -25,7 +25,7 @@ export default function SeriesSingleComponent() {
     (state) => state.seriesPublic
   );
   const { urlSlug, orderedStages, stages = [] } = seriesPublicOne;
-  const { category } = useParams();
+  const { category, stageOrder } = useParams();
 
   const filteredOrderedStages = [...new Set(orderedStages)];
   const startedStageOrders = [
@@ -48,7 +48,8 @@ export default function SeriesSingleComponent() {
   const quantityPages = Math.max(1, Math.ceil(filteredCount / limit));
 
   const isParentPath =
-    location.pathname === `/series/${urlSlug}/results` || Boolean(category);
+    !stageOrder &&
+    (location.pathname === `/series/${urlSlug}/results` || Boolean(category));
   const categoryName = category ? decodeURIComponent(category) : 'All';
 
   useEffect(() => {

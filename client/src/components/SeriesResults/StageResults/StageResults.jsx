@@ -12,6 +12,7 @@ import Button from '../../UI/Button/Button';
 import { useUserRole } from '../../../hook/useUserRole';
 import { openPopupFormContainer } from '../../../redux/features/popupFormContainerSlice';
 import Pagination from '../../UI/Pagination/Pagination';
+import { setFilterCategory } from '../../../redux/features/filterCategorySlice';
 
 import styles from './StageResults.module.css';
 
@@ -19,12 +20,13 @@ import styles from './StageResults.module.css';
  * Страница с результатами этапа Серии заездов.
  */
 export default function StageResults() {
-  const { urlSlug, stageOrder } = useParams();
+  const { urlSlug, stageOrder, category } = useParams();
   const { isAdmin } = useUserRole();
   const { stageResults, seriesPublicOne } = useSelector((state) => state.seriesPublic);
   const { organizer } = useSelector((state) => state.checkAuth.value.user);
   const filterCategory = useSelector((state) => state.filterCategory.value);
   const currentCategory = filterCategory.isActive ? filterCategory.name : null;
+  const stageCategory = category ? decodeURIComponent(category) : 'All';
   const [page, setPage] = useState(1);
   const [docsOnPage, setDocsOnPage] = useState(20);
   const [filteredCount, setFilteredCount] = useState(0);
@@ -60,6 +62,10 @@ export default function StageResults() {
   }, [urlSlug, stageOrder, dispatch]);
 
   useEffect(() => {
+    dispatch(setFilterCategory({ name: stageCategory, isActive: true }));
+  }, [stageCategory, dispatch]);
+
+  useEffect(() => {
     setPage(1);
   }, [filterCategory.name, urlSlug, stageOrder]);
 
@@ -91,6 +97,13 @@ export default function StageResults() {
                 needAbsolute: true,
                 getCategory: (r) => r.category,
               })}
+              getCategoryUrl={(categoryValue) =>
+                categoryValue === 'All'
+                  ? `/series/${urlSlug}/results/stage/${stageOrder}`
+                  : `/series/${urlSlug}/results/stage/${stageOrder}/${encodeURIComponent(
+                      categoryValue
+                    )}`
+              }
             />
           </nav>
 
