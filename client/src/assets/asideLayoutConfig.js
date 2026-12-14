@@ -21,9 +21,15 @@ export const asideLayoutConfigs = [
     ads: ['goprotect_1'],
   },
   {
+    paths: ['/series'],
+    showAside: false,
+    includeChildren: true,
+    widgets: [],
+    ads: [],
+  },
+  {
     paths: [
       '/organizers',
-      '/series',
       '/race/statistics',
       '/riders',
       '/profile',
