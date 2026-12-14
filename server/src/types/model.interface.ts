@@ -712,6 +712,7 @@ export type TSeries = {
   name: string; // Название серии заездов.
   organizer: mongoose.Schema.Types.ObjectId; // Организатор серии (ссылка на объект в базе).
   scoringTable: mongoose.Schema.Types.ObjectId; // Ссылка на документ с расчетом очков за места в протоколе.
+  racePointsTable?: mongoose.Schema.Types.ObjectId | null; // Таблица начисления очков личного зачета.
 
   posterFileInfo?: TFileMetadataForCloud; // Объект с URL постера (разные размеры).
   prizes?: string; // Описание призов (если есть).

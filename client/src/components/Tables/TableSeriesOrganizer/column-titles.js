@@ -7,7 +7,6 @@ export const seriesOrganizerColumns = [
   { name: 'Дата старта', id: 5 },
   { name: 'Дата окончания', id: 6 },
   { name: 'Тип серии', id: 7 },
-  { name: 'Серия завершена', id: 8 },
   { name: 'urlSlug', id: 9 },
   { name: 'Ред.', id: 10 },
   { name: 'Удл.', id: 11 },

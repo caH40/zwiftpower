@@ -1,0 +1,14 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.tableBlock {
+  margin-bottom: 28px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-minor);
+  font-size: 14px;
+}

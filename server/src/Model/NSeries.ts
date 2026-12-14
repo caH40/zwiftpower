@@ -32,6 +32,11 @@ const NSeriesSchema = new Schema<ISeriesDocument>({
   name: { type: String, required: true },
   organizer: { type: mongoose.Schema.Types.ObjectId, ref: 'Organizer', required: true },
   scoringTable: { type: mongoose.Schema.Types.ObjectId, ref: 'ScoringTable' },
+  racePointsTable: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'RacePointsTable',
+    default: null,
+  },
   posterFileInfo: { type: FileMetadataSchema },
   prizes: { type: String },
   rules: { type: String },

@@ -13,6 +13,8 @@ export default function OrganizerSeriesList({ organizerId }) {
   const { series } = useSelector((state) => state.seriesOrganizer);
 
   const dispatch = useDispatch();
+  const currentSeries = series?.filter((item) => !item.isFinished) ?? [];
+  const finishedSeries = series?.filter((item) => item.isFinished) ?? [];
 
   useEffect(() => {
     dispatch(fetchGetSeriesOrganizer({ organizerId }));
@@ -20,7 +22,27 @@ export default function OrganizerSeriesList({ organizerId }) {
 
   return (
     <section className={styles.wrapper}>
-      {!!series?.length && <TableSeriesOrganizer series={series} organizerId={organizerId} />}
+      {!!currentSeries.length && (
+        <div className={styles.tableBlock}>
+          <TableSeriesOrganizer
+            series={currentSeries}
+            organizerId={organizerId}
+            title="Текущие серии"
+          />
+        </div>
+      )}
+
+      {!!finishedSeries.length && (
+        <div className={styles.tableBlock}>
+          <TableSeriesOrganizer
+            series={finishedSeries}
+            organizerId={organizerId}
+            title="Завершённые серии"
+          />
+        </div>
+      )}
+
+      {!series?.length && <p className={styles.empty}>Серий заездов пока нет.</p>}
     </section>
   );
 }

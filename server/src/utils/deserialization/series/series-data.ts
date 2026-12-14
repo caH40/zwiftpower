@@ -111,6 +111,14 @@ export const SeriesDataZSchema = z
       .optional()
       .describe('_id документа с расчетом очков за места в протоколе.'),
 
+    racePointsTable: z
+      .preprocess(
+        (val) => (val === '' ? null : val),
+        z.string().nullable()
+      )
+      .optional()
+      .describe('_id таблицы начисления очков личного зачета.'),
+
     prizes: z
       .string()
       .transform(safeJsonParse) // Преобразуем строку в объект, если это JSON.
@@ -176,4 +184,13 @@ export const SeriesDataZSchema = z
     {
       message: 'Некоторые поля имеют значение undefined и не должны быть включены в объект.',
     }
-  );
+  )
+  .superRefine((data, ctx) => {
+    if (data.type === 'series' && !data.racePointsTable) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['racePointsTable'],
+        message: 'Для типа «Серия заездов» выберите таблицу очков личного зачета',
+      });
+    }
+  });

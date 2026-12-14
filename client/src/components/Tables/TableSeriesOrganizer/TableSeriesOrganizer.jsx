@@ -16,13 +16,13 @@ const cx = classnames.bind(styles);
 /**
  * Таблица со списком серий, созданных организатором.
  */
-function TableSeriesOrganizer({ series, organizerId }) {
+function TableSeriesOrganizer({ series, organizerId, title = 'Серии заездов' }) {
   // Обработчики нажатий кнопок.
   const { editSeries, deleteSeries } = useSeriesTableListActions({ organizerId });
 
   return (
     <table className={cx('table')}>
-      <caption className={styles.caption}>Серии заездов</caption>
+      <caption className={styles.caption}>{title}</caption>
       <Thead />
       <tbody>
         {series.map((elm, index) => {
@@ -45,7 +45,6 @@ function TableSeriesOrganizer({ series, organizerId }) {
               <td>{getTimerLocal(elm.dateStart, 'DDMMYY')}</td>
               <td>{getTimerLocal(elm.dateEnd, 'DDMMYY')}</td>
               <td>{elm.type}</td>
-              <td>{elm.isFinished ? 'Да' : 'Нет'}</td>
               <td>
                 <Link className={styles.link} to={`/series/${elm.urlSlug}/schedule`}>
                   page

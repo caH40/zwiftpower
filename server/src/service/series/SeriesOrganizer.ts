@@ -1,8 +1,9 @@
-import { FilterQuery, Types } from 'mongoose';
+import mongoose, { FilterQuery, Types } from 'mongoose';
 import slugify from 'slugify';
 
 import { NSeriesModel } from '../../Model/NSeries.js';
 import { Organizer } from '../../Model/Organizer.js';
+import { RacePointsTableModel } from '../../Model/RacePointsTable.js';
 import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
 import { organizerSeriesAllDto, organizerSeriesOneDto } from '../../dto/series.js';
 import { ImagesService } from '../Images.js';
@@ -170,8 +171,10 @@ export class SeriesOrganizerService {
     riderCategoryRule,
     finishTimeLimitOnStage,
     timeGapThresholdSeconds,
+    racePointsTable,
   }: SeriesDataFromClientForCreateFull): Promise<TResponseService<null>> {
     const { shortName } = await this.checkOrganizer(organizerId);
+    await this.checkRacePointsTable(racePointsTable, organizerId);
 
     // Создание уникального названия для url.
     const urlSlug = slugify(`${shortName}-${name}-${getDateSuffix()}`, {
@@ -205,6 +208,7 @@ export class SeriesOrganizerService {
       dateEnd: setEndOfDay(dateEnd),
       useStageResults,
       riderCategoryRule,
+      racePointsTable: racePointsTable ?? null,
       finishTimeLimitOnStage,
       timeGapThresholdSeconds,
       ...(description && { description }),
@@ -246,8 +250,10 @@ export class SeriesOrganizerService {
     riderCategoryRule,
     finishTimeLimitOnStage,
     timeGapThresholdSeconds,
+    racePointsTable,
   }: SeriesDataFromClientForCreateFull): Promise<TResponseService<null>> {
     const { shortName } = await this.checkOrganizer(organizerId);
+    await this.checkRacePointsTable(racePointsTable, organizerId);
 
     // !!! При изменённом name после редактирования Серии urlSlug не изменяется и остается первоначальным.
 
@@ -281,6 +287,7 @@ export class SeriesOrganizerService {
       useStageResults,
       dateEnd: setEndOfDay(dateEnd),
       riderCategoryRule,
+      racePointsTable: racePointsTable ?? null,
       finishTimeLimitOnStage,
       timeGapThresholdSeconds,
       ...(description && { description }),
@@ -503,6 +510,27 @@ export class SeriesOrganizerService {
     }
 
     return { shortName: organizerDB.shortName };
+  };
+
+  /**
+   * Проверка, что выбранная таблица очков принадлежит организатору.
+   */
+  private checkRacePointsTable = async (
+    tableId: string | mongoose.Schema.Types.ObjectId | null | undefined,
+    organizerId: Types.ObjectId
+  ): Promise<void> => {
+    if (!tableId) {
+      return;
+    }
+
+    const table = await RacePointsTableModel.findOne(
+      { _id: tableId, organizer: organizerId },
+      { _id: true }
+    ).lean<{ _id: Types.ObjectId }>();
+
+    if (!table) {
+      throw new Error('Таблица очков личного зачета не найдена у организатора');
+    }
   };
 
   /**

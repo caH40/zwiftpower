@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { useFormOrganizerSeries } from '../../../hook/useFormOrganizerSeries';
@@ -15,6 +15,7 @@ import SelectWithRHF from '../SelectWithRHF/SelectWithRHF';
 import Button from '../Button/Button';
 import InputAuth from '../InputAuth/InputAuth';
 import BlockUploadImage from '../../BlockUploadImage/BlockUploadImage';
+import { myAxios } from '../../../api/axios';
 
 import styles from './FormOrganizerSeriesCreate.module.css';
 
@@ -44,6 +45,7 @@ export default function FormOrganizerSeriesCreate({
     type,
     finishTimeLimitOnStage,
     timeGapThresholdSeconds,
+    racePointsTable,
     _id: seriesId,
   },
   loading,
@@ -55,6 +57,8 @@ export default function FormOrganizerSeriesCreate({
     reset,
     control,
     getValues,
+    setValue,
+    clearErrors,
     watch,
     trigger,
     formState: { errors },
@@ -75,6 +79,7 @@ export default function FormOrganizerSeriesCreate({
       riderCategoryRule,
       finishTimeLimitOnStage,
       timeGapThresholdSeconds,
+      racePointsTable: racePointsTable ?? '',
     },
     defaultValues: {
       logoFile: null,
@@ -104,9 +109,43 @@ export default function FormOrganizerSeriesCreate({
     posterUrls,
   });
 
+  const [pointsTables, setPointsTables] = useState([]);
+  const [loadingPointsTables, setLoadingPointsTables] = useState(true);
+
+  // Таблицы начисления очков организатора для выбора в серии.
+  useEffect(() => {
+    let isMounted = true;
+
+    myAxios({ url: '/api/organizer/points-tables', method: 'get' })
+      .then((response) => {
+        if (isMounted) {
+          setPointsTables(response.data.tables ?? []);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (isMounted) {
+          setLoadingPointsTables(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   // Следим за изменениями обеих дат.
   const watchDateStart = watch('dateStart');
   const watchDateEnd = watch('dateEnd');
+  const watchType = watch('type');
+
+  // Таблица очков относится только к типу «Серия заездов».
+  useEffect(() => {
+    if (watchType && watchType !== 'series') {
+      setValue('racePointsTable', '');
+      clearErrors('racePointsTable');
+    }
+  }, [watchType, setValue, clearErrors]);
 
   // Эффект для перепроверки даты окончания при изменении даты начала
   useEffect(() => {
@@ -166,6 +205,28 @@ export default function FormOrganizerSeriesCreate({
             loading={loading || loadingForm}
           />
         </div>
+
+        {watchType === 'series' && (
+          <div className={styles.wrapper__input}>
+            <SelectWithRHF
+              label={'Таблица очков личного зачета'}
+              register={register('racePointsTable', {
+                validate: (value) =>
+                  getValues('type') !== 'series' ||
+                  Boolean(value) ||
+                  'Выберите таблицу очков личного зачета',
+              })}
+              validationText={errors.racePointsTable?.message || ''}
+              id={'racePointsTable-FormOrganizerSeriesCreate'}
+              options={pointsTables.map((table) => ({
+                id: table._id,
+                value: table._id,
+                name: table.name,
+              }))}
+              loading={loading || loadingForm || loadingPointsTables}
+            />
+          </div>
+        )}
 
         <div className={styles.wrapper__input}>
           <InputAuth
