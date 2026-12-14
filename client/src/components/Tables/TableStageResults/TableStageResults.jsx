@@ -136,7 +136,9 @@ function TableStageResults({
                 </td>
 
                 {/* Личные очки за этап согласно таблице очков серии */}
-                <td>{result.points?.personalPoints ?? '—'}</td>
+                <td className={cx('column--points')}>
+                  {result.points?.personalPoints ?? '—'}
+                </td>
 
                 {/* Столбец с названием Место */}
                 <ShowColumn columnName={'Место'} hiddenColumns={hiddenColumns}></ShowColumn>

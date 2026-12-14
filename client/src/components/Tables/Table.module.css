@@ -66,6 +66,9 @@
 .column--striped {
   background: rgba(69, 128, 211, 0.08);
 }
+.column--points {
+  background-color: var(--color-yellow-5);
+}
 tr:nth-child(odd) {
   background-color: rgba(0, 0, 0, 0.05);
 }

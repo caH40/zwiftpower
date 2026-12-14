@@ -110,7 +110,9 @@ function TableGCTour({
               </td>
 
               {isPoints ? (
-                <td>{toPoints(result.totalFinishPoints)}</td>
+                <td className={cx('column--points')}>
+                  {toPoints(result.totalFinishPoints)}
+                </td>
               ) : (
                 <>
                   <td>
