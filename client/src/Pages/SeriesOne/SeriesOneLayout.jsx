@@ -48,8 +48,8 @@ export default function SeriesOneLayout() {
             mission={seriesPublicOne.mission}
             urlSlug={seriesPublicOne.urlSlug}
             stageOrders={stageOrders}
-            // FIXME: не отображать иконку управления для не редактируемых серий
-            showEditIcon={!['catchUp', 'series'].includes(seriesPublicOne.type)}
+            // Управление доступно для всех редактируемых типов, включая «Серия заездов».
+            showEditIcon={seriesPublicOne.type !== 'catchUp'}
             organizerId={seriesPublicOne.organizer._id}
             dateStart={seriesPublicOne.dateStart}
             dateEnd={seriesPublicOne.dateEnd}
