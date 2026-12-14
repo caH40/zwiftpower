@@ -53,7 +53,7 @@ export function createStagesForRider({
         profileData: stage.profileData,
         stageOrder: stage.order,
         durationInMilliseconds: stage.activityData.durationInMilliseconds,
-        finishPoints: stage.points?.finishPoints || 0,
+        finishPoints: stage.points?.personalPoints ?? stage.points?.finishPoints ?? 0,
         modifiedCategory: stage.modifiedCategory,
         distanceInMeters: stage.activityData.segmentDistanceInMeters || 0,
         elevationInMeters: stage.activityData.elevationInMeters || 0,

@@ -266,6 +266,12 @@ export class PublicSeriesGCService {
 
         return rankA - rankB;
       });
+    } else if (seriesType === 'series') {
+      valid.sort(
+        (a, b) =>
+          b.totalFinishPoints - a.totalFinishPoints ||
+          a.totalTimeInMilliseconds - b.totalTimeInMilliseconds
+      );
     } else {
       valid.sort((a, b) => a.totalTimeInMilliseconds - b.totalTimeInMilliseconds);
     }

@@ -26,6 +26,7 @@ function TableGCTour({
   page = 1,
   docsOnPage = null,
   onFilteredCount,
+  isPoints = false,
 }) {
   const columnsCP = useSelector((state) => state.columnsCP.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
@@ -56,6 +57,7 @@ function TableGCTour({
         stages={orderedStages.map((s) => ({ stageOrder: s }))}
         columnsCP={columnsCP}
         isAdmin={isSeriesCreator}
+        isPoints={isPoints}
       />
 
       <tbody>
@@ -100,13 +102,21 @@ function TableGCTour({
                 )}
               </td>
 
-              <td>
-                <FinishTime time={secondesToTimeThousandths(result.totalTimeInMilliseconds)} />
-              </td>
+              {isPoints ? (
+                <td>{result.totalFinishPoints}</td>
+              ) : (
+                <>
+                  <td>
+                    <FinishTime
+                      time={secondesToTimeThousandths(result.totalTimeInMilliseconds)}
+                    />
+                  </td>
 
-              <TdGap gap={gaps?.toLeader} dsq={result.disqualification} />
+                  <TdGap gap={gaps?.toLeader} dsq={result.disqualification} />
 
-              <TdGap gap={gaps?.toPrev} dsq={result.disqualification} />
+                  <TdGap gap={gaps?.toPrev} dsq={result.disqualification} />
+                </>
+              )}
 
               {/* Столбцы с результатами этапов */}
               {result.stages.map((stage, index) => {
@@ -126,18 +136,24 @@ function TableGCTour({
                       className={cx('link', 'timeWithRank')}
                       to={`stage/${stage.stageOrder}`}
                     >
-                      <FinishTime
-                        time={secondesToTimeThousandths(stage.durationInMilliseconds)}
-                        dsq={stage.disqualification}
-                        hideMs={true}
-                      />
+                      {isPoints ? (
+                        stage.finishPoints ?? 0
+                      ) : (
+                        <>
+                          <FinishTime
+                            time={secondesToTimeThousandths(stage.durationInMilliseconds)}
+                            dsq={stage.disqualification}
+                            hideMs={true}
+                          />
 
-                      {allCategories ? null : (
-                        <Rank
-                          value={top3RankRace}
-                          squareSize={16}
-                          tooltip={`Занятое место на этапе: ${top3RankRace}`}
-                        />
+                          {allCategories ? null : (
+                            <Rank
+                              value={top3RankRace}
+                              squareSize={16}
+                              tooltip={`Занятое место на этапе: ${top3RankRace}`}
+                            />
+                          )}
+                        </>
                       )}
                     </Link>
                   </td>

@@ -40,11 +40,14 @@ export class TourGCManager extends AbstractBaseGCManager {
     // Список обязательных этапов для расчета генеральной классификации, отфильтрованный от дублей.
     const stageOrders = this.getStageOrders(seriesDB.stages);
 
+    // Для типа «Серия заездов» классификация строится по сумме очков.
+    const isPoints = seriesDB.type === 'series';
+
     // Группировка результатов по райдерам.
     const riderResults = await createRidersResults(this.seriesId);
 
     // Создание генеральной классификации серии заездов.
-    const gc = this.createGC(riderResults, stageOrders);
+    const gc = this.createGC(riderResults, stageOrders, isPoints);
 
     // Установка финишных гэпов (разрывов между участниками).
     const finishGaps = new FinishGaps();
@@ -77,7 +80,8 @@ export class TourGCManager extends AbstractBaseGCManager {
    */
   private createGC = (
     ridersResults: TRidersResults,
-    stageOrders: TAllStageOrders
+    stageOrders: TAllStageOrders,
+    isPoints: boolean
   ): TGCForSave[] => {
     // Преобразуем Map в массив и обрабатываем каждого райдера.
     const gc = [...ridersResults].map(([profileId, { results }]) => {
@@ -108,7 +112,8 @@ export class TourGCManager extends AbstractBaseGCManager {
         }
 
         // Суммируем очки за финиш.
-        totalFinishPoints += result.points?.finishPoints || 0;
+        totalFinishPoints +=
+          result.points?.personalPoints ?? result.points?.finishPoints ?? 0;
 
         // Суммируем общее время.
         totalTimeInMilliseconds += result.activityData.durationInMilliseconds || 0;
@@ -191,7 +196,7 @@ export class TourGCManager extends AbstractBaseGCManager {
     );
 
     // Присвоение ранкинга для каждого участника;
-    const resultsWithRanks = this.setCategoryRanks(validResults);
+    const resultsWithRanks = this.setCategoryRanks(validResults, isPoints);
 
     return [...resultsWithRanks, ...dsqResults];
   };
@@ -199,13 +204,16 @@ export class TourGCManager extends AbstractBaseGCManager {
   /**
    * Сортировка результатов и установка ранкинга в результатах для каждой категории.
    */
-  private setCategoryRanks(results: TGCForSave[]): TGCForSave[] {
+  private setCategoryRanks(results: TGCForSave[], isPoints = false): TGCForSave[] {
     if (!results.length) {
       return [];
     }
 
-    const resultsSorted = results.toSorted(
-      (a, b) => a.totalTimeInMilliseconds - b.totalTimeInMilliseconds
+    const resultsSorted = results.toSorted((a, b) =>
+      isPoints
+        ? b.totalFinishPoints - a.totalFinishPoints ||
+          a.totalTimeInMilliseconds - b.totalTimeInMilliseconds
+        : a.totalTimeInMilliseconds - b.totalTimeInMilliseconds
     );
 
     const categoriesForRankings = { ...rankings };

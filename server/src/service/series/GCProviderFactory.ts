@@ -16,7 +16,7 @@ export class GCProviderFactory {
       ['tour', TourGCManager],
       ['catchUp', EmptyGCManager],
       ['criterium', EmptyGCManager],
-      ['series', EmptyGCManager],
+      ['series', TourGCManager],
     ]);
   }
 

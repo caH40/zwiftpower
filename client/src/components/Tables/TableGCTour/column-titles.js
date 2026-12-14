@@ -8,6 +8,14 @@ export const TableGCTourColumnsStart = [
   { name: 'Отставание от райдера впереди', id: 6 },
 ];
 
+export const TableGCPointsColumnsStart = [
+  { name: 'Место', id: 0 },
+  { name: 'Категория', id: 1 },
+  { name: 'Райдер', id: 2 },
+  { name: 'Команда', id: 3 },
+  { name: 'Очки', id: 4 },
+];
+
 /**
  * @param {Array<{stageOrder: number, name?: string}>} stages - Массив объектов этапов.
  * @param {number} stages[].stageOrder - Порядковый номер этапа (начиная с 0).

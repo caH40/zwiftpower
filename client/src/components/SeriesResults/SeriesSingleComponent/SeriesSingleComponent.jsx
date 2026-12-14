@@ -95,6 +95,7 @@ export default function SeriesSingleComponent() {
                   page={page}
                   docsOnPage={docsOnPage}
                   onFilteredCount={setFilteredCount}
+                  isPoints={true}
                 />
 
                 <ServiceBox updated={generalClassification.gcResultsUpdatedAt} />

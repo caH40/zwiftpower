@@ -2,13 +2,19 @@ import ColumnName from '../Th/ColumnName';
 
 import styles from '../Table.module.css';
 
-import { gCTourStageColumns, TableGCTourColumnsStart } from './column-titles';
+import {
+  gCTourStageColumns,
+  TableGCPointsColumnsStart,
+  TableGCTourColumnsStart,
+} from './column-titles';
 
-function Thead({ isAdmin, stages }) {
+function Thead({ isAdmin, stages, isPoints = false }) {
+  const columnsStart = isPoints ? TableGCPointsColumnsStart : TableGCTourColumnsStart;
+
   return (
     <thead>
       <tr>
-        {TableGCTourColumnsStart.map((column) => (
+        {columnsStart.map((column) => (
           <th key={column.id}>
             <div className={styles.th__box}>
               <ColumnName columnName={column.name} />
