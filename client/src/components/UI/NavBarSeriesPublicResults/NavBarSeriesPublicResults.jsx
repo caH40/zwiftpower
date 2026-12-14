@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import cn from 'classnames';
 
 import { addClasses as cns } from '../../../utils/additional-classes';
@@ -12,15 +12,29 @@ import styles from './NavBarSeriesPublicResults.module.css';
  */
 export default function NavBarSeriesPublicResults({ urlSlug, orderedStages, addCls }) {
   const buttons = createSeriesResultsButtons(orderedStages);
+  const { pathname } = useLocation();
+
+  const resultsBase = `/series/${urlSlug}/results`;
+  const isCategoryResults =
+    (pathname === resultsBase || pathname.startsWith(`${resultsBase}/`)) &&
+    !pathname.startsWith(`${resultsBase}/stage/`);
 
   return (
     <nav className={cn(styles.wrapper, cns(styles, addCls))}>
       <div className={styles.wrapper__buttons}>
         {buttons.map((buttonLink, index) => (
           <NavLink
-            className={({ isActive }) =>
-              getButtonClasses({ isActive, index, styles, quantityBtn: buttons.length })
-            }
+            className={({ isActive }) => {
+              const isButtonActive =
+                buttonLink.page === '' ? isCategoryResults : isActive;
+
+              return getButtonClasses({
+                isActive: isButtonActive,
+                index,
+                styles,
+                quantityBtn: buttons.length,
+              });
+            }}
             to={`/series/${urlSlug}/results${buttonLink.page}`}
             key={buttonLink.id}
             end={true}
