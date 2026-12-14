@@ -20,6 +20,9 @@ const OrganizerSeriesEdit = lazy(() =>
 const OrganizerSeriesCurrentEdit = lazy(() =>
   import('../Pages/Organizer/Series/OrganizerSeriesEdit/OrganizerSeriesCurrentEdit')
 );
+const OrganizerPointsTables = lazy(() =>
+  import('../Pages/Organizer/Series/OrganizerPointsTables/OrganizerPointsTables')
+);
 const OrganizerPrizesLayout = lazy(() =>
   import('../Pages/Organizer/Prizes/OrganizerPrizesLayout')
 );
@@ -48,6 +51,7 @@ export function OrganizerRoute(organizerId) {
           {/* Управление Сериями заездов */}
           <Route path="series" element={<OrganizerSeriesLayout />}>
             <Route path="list" element={<OrganizerSeriesList organizerId={organizerId} />} />
+            <Route path="points" element={<OrganizerPointsTables />} />
             <Route
               path="create"
               element={<OrganizerSeriesCreate organizerId={organizerId} />}

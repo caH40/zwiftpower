@@ -23,11 +23,13 @@ import { SeriesOrganizerController } from '../controllers/SeriesOrganizer.js';
 import { getEventsForSeries } from '../controllers/race.js';
 
 import { SeriesStageProtocolManagerController } from '../controllers/SeriesStageProtocolManager.js';
+import { PointsTableController } from '../controllers/PointsTable.js';
 
 export const routerOrganizer = Router();
 
 const seriesController = new SeriesOrganizerController();
 const seriesResultsController = new SeriesStageProtocolManagerController();
+const pointsTableController = new PointsTableController();
 
 routerOrganizer.post('/create', checkAuth, postOrganizerCreate);
 routerOrganizer.put('/bots', authOrganizer, putOrganizerBotZwift);
@@ -77,6 +79,20 @@ routerOrganizer.put(
 routerOrganizer.get('/series/events', authOrganizer, getEventsForSeries);
 routerOrganizer.patch('/series/stage', authOrganizer, seriesController.patchStage);
 routerOrganizer.patch('/series/stages', authOrganizer, seriesController.patchStages);
+
+// Таблицы начисления очков за занятое место.
+routerOrganizer.get('/points-tables', authOrganizer, pointsTableController.getAll);
+routerOrganizer.post('/points-tables', authOrganizer, pointsTableController.create);
+routerOrganizer.put(
+  '/points-tables/:tableId',
+  authOrganizer,
+  pointsTableController.update
+);
+routerOrganizer.delete(
+  '/points-tables/:tableId',
+  authOrganizer,
+  pointsTableController.delete
+);
 
 // Маршруты для генеральных классификаций туров.
 routerOrganizer.post(

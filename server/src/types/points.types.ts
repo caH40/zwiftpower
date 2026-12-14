@@ -1,3 +1,5 @@
+import { Types } from 'mongoose';
+
 import { IMPORTANCE_COEFFICIENTS_LEVELS } from '../assets/racePoints.js';
 
 /**
@@ -6,6 +8,20 @@ import { IMPORTANCE_COEFFICIENTS_LEVELS } from '../assets/racePoints.js';
 export type TRacePointsRule = {
   place: number; // Место в финишном протоколе (1, 2, 3 и т.д.).
   points: number; // Количество начисляемых очков за указанное место.
+};
+
+/**
+ * Таблица начисления очков за занятое место, созданная организатором.
+ */
+export type TRacePointsTable = {
+  _id: Types.ObjectId;
+  name: string;
+  organizer: Types.ObjectId;
+  description?: string | null;
+  rules: TRacePointsRule[];
+  fallbackPoints?: number | null;
+  createdAt: Date;
+  updatedAt: Date;
 };
 
 export type TImportanceCoefficientsLevels = (typeof IMPORTANCE_COEFFICIENTS_LEVELS)[number];

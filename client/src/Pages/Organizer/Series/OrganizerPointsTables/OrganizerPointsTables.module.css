@@ -1,0 +1,199 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.title {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--color-text-minor);
+  font-size: 13px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-border-minor);
+  border-radius: 8px;
+  background: var(--color-bg-minor);
+}
+
+.formTitle {
+  margin: 0;
+  font-size: 17px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border-minor);
+  border-radius: 5px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.textarea {
+  resize: vertical;
+}
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: 420px;
+}
+
+.rulesHead,
+.ruleRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr 100px;
+  align-items: center;
+  gap: 8px;
+}
+
+.rulesHead {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-minor);
+}
+
+.ruleRow .input {
+  padding: 4px 6px;
+}
+
+.button,
+.buttonSecondary,
+.buttonRemove {
+  align-self: flex-start;
+  padding: 6px 14px;
+  border: 1px solid var(--color-blue-main);
+  border-radius: 5px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.button {
+  color: #fff;
+  background: var(--color-blue-main);
+}
+
+.button:disabled,
+.buttonSecondary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.buttonSecondary {
+  color: var(--color-blue-main);
+  background: #fff;
+}
+
+.buttonRemove {
+  border-color: #c62828;
+  color: #c62828;
+  background: #fff;
+}
+
+.formActions {
+  display: flex;
+  gap: 10px;
+}
+
+.tableBox {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th,
+.table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--color-border-minor);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  font-size: 12px;
+  color: var(--color-text-minor);
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.previewCell {
+  background: var(--color-bg-minor);
+}
+
+.previewTable {
+  width: auto;
+  min-width: 220px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.previewTable th,
+.previewTable td {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--color-border-minor);
+  text-align: left;
+}
+
+.previewTable th {
+  font-size: 12px;
+  color: var(--color-text-minor);
+}
+
+.message {
+  margin: 0;
+  color: var(--color-text-minor);
+  font-size: 14px;
+}
+
+@media screen and (max-width: 576px) {
+  .header {
+    flex-direction: column;
+  }
+
+  .rulesHead,
+  .ruleRow {
+    grid-template-columns: 1fr 1fr 80px;
+  }
+}

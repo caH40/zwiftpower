@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 
 import IconModify from '../../../components/icons/IconModify';
 import IconRaceType from '../../../components/icons/IconRaceType';
+import IconCupRank from '../../../components/icons/IconCupRank';
 import NavAdmin from '../../../components/UI/NavAdmin/NavAdmin';
 import useTitle from '../../../hook/useTitle';
 
@@ -11,6 +12,11 @@ const items = [
   { to: '/organizer/series/list', title: 'Список', icon: IconRaceType },
   { to: '/organizer/series/create', title: 'Создание', icon: IconRaceType },
   { to: '/organizer/series/edit', title: 'Редактирование', icon: IconModify },
+  {
+    to: '/organizer/series/points',
+    title: 'Таблицы начисления очков',
+    icon: IconCupRank,
+  },
 ];
 
 /**
