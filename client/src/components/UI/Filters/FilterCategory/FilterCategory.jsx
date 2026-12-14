@@ -13,7 +13,7 @@ function FilterCategory({ results, categoriesFromFilters }) {
 
   // Категории всего протокола приходят с сервера; если их нет — берём со страницы.
   const categories = categoriesFromFilters?.length
-    ? ['All', ...sortCategories(categoriesFromFilters.filter((category) => category !== 'All'))]
+    ? [...sortCategories(categoriesFromFilters.filter((category) => category !== 'All')), 'All']
     : getCategoriesSortedDry({
         results,
         getCategory: (r) => r.subgroupLabel,

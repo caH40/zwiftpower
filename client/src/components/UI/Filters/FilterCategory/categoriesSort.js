@@ -53,7 +53,7 @@ export const getCategoriesSortedDry = ({ results, getCategory, needAbsolute } = 
   const categoriesSorted = sortCategories(categories);
 
   if (needAbsolute) {
-    categoriesSorted.unshift('All');
+    categoriesSorted.push('All');
   }
 
   return categoriesSorted;
