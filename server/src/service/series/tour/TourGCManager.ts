@@ -7,7 +7,11 @@ import { getOrThrow } from '../../../utils/getOrThrow.js';
 import { SeriesClassificationRepository } from '../../../repositories/SeriesClassification.js';
 
 // types
-import { TDisqualification, TSeriesStage } from '../../../types/model.interface.js';
+import {
+  TDisqualification,
+  TSeriesStage,
+  TSeriesType,
+} from '../../../types/model.interface.js';
 import {
   TAllStageOrders,
   TRaceSeriesCategories,
@@ -41,7 +45,7 @@ export class TourGCManager extends AbstractBaseGCManager {
     const stageOrders = this.getStageOrders(seriesDB.stages);
 
     // Для типа «Серия заездов» классификация строится по сумме очков.
-    const isPoints = seriesDB.type === 'series';
+    const isPoints = this.isPointsClassification(seriesDB.type);
 
     // Группировка результатов по райдерам.
     const riderResults = await createRidersResults(this.seriesId);
@@ -312,4 +316,11 @@ export class TourGCManager extends AbstractBaseGCManager {
 
     return { requiredStageOrders, allStageOrders, scoringStageOrders };
   };
+
+  /**
+   * Тип классификации: по очкам или по времени.
+   */
+  protected isPointsClassification(seriesType: TSeriesType): boolean {
+    return seriesType === 'series';
+  }
 }
