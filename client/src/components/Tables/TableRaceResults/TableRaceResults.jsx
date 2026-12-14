@@ -39,7 +39,6 @@ function TableRaceResults({ results, event }) {
   // id ячеек столбца на который наведен курсор мышки.
   const [columnActive, setColumnActive] = useState(false);
 
-  const columnsCP = useSelector((state) => state.columnsCP.value);
   const columnsVisibility = useSelector((state) => state.columnsRaceResults.value);
   const powerSource = useSelector((state) => state.filterPowerSource.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
@@ -50,6 +49,7 @@ function TableRaceResults({ results, event }) {
     )
   );
   const isColumnVisible = (key) => visibleColumns.has(key);
+  const cpColumns = columnsVisibility.find((group) => group.id === 'cp')?.columns || [];
 
   const [getLeaders, getSweepers] = useLeader(event);
 
@@ -61,7 +61,7 @@ function TableRaceResults({ results, event }) {
   return (
     <table className={cx('table')}>
       <caption className={cx('caption', 'hidden')}>{getCaption(event)}</caption>
-      <Thead columnsCP={columnsCP} showIndex={showIndex} isAdmin={isAdmin} />
+      <Thead columnsCP={cpColumns} showIndex={showIndex} isAdmin={isAdmin} />
 
       <tbody>
         {resultSortedAndFiltered?.map((result, index) => {
@@ -135,7 +135,7 @@ function TableRaceResults({ results, event }) {
                 </td>
               )}
 
-              {columnsCP.map((column, indexColumnCP) => {
+              {cpColumns.map((column, indexColumnCP) => {
                 const id = `TdCpWatts-${indexColumnCP}`;
 
                 if (column.isVisible) {
@@ -143,7 +143,7 @@ function TableRaceResults({ results, event }) {
                     <TdCpWatts
                       cpBestEfforts={cpBestEfforts}
                       interval={column.interval}
-                      key={column.id}
+                      key={column.key}
                       id={id}
                       onMouseEnter={() => setColumnActive(id)}
                       onMouseLeave={() => setColumnActive(null)}

@@ -77,7 +77,7 @@ function Thead({ columnsCP }) {
         {columnsCP.map((column) => {
           if (column.isVisible) {
             return (
-              <th key={column.id}>
+              <th key={column.key}>
                 <div className={styles.th__box}>
                   <span>{column.name}</span>
                   <IconArrows

@@ -21,7 +21,6 @@ const cx = classnames.bind(styles);
 
 function TableSignedRiders({ riders = [], event }) {
   const [getLeaders, getSweepers] = useLeader(event);
-  const columnsCP = useSelector((state) => state.columnsCP.value);
   const columnsVisibility = useSelector((state) => state.columnsSignedRiders.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
 
@@ -31,6 +30,7 @@ function TableSignedRiders({ riders = [], event }) {
     )
   );
   const isColumnVisible = (key) => visibleColumns.has(key);
+  const cpColumns = columnsVisibility.find((group) => group.id === 'cp')?.columns || [];
 
   // Сортировка и фильтрация таблицы.
   const ridersSortedAndFiltered = useSortSignedRiders(riders);
@@ -40,7 +40,7 @@ function TableSignedRiders({ riders = [], event }) {
 
   return (
     <table className={cx('table')}>
-      <Thead columnsCP={columnsCP} />
+      <Thead columnsCP={cpColumns} />
       <tbody>
         {ridersSortedAndFiltered.map((rider, index) => (
           <tr className={cx('hover', { current: zwiftId === rider.id })} key={rider._id}>
@@ -77,7 +77,7 @@ function TableSignedRiders({ riders = [], event }) {
             )}
 
             {/* столбцы с CriticalPower */}
-            {columnsCP.map((column, indexColumnCP) => {
+            {cpColumns.map((column, indexColumnCP) => {
               const id = `TdCpWatts-${indexColumnCP}`;
 
               if (column.isVisible) {
@@ -85,7 +85,7 @@ function TableSignedRiders({ riders = [], event }) {
                   <TdCpWatts
                     cpBestEfforts={rider.cpBestEfforts}
                     interval={column.interval}
-                    key={column.id}
+                    key={column.key}
                     id={id}
                     onMouseEnter={() => setColumnActive(id)}
                     onMouseLeave={() => setColumnActive(null)}

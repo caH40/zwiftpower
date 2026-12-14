@@ -4,6 +4,7 @@ import { RACE_RESULTS_COLUMN_GROUPS } from '../../assets/raceResultsColumns';
 import { getJSON, setJSON } from '../../utils/safeStorage';
 
 const STORAGE_KEY = 'columnsRaceResultsVisibility';
+const LEGACY_CP_STORAGE_KEY = 'columnsRaceResults';
 
 /**
  * Начальные значения видимости: все настраиваемые столбцы включены.
@@ -12,6 +13,7 @@ const STORAGE_KEY = 'columnsRaceResultsVisibility';
  */
 const createInitialValue = () => {
   const savedGroups = getJSON(STORAGE_KEY, []);
+  const legacyCpColumns = getJSON(LEGACY_CP_STORAGE_KEY, []);
 
   return RACE_RESULTS_COLUMN_GROUPS.map((group) => ({
     ...group,
@@ -19,8 +21,15 @@ const createInitialValue = () => {
       const savedColumn = savedGroups
         ?.find((savedGroup) => savedGroup.id === group.id)
         ?.columns?.find((item) => item.key === column.key);
+      const legacyCpColumn = column.interval
+        ? legacyCpColumns.find((item) => item.interval === column.interval)
+        : undefined;
 
-      return { ...column, isVisible: savedColumn?.isVisible ?? true };
+      return {
+        ...column,
+        isVisible:
+          savedColumn?.isVisible ?? legacyCpColumn?.isVisible ?? column.isVisible ?? true,
+      };
     }),
   }));
 };

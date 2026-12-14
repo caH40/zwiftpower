@@ -1,3 +1,5 @@
+import { CP_COLUMN_GROUP } from './cpColumns';
+
 /**
  * Настройки столбцов таблицы результатов заезда.
  * Место, Райдер и Время всегда отображаются и в настройки не входят.
@@ -30,6 +32,7 @@ export const RACE_RESULTS_COLUMN_GROUPS = [
       { key: 'normalizedPower', name: 'Нормализованная мощность' },
     ],
   },
+  CP_COLUMN_GROUP,
   {
     id: 'rider',
     title: 'Райдер',

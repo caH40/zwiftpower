@@ -48,63 +48,37 @@ function PopupMenuCP({ setIsOpened, config = 'cp' }) {
   const setVisibility = isSignedRiders
     ? setSignedRidersColumnVisibility
     : setRaceResultsColumnVisibility;
-  const cpAfterGroupId = isSignedRiders ? 'rating' : 'power';
-
-  const menuGroups = columnGroups.flatMap((group) =>
-    group.id === cpAfterGroupId
-      ? [group, { id: 'cp', title: 'Интервалы CP', isCpGroup: true }]
-      : [group]
-  );
 
   return (
     <div className={`${styles.box} ${styles.box__wide}`}>
-      {menuGroups.map((group) => (
+      {columnGroups.map((group) => (
         <section className={styles.group} key={group.id}>
           <h4 className={styles.groupTitle}>{group.title}</h4>
 
-          {group.isCpGroup
-            ? columnsCP.map((cp) => (
-                <label className={checkboxStyles.label} key={cp.id}>
-                  <input
-                    className={checkboxStyles.input}
-                    type="checkbox"
-                    checked={cp.isVisible}
-                    onChange={(event) =>
-                      dispatch(
-                        setColumnsCP({
-                          nameInMenu: cp.nameInMenu,
-                          isVisible: event.target.checked,
-                        })
-                      )
-                    }
-                  />
-                  <span>{cp.nameInMenu}</span>
-                </label>
-              ))
-            : group.columns.map((column) => {
-                const settingsColumn = columnsSettings
-                  .find((settingsGroup) => settingsGroup.id === group.id)
-                  ?.columns.find((item) => item.key === column.key);
+          {group.columns.map((column) => {
+            const settingsColumn = columnsSettings
+              .find((settingsGroup) => settingsGroup.id === group.id)
+              ?.columns.find((item) => item.key === column.key);
 
-                return (
-                  <label className={checkboxStyles.label} key={column.key}>
-                    <input
-                      className={checkboxStyles.input}
-                      type="checkbox"
-                      checked={settingsColumn?.isVisible ?? true}
-                      onChange={(event) =>
-                        dispatch(
-                          setVisibility({
-                            key: column.key,
-                            isVisible: event.target.checked,
-                          })
-                        )
-                      }
-                    />
-                    <span>{column.name}</span>
-                  </label>
-                );
-              })}
+            return (
+              <label className={checkboxStyles.label} key={column.key}>
+                <input
+                  className={checkboxStyles.input}
+                  type="checkbox"
+                  checked={settingsColumn?.isVisible ?? true}
+                  onChange={(event) =>
+                    dispatch(
+                      setVisibility({
+                        key: column.key,
+                        isVisible: event.target.checked,
+                      })
+                    )
+                  }
+                />
+                <span>{column.nameInMenu || column.name}</span>
+              </label>
+            );
+          })}
         </section>
       ))}
     </div>

@@ -1,3 +1,5 @@
+import { CP_COLUMN_GROUP } from './cpColumns';
+
 /**
  * Настройки столбцов таблицы зарегистрированных участников.
  * «#» и «Райдер» всегда отображаются и в настройки не входят.
@@ -17,6 +19,7 @@ export const SIGNED_RIDERS_COLUMN_GROUPS = [
     title: 'Рейтинг',
     columns: [{ key: 'racingScore', name: 'Рейтинговые очки' }],
   },
+  CP_COLUMN_GROUP,
   {
     id: 'rider',
     title: 'Райдер',
