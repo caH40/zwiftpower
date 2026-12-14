@@ -8,16 +8,19 @@ import { getButtonPositionClassName } from '../../../../utils/buttonClasses';
 import styles from './FilterCategory.module.css';
 import { getCategoriesSortedDry, sortCategories } from './categoriesSort';
 
-function FilterCategory({ results, categoriesFromFilters }) {
+function FilterCategory({ results, categoriesFromFilters, showAll = true }) {
   const categoryState = useSelector((state) => state.filterCategory.value);
 
   // Категории всего протокола приходят с сервера; если их нет — берём со страницы.
   const categories = categoriesFromFilters?.length
-    ? [...sortCategories(categoriesFromFilters.filter((category) => category !== 'All')), 'All']
+    ? [
+        ...sortCategories(categoriesFromFilters.filter((category) => category !== 'All')),
+        ...(showAll ? ['All'] : []),
+      ]
     : getCategoriesSortedDry({
         results,
         getCategory: (r) => r.subgroupLabel,
-        needAbsolute: true,
+        needAbsolute: showAll,
       });
   const quantityCategories = categories.length;
 

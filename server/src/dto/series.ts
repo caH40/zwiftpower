@@ -133,6 +133,7 @@ export function seriesOnePublicDto(
     order: stage.order,
     name: stage.label,
     eventStart: new Date(stage.event.eventStart).toISOString(),
+    started: stage.event.started,
   }));
 
   const dateStart = series.dateStart.toISOString();

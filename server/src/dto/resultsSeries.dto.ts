@@ -36,11 +36,16 @@ export function generalClassificationDto(
         distanceInMeters: s.distanceInMeters,
         elevationInMeters: s.elevationInMeters,
         calories: s.calories,
-        finishPoints: s.finishPoints,
+        finishPoints: s.finishPoints ?? 0,
         raceRank: s.raceRank,
       }));
 
-      return { ...gc, _id: String(gc._id), stages: stagesWithProfileData };
+      return {
+        ...gc,
+        totalFinishPoints: gc.totalFinishPoints ?? 0,
+        _id: String(gc._id),
+        stages: stagesWithProfileData,
+      };
     }
   );
 

@@ -22,10 +22,18 @@ import styles from './SeriesSingleComponent.module.css';
 export default function SeriesSingleComponent() {
   const {
     generalClassification,
-    seriesPublicOne: { urlSlug, orderedStages },
+    seriesPublicOne,
   } = useSelector((state) => state.seriesPublic);
+  const { urlSlug, orderedStages, stages = [] } = seriesPublicOne;
 
   const filteredOrderedStages = [...new Set(orderedStages)];
+  const startedStageOrders = [
+    ...new Set(
+      stages
+        .filter((stage) => stage.started)
+        .map((stage) => stage.order)
+    ),
+  ];
 
   const location = useLocation();
   const dispatch = useDispatch();
@@ -74,6 +82,7 @@ export default function SeriesSingleComponent() {
               <nav className={styles.block__nav}>
                 <NavBarGCTable
                   results={generalClassification.results}
+                  showAll={false}
                   categoriesButton={getCategoriesSortedDry({
                     results: generalClassification.results,
                     getCategory: (r) => r.finalCategory,
@@ -96,6 +105,7 @@ export default function SeriesSingleComponent() {
                   docsOnPage={docsOnPage}
                   onFilteredCount={setFilteredCount}
                   isPoints={true}
+                  startedStages={startedStageOrders}
                 />
 
                 <ServiceBox updated={generalClassification.gcResultsUpdatedAt} />

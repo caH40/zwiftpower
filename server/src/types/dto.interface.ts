@@ -158,6 +158,7 @@ export type TSeriesOnePublicDto = Omit<
     order: number;
     name?: string;
     eventStart: string;
+    started?: boolean;
   }[];
   dateStart: string;
   dateEnd: string;

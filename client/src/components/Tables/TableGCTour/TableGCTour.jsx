@@ -19,6 +19,11 @@ import Thead from './Thead';
 
 const cx = classnames.bind(styles);
 
+/**
+ * Очки всегда отображаются числом; при отсутствии результата этапа — 0.
+ */
+const toPoints = (value) => Number(value) || 0;
+
 function TableGCTour({
   results,
   isSeriesCreator,
@@ -27,10 +32,12 @@ function TableGCTour({
   docsOnPage = null,
   onFilteredCount,
   isPoints = false,
+  startedStages = [],
 }) {
   const columnsCP = useSelector((state) => state.columnsCP.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
   const filterCategory = useSelector((state) => state.filterCategory.value);
+  const startedStagesSet = new Set(startedStages);
 
   // Сортировка и фильтрация таблицы в зависимости от включенных фильтров.
   const filteredResult = useFilterGC(results);
@@ -103,7 +110,7 @@ function TableGCTour({
               </td>
 
               {isPoints ? (
-                <td>{result.totalFinishPoints}</td>
+                <td>{toPoints(result.totalFinishPoints)}</td>
               ) : (
                 <>
                   <td>
@@ -120,6 +127,7 @@ function TableGCTour({
 
               {/* Столбцы с результатами этапов */}
               {result.stages.map((stage, index) => {
+                const isStageStarted = startedStagesSet.has(stage.stageOrder);
                 // Определение ранка на этапе (1, 2, 3) или null если вне топ-3
                 const top3RankRace = [1, 2, 3].includes(stage.raceRank?.category)
                   ? stage.raceRank?.category
@@ -137,7 +145,7 @@ function TableGCTour({
                       to={`stage/${stage.stageOrder}`}
                     >
                       {isPoints ? (
-                        stage.finishPoints ?? 0
+                        isStageStarted ? toPoints(stage.finishPoints) : ''
                       ) : (
                         <>
                           <FinishTime

@@ -114,6 +114,7 @@ export type TSeriesOnePublicResponseDB = Omit<TSeries, 'stages' | 'organizer'> &
       _id: Types.ObjectId;
       id: number;
       eventStart: string;
+      started: boolean;
     };
   })[];
 };

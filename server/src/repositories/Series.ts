@@ -94,7 +94,7 @@ export class SeriesRepository {
       .populate({ path: 'organizer', select: ['logoFileInfo', '_id', 'name', 'shortName'] })
       .populate({
         path: 'stages.event',
-        select: ['id', 'name', 'eventStart'],
+        select: ['id', 'name', 'eventStart', 'started'],
       })
       .lean<TSeriesOnePublicResponseDB>();
   };
