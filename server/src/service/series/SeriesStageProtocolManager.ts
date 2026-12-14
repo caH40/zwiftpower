@@ -9,10 +9,12 @@ import { GCProviderFactory } from './GCProviderFactory.js';
 import { StageRanker } from './stageRanker/StageRanker.js';
 import { countFinishersForStageResults } from '../../utils/countFinishers.js';
 import { StageRacePointsService } from './points/StageRacePointsService.js';
+import { RacePointsTableService } from '../RacePointsTableService.js';
 import { FinishTimeClassification } from './FinishTimeClassification.js';
 
 // types
 import { TSeriesType, TStageResult } from '../../types/model.interface.js';
+import { TRacePointsTable } from '../../types/points.types.js';
 import { TResponseService } from '../../types/http.interface.js';
 import { FinalFinishTimeOnStage } from './FinalFinishTimeOnStage.js';
 
@@ -67,7 +69,12 @@ export class SeriesStageProtocolManager extends HandlerSeries {
    * @param {number} stageOrder - Номер этапа (order) в серии заездов.
    */
   public async buildStageProtocol(stageOrder: number): Promise<{ seriesType: TSeriesType }> {
-    const { stages: stagesFromSeries, type, importanceLevel } = await this.getSeriesData();
+    const {
+      stages: stagesFromSeries,
+      type,
+      importanceLevel,
+      racePointsTable,
+    } = await this.getSeriesData();
 
     // Создание массива заездов, если в этапе несколько заездов.
     const stages = stagesFromSeries
@@ -129,11 +136,16 @@ export class SeriesStageProtocolManager extends HandlerSeries {
       importanceLevel,
     });
 
+    const pointsTable = racePointsTable
+      ? await new RacePointsTableService().getById(String(racePointsTable))
+      : null;
+    const resultsWithPersonalPoints = this.addPersonalPoints(resultsWithPoints, pointsTable);
+
     // Удаление всех старых результатов текущего этапа серии.
     await this.deleteOutdatedStageResults(stageOrder);
 
     // Сохранение результатов в БД.
-    await StageResultModel.create(resultsWithPoints);
+    await StageResultModel.create(resultsWithPersonalPoints);
 
     // Изменение  hasResults и resultsUpdatedAt даты обновления результатов в данных этапа серии.
     await this.setResultsUpdateDateInSeries(stageOrder, resultsWithPoints.length > 0);
@@ -146,7 +158,11 @@ export class SeriesStageProtocolManager extends HandlerSeries {
    * дисквалификации участнику(ам).
    */
   public async recalculateStageProtocol(seriesId: string): Promise<void> {
-    const { type, importanceLevel } = await this.getSeriesData();
+    const { type, importanceLevel, racePointsTable } = await this.getSeriesData();
+
+    const pointsTable = racePointsTable
+      ? await new RacePointsTableService().getById(String(racePointsTable))
+      : null;
 
     // Получение всех результатов этапов серии seriesId.
     const allStageResults =
@@ -193,11 +209,13 @@ export class SeriesStageProtocolManager extends HandlerSeries {
         importanceLevel,
       });
 
+      const resultsWithPersonalPoints = this.addPersonalPoints(resultsWithPoints, pointsTable);
+
       // Удаление старых результатов этапа серии.
       await StageResultModel.deleteMany({ series: seriesId, order });
 
       // Сохранение обновленных результатов этапа серии.
-      await StageResultModel.insertMany(resultsWithPoints);
+      await StageResultModel.insertMany(resultsWithPersonalPoints);
     }
   }
 
@@ -220,5 +238,38 @@ export class SeriesStageProtocolManager extends HandlerSeries {
         },
       }
     );
+  }
+
+  /**
+   * Добавление личных очков за место согласно таблице очков серии.
+   */
+  private addPersonalPoints(
+    results: TStageResult[],
+    pointsTable: TRacePointsTable | null
+  ): TStageResult[] {
+    if (!pointsTable) {
+      return results;
+    }
+
+    const pointsByPlace = new Map(
+      pointsTable.rules.map((rule) => [rule.place, rule.points])
+    );
+    const fallbackPoints = pointsTable.fallbackPoints ?? 0;
+
+    return results.map((result) => {
+      const place = result.rank?.category ?? 0;
+      const personalPoints =
+        !result.disqualification && place > 0
+          ? pointsByPlace.get(place) ?? fallbackPoints
+          : 0;
+
+      return {
+        ...result,
+        points: {
+          ...(result.points ?? {}),
+          personalPoints,
+        },
+      };
+    });
   }
 }

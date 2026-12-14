@@ -38,6 +38,7 @@ export const pointsStageResultSchema = new Schema<TStageResultPoints>(
     sprintPoints: { type: [sprintPointsSchema], default: undefined },
     mountainPoints: { type: [mountainPointsSchema], default: undefined },
     zpruFinishPoints: { type: Number },
+    personalPoints: { type: Number, default: null },
     bonus: { type: Number },
   },
   { _id: false }

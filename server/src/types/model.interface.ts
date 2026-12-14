@@ -814,6 +814,7 @@ export type TStageResultPoints = {
   sprintPoints?: TSprintPoints[]; // Очки за спринтерские участки.
   mountainPoints?: TMountainPoints[]; // Очки за горные участки.
   zpruFinishPoints?: number; // Очки рейтинга сайта zwiftpower.ru за заезд.
+  personalPoints?: number | null; // Личные очки за место согласно таблице очков серии.
   bonus?: number; // Дополнительные очки за участие или активность.
 };
 

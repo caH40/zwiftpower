@@ -180,6 +180,9 @@ function TableStageResults({
                 <td>{tdHeight(profile.heightInCentimeters)}</td>
                 <td>{getAgeCategory(profile.age)}</td>
 
+                {/* Личные очки за этап согласно таблице очков серии */}
+                <td>{result.points?.personalPoints ?? '—'}</td>
+
                 {/* zpruPoints */}
                 <td>{result.points?.zpruFinishPoints || null}</td>
 

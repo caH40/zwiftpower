@@ -29,6 +29,13 @@ export class RacePointsTableService {
   }
 
   /**
+   * Таблица по _id.
+   */
+  async getById(tableId: string): Promise<TRacePointsTable | null> {
+    return RacePointsTableModel.findById(tableId).lean<TRacePointsTable | null>();
+  }
+
+  /**
    * Создание таблицы.
    */
   async create(

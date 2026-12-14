@@ -64,9 +64,11 @@ export class PublicSeriesGCService {
         seriesResults = { message: 'В разработке...' };
         break;
 
-      case 'series':
-        seriesResults = { message: 'В разработке...' };
+      case 'series': {
+        const seriesResultsService = new TourResults(String(seriesOneDB._id));
+        seriesResults = await seriesResultsService.getStageResults(stageOrder);
         break;
+      }
 
       case 'endurance': {
         const enduranceResults = new EnduranceResults(String(seriesOneDB._id));

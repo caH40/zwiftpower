@@ -18,6 +18,11 @@ export const raceResultsColumnsEnd = [
   { name: 'Вес', id: 13 },
   { name: 'Рост', id: 14 },
   { name: 'Возраст', id: 15 },
-  { name: 'ZPRU Очки', id: 16, tooltip: 'zpru рейтинговые очки' },
-  { name: 'Разное', id: 17 },
+  {
+    name: 'Личные очки',
+    id: 16,
+    tooltip: 'Очки за место согласно таблице очков серии',
+  },
+  { name: 'ZPRU Очки', id: 17, tooltip: 'zpru рейтинговые очки' },
+  { name: 'Разное', id: 18 },
 ];
