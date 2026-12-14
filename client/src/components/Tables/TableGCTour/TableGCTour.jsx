@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import classnames from 'classnames/bind';
@@ -18,13 +19,31 @@ import Thead from './Thead';
 
 const cx = classnames.bind(styles);
 
-function TableGCTour({ results, isSeriesCreator, orderedStages }) {
+function TableGCTour({
+  results,
+  isSeriesCreator,
+  orderedStages,
+  page = 1,
+  docsOnPage = null,
+  onFilteredCount,
+}) {
   const columnsCP = useSelector((state) => state.columnsCP.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
   const filterCategory = useSelector((state) => state.filterCategory.value);
 
   // Сортировка и фильтрация таблицы в зависимости от включенных фильтров.
   const filteredResult = useFilterGC(results);
+
+  useEffect(() => {
+    onFilteredCount?.(filteredResult.length);
+  }, [filteredResult.length, onFilteredCount]);
+
+  const isPaginated = docsOnPage !== null && docsOnPage !== undefined;
+  const limit = Number(docsOnPage) || 20;
+  const startIndex = (page - 1) * limit;
+  const paginatedResult = isPaginated
+    ? filteredResult.slice(startIndex, startIndex + limit)
+    : filteredResult;
 
   const allCategories = filterCategory.name === 'All';
 
@@ -40,7 +59,7 @@ function TableGCTour({ results, isSeriesCreator, orderedStages }) {
       />
 
       <tbody>
-        {filteredResult?.map((result) => {
+        {paginatedResult.map((result) => {
           // Объект с гэпами до лидера и до предыдущего райдера.
           const gaps = allCategories
             ? result.gapsInCategories.absolute

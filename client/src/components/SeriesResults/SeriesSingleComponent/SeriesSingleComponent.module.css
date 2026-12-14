@@ -2,6 +2,14 @@
   margin: 10px 0 15px;
 }
 
+.block__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .wrapper__wide {
   overflow-x: auto;
 }

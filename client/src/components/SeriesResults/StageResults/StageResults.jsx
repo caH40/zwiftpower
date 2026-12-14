@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 
@@ -11,6 +11,7 @@ import ServiceBox from '../../ServiceBox/ServiceBox';
 import Button from '../../UI/Button/Button';
 import { useUserRole } from '../../../hook/useUserRole';
 import { openPopupFormContainer } from '../../../redux/features/popupFormContainerSlice';
+import Pagination from '../../UI/Pagination/Pagination';
 
 import styles from './StageResults.module.css';
 
@@ -24,6 +25,12 @@ export default function StageResults() {
   const { organizer } = useSelector((state) => state.checkAuth.value.user);
   const filterCategory = useSelector((state) => state.filterCategory.value);
   const currentCategory = filterCategory.isActive ? filterCategory.name : null;
+  const [page, setPage] = useState(1);
+  const [docsOnPage, setDocsOnPage] = useState(20);
+  const [filteredCount, setFilteredCount] = useState(0);
+
+  const limit = Number(docsOnPage) || 20;
+  const quantityPages = Math.max(1, Math.ceil(filteredCount / limit));
 
   // Включено или нет правило общего времени группы в заданном временном разрыве на финише.
   // const timeGapThresholdEnabled = Boolean(seriesPublicOne.timeGapThresholdSeconds);
@@ -52,6 +59,16 @@ export default function StageResults() {
     return () => dispatch(resetStageResults());
   }, [urlSlug, stageOrder, dispatch]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [filterCategory.name, urlSlug, stageOrder]);
+
+  useEffect(() => {
+    if (page > quantityPages) {
+      setPage(quantityPages);
+    }
+  }, [page, quantityPages]);
+
   const hiddenColumns =
     seriesPublicOne?.type === 'endurance'
       ? ['Место', 'Отставание от райдера впереди', 'Отставание от лидера']
@@ -65,7 +82,9 @@ export default function StageResults() {
             {/* Фильтры данных в таблице */}
             <NavBarResultsRaceTable
               results={stageResults.results}
-              hideDocsOnPage={true}
+              docsOnPage={docsOnPage}
+              setDocsOnPage={setDocsOnPage}
+              setPage={setPage}
               hideFilterColumn={true}
               categoriesButton={getCategoriesSortedDry({
                 results: stageResults.results,
@@ -86,9 +105,16 @@ export default function StageResults() {
               urlSlug={urlSlug}
               hiddenColumns={hiddenColumns}
               finishTimeLimitOnStage={seriesPublicOne?.finishTimeLimitOnStage}
+              page={page}
+              docsOnPage={docsOnPage}
+              onFilteredCount={setFilteredCount}
             />
 
             <ServiceBox updated={stageResults.resultsUpdatedAt} />
+
+            {quantityPages > 1 && (
+              <Pagination quantityPages={quantityPages} page={page} setPage={setPage} />
+            )}
 
             {/* Кнопка добавления результата в этап. Не отображается если выбраны абсолют по группам */}
             {currentCategory !== 'All' && (isSeriesCreator || isAdmin) ? (

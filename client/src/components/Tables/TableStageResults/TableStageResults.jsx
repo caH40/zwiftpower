@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import classnames from 'classnames/bind';
 
@@ -43,6 +43,9 @@ function TableStageResults({
   urlSlug,
   finishTimeLimitOnStage,
   seriesId,
+  page = 1,
+  docsOnPage = null,
+  onFilteredCount,
 }) {
   // id ячеек столбца на который наведен курсор мышки.
   const [columnActive, setColumnActive] = useState(false);
@@ -54,6 +57,17 @@ function TableStageResults({
   // Сортировка и фильтрация таблицы в зависимости от включенных фильтров.
   const resultSortedAndFiltered = useSortStageResults(results, 'classicGroup');
   const resultWithFinishTime = useFinishTime(resultSortedAndFiltered);
+
+  useEffect(() => {
+    onFilteredCount?.(resultWithFinishTime.length);
+  }, [resultWithFinishTime.length, onFilteredCount]);
+
+  const isPaginated = docsOnPage !== null && docsOnPage !== undefined;
+  const limit = Number(docsOnPage) || 20;
+  const startIndex = (page - 1) * limit;
+  const paginatedResults = isPaginated
+    ? resultWithFinishTime.slice(startIndex, startIndex + limit)
+    : resultWithFinishTime;
 
   return (
     <table className={cx('table')}>
@@ -73,7 +87,7 @@ function TableStageResults({
       />
 
       <tbody>
-        {resultWithFinishTime?.map(
+        {paginatedResults.map(
           ({ category, categoryInRace, modifiedCategory, ...result }) => {
             const profile = result.profileData;
 

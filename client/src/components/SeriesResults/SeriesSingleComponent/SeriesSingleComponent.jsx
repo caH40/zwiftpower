@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Outlet, useLocation } from 'react-router-dom';
 
@@ -9,6 +9,9 @@ import NavBarGCTable from '../../UI/NavBarGCTable/NavBarGCTable';
 import NavBarSeriesPublicResults from '../../UI/NavBarSeriesPublicResults/NavBarSeriesPublicResults';
 import ServiceBox from '../../ServiceBox/ServiceBox';
 import TableGCTour from '../../Tables/TableGCTour/TableGCTour';
+import Pagination from '../../UI/Pagination/Pagination';
+import PaginationSelect from '../../UI/PaginationSelect/PaginationSelect';
+import { records } from '../../../assets/constants';
 
 import styles from './SeriesSingleComponent.module.css';
 
@@ -26,8 +29,26 @@ export default function SeriesSingleComponent() {
 
   const location = useLocation();
   const dispatch = useDispatch();
+  const filterCategory = useSelector((state) => state.filterCategory.value);
+
+  const [page, setPage] = useState(1);
+  const [docsOnPage, setDocsOnPage] = useState(20);
+  const [filteredCount, setFilteredCount] = useState(0);
+
+  const limit = Number(docsOnPage) || 20;
+  const quantityPages = Math.max(1, Math.ceil(filteredCount / limit));
 
   const isParentPath = location.pathname === `/series/${urlSlug}/results`;
+
+  useEffect(() => {
+    setPage(1);
+  }, [filterCategory.name]);
+
+  useEffect(() => {
+    if (page > quantityPages) {
+      setPage(quantityPages);
+    }
+  }, [page, quantityPages]);
 
   // Запрос на получение данных для итоговых страниц серии.
   useEffect(() => {
@@ -59,16 +80,33 @@ export default function SeriesSingleComponent() {
                     needAbsolute: true,
                   })}
                 />
+                <PaginationSelect
+                  docsOnPage={docsOnPage}
+                  setDocsOnPage={setDocsOnPage}
+                  records={records}
+                  setPage={setPage}
+                />
               </nav>
 
               <section className={styles.wrapper__wide}>
                 <TableGCTour
                   results={generalClassification.results}
                   orderedStages={filteredOrderedStages}
+                  page={page}
+                  docsOnPage={docsOnPage}
+                  onFilteredCount={setFilteredCount}
                 />
 
                 <ServiceBox updated={generalClassification.gcResultsUpdatedAt} />
               </section>
+
+              {quantityPages > 1 && (
+                <Pagination
+                  quantityPages={quantityPages}
+                  page={page}
+                  setPage={setPage}
+                />
+              )}
             </>
           ) : (
             <p className={styles.message}>
