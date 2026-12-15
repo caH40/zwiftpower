@@ -113,6 +113,7 @@ export default function StagesSeriesEdit({ setTrigger, stages, seriesId }) {
       {stageForEdit?.seriesId && (
         <FormStageSeries
           stage={stageForEdit}
+          stages={stages}
           setStageForEdit={setStageForEdit}
           loading={loading}
           setLoading={setLoading}

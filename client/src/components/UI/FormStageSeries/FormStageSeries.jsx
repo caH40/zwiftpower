@@ -18,7 +18,7 @@ import styles from './FormStageSeries.module.css';
  * @param {Boolean} props.loading - Дата старта Эвента.
  */
 const FormStageSeries = forwardRef(
-  ({ stage, setTrigger, setStageForEdit, loading, setLoading }, ref) => {
+  ({ stage, stages = [], setTrigger, setStageForEdit, loading, setLoading }, ref) => {
     const dispatch = useDispatch();
 
     const {
@@ -40,6 +40,47 @@ const FormStageSeries = forwardRef(
       disableTimeGapRule,
       requiredForGeneral,
     }) => {
+      // При переносе этапа на существующий номер настройки заменяются настройками этапа,
+      // к которому добавляется заезд.
+      const isOrderChanged = +order !== +stage.order && +order !== 0;
+      const targetStage = isOrderChanged
+        ? stages.find(
+            (item) =>
+              +item.order === +order && String(item._id) !== String(stage.stageId)
+          )
+        : undefined;
+
+      const settings = targetStage
+        ? {
+            requiredForGeneral:
+              targetStage.requiredForGeneral ?? requiredForGeneral,
+            includeResults: targetStage.includeResults ?? includeResults,
+            disableTimeGapRule:
+              targetStage.disableTimeGapRule ?? disableTimeGapRule,
+          }
+        : { requiredForGeneral, includeResults, disableTimeGapRule };
+
+      if (targetStage) {
+        const boolLabel = (value) => (value ? 'Да' : 'Нет');
+
+        const isConfirmed = window.confirm(
+          `Номер этапа изменяется на ${order}, к этому номеру уже добавлен заезд «${targetStage.name}».\n\n` +
+            `Настройки текущего этапа будут заменены настройками этапа «${targetStage.name}»:\n` +
+            `• Обязательный этап для попадания в генеральный зачёт: ${boolLabel(
+              targetStage.requiredForGeneral
+            )}\n` +
+            `• Результаты учитываются: ${boolLabel(targetStage.includeResults)}\n` +
+            `• Отключено правило одинакового времени для группового финиша: ${boolLabel(
+              targetStage.disableTimeGapRule
+            )}\n\n` +
+            'Продолжить?'
+        );
+
+        if (!isConfirmed) {
+          return;
+        }
+      }
+
       try {
         setLoading(true);
 
@@ -47,9 +88,9 @@ const FormStageSeries = forwardRef(
           event: stageId,
           order: +order,
           label: label,
-          includeResults: includeResults,
-          disableTimeGapRule,
-          requiredForGeneral,
+          includeResults: settings.includeResults,
+          disableTimeGapRule: settings.disableTimeGapRule,
+          requiredForGeneral: settings.requiredForGeneral,
         };
         const res = await dispatch(fetchUpdateSeriesStage({ stage, seriesId })).unwrap();
 

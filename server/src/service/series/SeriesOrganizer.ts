@@ -357,14 +357,45 @@ export class SeriesOrganizerService {
     seriesId,
     stage,
   }: Omit<SeriesStagesFromClientForPatch, 'action'>): Promise<TResponseService<null>> {
-    const seriesDB = await NSeriesModel.findOneAndUpdate(
+    const seriesDB = await NSeriesModel.findOne(
       { _id: seriesId, 'stages.event': stage.event },
-      { $set: { 'stages.$': stage } },
-      { projection: { name: 1, stages: 1, type: 1 }, new: false }
+      { name: 1, stages: 1, type: 1 }
     ).lean<Pick<TSeries, '_id' | 'name' | 'stages' | 'type'>>();
 
     // Если серия не найдена, выбрасываем ошибку.
     if (!seriesDB) {
+      throw new Error(`Не найдена изменяемая Серия с _id: "${seriesId}"`);
+    }
+
+    const oldStage = seriesDB.stages.find((s) => String(s.event) === String(stage.event));
+    const isOrderChanged = oldStage !== undefined && stage.order !== oldStage.order;
+
+    // При добавлении заезда к существующему этапу настройки этапа заменяются
+    // настройками этапа, к которому он добавляется.
+    const targetStage = isOrderChanged
+      ? seriesDB.stages.find(
+          (s) => s.order === stage.order && String(s.event) !== String(stage.event)
+        )
+      : undefined;
+
+    const stageToSave = targetStage
+      ? {
+          ...stage,
+          requiredForGeneral:
+            targetStage.requiredForGeneral ?? stage.requiredForGeneral,
+          includeResults: targetStage.includeResults ?? stage.includeResults,
+          disableTimeGapRule:
+            targetStage.disableTimeGapRule ?? stage.disableTimeGapRule,
+        }
+      : stage;
+
+    const updatedSeries = await NSeriesModel.findOneAndUpdate(
+      { _id: seriesId, 'stages.event': stage.event },
+      { $set: { 'stages.$': stageToSave } },
+      { projection: { _id: true }, new: false }
+    ).lean<{ _id: Types.ObjectId }>();
+
+    if (!updatedSeries) {
       throw new Error(`Не найдена изменяемая Серия с _id: "${seriesId}"`);
     }
 
@@ -375,13 +406,9 @@ export class SeriesOrganizerService {
     await seriesStageProtocolManager.buildStageProtocol(stage.order);
 
     // Если было изменение stageOrder, то удалять результаты прошлого и нового stageOrder
-    const oldStageOrder = seriesDB.stages.find((s) => {
-      return s.event.equals(stage.event);
-    })?.order;
+    const oldStageOrder = oldStage?.order;
 
-    const isOrderModified = oldStageOrder !== undefined && stage.order !== oldStageOrder;
-
-    if (isOrderModified) {
+    if (isOrderChanged && oldStageOrder !== undefined) {
       await this.deleteOutdatedStageResults(seriesId, oldStageOrder);
     }
 
