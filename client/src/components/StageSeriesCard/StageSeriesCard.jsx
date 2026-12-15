@@ -1,4 +1,5 @@
 import { getTimerLocal } from '../../utils/date-local';
+import { useResize } from '../../hook/use-resize';
 import IconConnection from '../icons/IconConnection';
 import IconEdit from '../icons/IconEdit';
 import IconDelete from '../icons/IconDelete';
@@ -35,6 +36,10 @@ export default function StageSeriesCard({
   disableTimeGapRule,
   requiredForGeneral,
 }) {
+  // Размер иконки совпадения номера этапа: на узких экранах меньше, чтобы не наезжать на чекбоксы.
+  const { width } = useResize();
+  const connectionIconSize = width <= 576 ? 32 : 45;
+
   const stage = {
     name,
     eventStart,
@@ -88,7 +93,7 @@ export default function StageSeriesCard({
           {connected && (
             <IconConnection
               tooltip={'Номер этапа совпадает с номером другого этапа'}
-              squareSize={45}
+              squareSize={connectionIconSize}
             />
           )}
         </div>
