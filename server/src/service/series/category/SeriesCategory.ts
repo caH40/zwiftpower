@@ -1,3 +1,5 @@
+import { Types } from 'mongoose';
+
 import { NSeriesModel } from '../../../Model/NSeries.js';
 import { StageResultModel } from '../../../Model/StageResult.js';
 import { calculateRiderCategory } from '../../../utils/calculateRiderCategory.js';
@@ -13,6 +15,7 @@ import {
 import { RiderCategoryRuleProcessor } from './RiderCategoryRuleProcessor.js';
 import { StageResultRepository } from '../../../repositories/StageResult.js';
 import { SeriesStageProtocolManager } from '../SeriesStageProtocolManager.js';
+import { SeriesPointsGCManager } from '../series/SeriesPointsGCManager.js';
 
 /**
  * Сервис работы с категориями в результатах этапов серии (туров) (и ГС?)
@@ -25,6 +28,67 @@ export class SeriesCategoryService {
 
   constructor(private seriesId: string) {
     this.stageResultRepository = new StageResultRepository();
+  }
+
+  /**
+   * Массовое назначение категорий райдерам по результатам первого этапа.
+   * Категория меняется во всех этапах серии согласно правилу сквозной категории.
+   */
+  public async assignCategoriesForStage({
+    stageOrder,
+    categoriesByProfileId,
+    moderator,
+    reason,
+  }: {
+    stageOrder: number;
+    categoriesByProfileId: Map<number, TRaceSeriesCategories>;
+    moderator?: string;
+    reason?: string;
+  }): Promise<void> {
+    const stageResults = await StageResultModel.find(
+      { series: this.seriesId, order: stageOrder },
+      { _id: false, profileId: true }
+    ).lean<{ profileId: number }[]>();
+
+    const allResults = await StageResultModel.find(
+      { series: this.seriesId },
+      { _id: true, profileId: true }
+    ).lean<{ _id: Types.ObjectId; profileId: number }[]>();
+
+    const resultIdsByProfile = new Map<number, string[]>();
+
+    for (const result of allResults) {
+      const ids = resultIdsByProfile.get(result.profileId) ?? [];
+      ids.push(result._id.toString());
+      resultIdsByProfile.set(result.profileId, ids);
+    }
+
+    const modifiedAt = new Date();
+    const categoryReason =
+      reason ?? 'Категория группы назначена по результатам первого этапа серии.';
+
+    for (const result of stageResults) {
+      const category = categoriesByProfileId.get(result.profileId);
+      const resultIds = resultIdsByProfile.get(result.profileId);
+
+      if (!category || !resultIds?.length) {
+        continue;
+      }
+
+      await this.stageResultRepository.changeRiderCategoryInStages(resultIds, {
+        value: category,
+        moderator,
+        modifiedAt,
+        reason: categoryReason,
+      });
+    }
+
+    // Пересчёт этапов и генеральной классификации после изменения категорий.
+    const stageProtocolManager = new SeriesStageProtocolManager(this.seriesId);
+    await stageProtocolManager.recalculateStageProtocol(this.seriesId);
+
+    const pointsGCManager = new SeriesPointsGCManager(this.seriesId);
+    await pointsGCManager.update();
   }
 
   /**
