@@ -378,20 +378,32 @@ export class SeriesOrganizerService {
         )
       : undefined;
 
-    const stageToSave = targetStage
-      ? {
-          ...stage,
-          requiredForGeneral:
-            targetStage.requiredForGeneral ?? stage.requiredForGeneral,
-          includeResults: targetStage.includeResults ?? stage.includeResults,
-          disableTimeGapRule:
-            targetStage.disableTimeGapRule ?? stage.disableTimeGapRule,
-        }
-      : stage;
+    // Настройки этапа: при переносе на существующий номер берутся настройки целевого этапа.
+    const stageSettings = {
+      requiredForGeneral: targetStage?.requiredForGeneral ?? stage.requiredForGeneral,
+      includeResults: targetStage?.includeResults ?? stage.includeResults,
+      disableTimeGapRule: targetStage?.disableTimeGapRule ?? stage.disableTimeGapRule,
+    };
+
+    const stageToSave = { ...stage, ...stageSettings };
+
+    // Заезды с одинаковым номером этапа (кроме 0 — без номера) образуют группу с общими
+    // настройками: изменение настроек одного заезда применяется ко всем заездам группы.
+    const stagesToSave = seriesDB.stages.map((elm) => {
+      if (String(elm.event) === String(stage.event)) {
+        return stageToSave;
+      }
+
+      if (Number(stageToSave.order) > 0 && Number(elm.order) === Number(stageToSave.order)) {
+        return { ...elm, ...stageSettings };
+      }
+
+      return elm;
+    });
 
     const updatedSeries = await NSeriesModel.findOneAndUpdate(
       { _id: seriesId, 'stages.event': stage.event },
-      { $set: { 'stages.$': stageToSave } },
+      { $set: { stages: stagesToSave } },
       { projection: { _id: true }, new: false }
     ).lean<{ _id: Types.ObjectId }>();
 
