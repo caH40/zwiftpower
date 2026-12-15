@@ -383,7 +383,6 @@ export class SeriesOrganizerService {
 
     if (isOrderModified) {
       await this.deleteOutdatedStageResults(seriesId, oldStageOrder);
-      await seriesStageProtocolManager.buildStageProtocol(oldStageOrder);
     }
 
     // Перечтет генеральной классификации.
