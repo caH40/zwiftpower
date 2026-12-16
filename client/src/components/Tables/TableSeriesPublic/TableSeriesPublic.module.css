@@ -1,0 +1,32 @@
+.series {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.series:hover {
+  color: var(--color-blue-4);
+}
+
+.name {
+  white-space: normal;
+  min-width: 200px;
+}
+
+/* На мобильных экранах столбцы организатора и дат не показываются (заголовок и ячейки). */
+@media screen and (max-width: 576px) {
+  .hideOnMobile {
+    display: none;
+  }
+  .name {
+    min-width: 120px;
+  }
+  /* Лого (постер) серии в мобильной версии — 80 px по ширине. */
+  .series img {
+    width: 80px;
+    height: 45px;
+  }
+}
