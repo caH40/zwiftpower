@@ -27,7 +27,7 @@ export const gCTourStageColumns = (stages = []) =>
     const id = stageOrder === 0 ? 1000 + index : '100' + stageOrder + index;
 
     return {
-      name: name || `Этап №${stageOrder}`,
+      name: name || `№${stageOrder}`,
       id,
     };
   });

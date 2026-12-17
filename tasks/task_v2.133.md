@@ -68,6 +68,7 @@
 2.133.67 +сервер: копирование `.env` в `build/` при сборке переведено с `cp` на `copyfiles-ng -f .env ./build/` (работает и в Ubuntu, и в Windows); добавлена devDependency `copyfiles-ng@2.4.9`, обновлён `package-lock.json`; журнал версий продолжен в `tasks/task_v2.133.md`.
 2.133.68 +CSS категорий: в `Table.module.css` фоны `.APlus`, `.A`, `.B`, `.C`, `.D`, `.E`, `.W`, `.WA`, `.WB`, `.WC` переведены на `var(--catAPlus)`…`var(--catWC)`; полупрозрачные фоны категорий в `SubgroupsDescription.module.css` и `FormEditEventGroup.module.css` переведены на `color-mix(in srgb, var(--cat*) 12.5%, transparent)`; `--catWA` исправлен на `#af29ce`, добавлена `--catWC: #751a8a`, в `CategoryBox.module.css` добавлен класс `.WC`.
 2.133.69 +исправлены ссылки с очков этапов в генеральной классификации: вместо относительного `stage/<order>`, который на странице категории давал `/results/<категория>/stage/<order>` (404), формируется абсолютный путь `/series/<urlSlug>/results/stage/<order>/<категория>`; `urlSlug` передаётся в `TableGCTour` из `SeriesSingleComponent`/`TourComponent` и в `TableGCEndurance` из `EnduranceComponent`.
+2.133.70 +в шапке таблицы генерального зачёта минимальная ширина столбцов этапов уменьшена с 90 до 45 px (`TableGCTour/Thead.jsx`, `TableGCEndurance/Thead.jsx`); подпись этапа без label сокращена с `Этап №N` до `№N` (`column-titles.js`).
 
 ---
 

@@ -17,7 +17,7 @@ function Thead({ isAdmin, stages }) {
         ))}
 
         {gCTourStageColumns(stages).map((column) => (
-          <th key={column.id} style={{ minWidth: 90 }}>
+          <th key={column.id} style={{ minWidth: 45 }}>
             <ColumnName columnName={column.name} />
           </th>
         ))}
