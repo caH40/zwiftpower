@@ -22,7 +22,13 @@ import Thead from './Thead';
 
 const cx = classnames.bind(styles);
 
-function TableGCEndurance({ results, isSeriesCreator, orderedStages, stageLabels = {} }) {
+function TableGCEndurance({
+  results,
+  isSeriesCreator,
+  orderedStages,
+  stageLabels = {},
+  urlSlug,
+}) {
   const columnsCP = useSelector((state) => state.columnsCP.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
   const filterCategory = useSelector((state) => state.filterCategory.value);
@@ -93,7 +99,12 @@ function TableGCEndurance({ results, isSeriesCreator, orderedStages, stageLabels
                     'column--striped': index % 2 === 0,
                   })}
                 >
-                  <Link className={styles.link} to={`stage/${stage.stageOrder}`}>
+                  <Link
+                    className={styles.link}
+                    to={`/series/${urlSlug}/results/stage/${stage.stageOrder}/${encodeURIComponent(
+                      filterCategory.name
+                    )}`}
+                  >
                     {stage.distanceInMeters ? (
                       <>
                         <span>{stage.distanceInMeters / 1000}</span>

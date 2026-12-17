@@ -34,6 +34,7 @@ function TableGCTour({
   isPoints = false,
   startedStages = [],
   stageLabels = {},
+  urlSlug,
 }) {
   const columnsCP = useSelector((state) => state.columnsCP.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
@@ -145,7 +146,9 @@ function TableGCTour({
                   >
                     <Link
                       className={cx('link', 'timeWithRank')}
-                      to={`stage/${stage.stageOrder}`}
+                      to={`/series/${urlSlug}/results/stage/${stage.stageOrder}/${encodeURIComponent(
+                        filterCategory.name
+                      )}`}
                     >
                       {isPoints ? (
                         isStageStarted ? toPoints(stage.finishPoints) : ''

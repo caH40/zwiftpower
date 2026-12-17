@@ -69,6 +69,7 @@ export default function TourComponent() {
               results={generalClassification.results}
               orderedStages={filteredOrderedStages}
               stageLabels={stageLabels}
+              urlSlug={urlSlug}
             />
 
             <ServiceBox updated={generalClassification.gcResultsUpdatedAt} />

@@ -143,6 +143,7 @@ export default function SeriesSingleComponent() {
                   isPoints={true}
                   startedStages={startedStageOrders}
                   stageLabels={stageLabels}
+                  urlSlug={urlSlug}
                 />
 
                 <ServiceBox updated={generalClassification.gcResultsUpdatedAt} />

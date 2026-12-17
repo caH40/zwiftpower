@@ -59,6 +59,7 @@ export default function EnduranceComponent() {
               results={generalClassification.results}
               orderedStages={filteredOrderedStages}
               stageLabels={stageLabels}
+              urlSlug={urlSlug}
             />
 
             <ServiceBox updated={generalClassification.gcResultsUpdatedAt} />
