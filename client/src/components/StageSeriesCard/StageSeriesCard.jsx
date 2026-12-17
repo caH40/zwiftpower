@@ -35,6 +35,7 @@ export default function StageSeriesCard({
   connected,
   disableTimeGapRule,
   requiredForGeneral,
+  requiredForGeneralRule,
 }) {
   // Размер иконки совпадения номера этапа: на узких экранах меньше, чтобы не наезжать на чекбоксы.
   const { width } = useResize();
@@ -68,8 +69,12 @@ export default function StageSeriesCard({
       </div>
 
       <div className={styles.box__checkbox}>
-        <span>Обязательный этап для попадания в генеральный зачёт:</span>
-        <CheckboxSimple loading={loading} checked={requiredForGeneral} disabled={true} />
+        {!requiredForGeneralRule && (
+          <>
+            <span>Обязательный этап для попадания в генеральный зачёт:</span>
+            <CheckboxSimple loading={loading} checked={requiredForGeneral} disabled={true} />
+          </>
+        )}
 
         <span>Результаты учитываются:</span>
         <CheckboxSimple loading={loading} checked={includeResults} disabled={true} />

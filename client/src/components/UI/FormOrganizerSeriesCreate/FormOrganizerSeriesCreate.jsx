@@ -42,6 +42,7 @@ export default function FormOrganizerSeriesCreate({
     hasTeams,
     isFinished,
     riderCategoryRule,
+    requiredForGeneralRule,
     type,
     finishTimeLimitOnStage,
     timeGapThresholdSeconds,
@@ -77,6 +78,7 @@ export default function FormOrganizerSeriesCreate({
       isFinished,
       type,
       riderCategoryRule,
+      requiredForGeneralRule: requiredForGeneralRule ?? '',
       finishTimeLimitOnStage,
       timeGapThresholdSeconds,
       racePointsTable: racePointsTable ?? '',
@@ -111,6 +113,8 @@ export default function FormOrganizerSeriesCreate({
 
   const [pointsTables, setPointsTables] = useState([]);
   const [loadingPointsTables, setLoadingPointsTables] = useState(true);
+  const [requiredForGeneralRules, setRequiredForGeneralRules] = useState([]);
+  const [loadingRequiredForGeneralRules, setLoadingRequiredForGeneralRules] = useState(true);
 
   // Таблицы начисления очков организатора для выбора в серии.
   useEffect(() => {
@@ -133,6 +137,52 @@ export default function FormOrganizerSeriesCreate({
       isMounted = false;
     };
   }, []);
+
+  // Алгоритмы выбора обязательных этапов, доступные организатору.
+  useEffect(() => {
+    let isMounted = true;
+
+    myAxios({ url: '/api/organizer/required-for-general-rules', method: 'get' })
+      .then((response) => {
+        if (isMounted) {
+          setRequiredForGeneralRules(response.data.rules ?? []);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (isMounted) {
+          setLoadingRequiredForGeneralRules(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Варианты выбора алгоритма: пустое значение — обязательные этапы из карточек этапов.
+  const requiredForGeneralRuleOptions = [
+    { id: 'byStageCards', value: '', name: 'По карточкам этапов' },
+    ...requiredForGeneralRules.map((rule) => ({
+      id: rule.id,
+      value: rule.id,
+      name: rule.name,
+    })),
+  ];
+
+  // Восстановление выбранных значений селектов после загрузки их option:
+  // до этого момента браузер не может установить значение из значений формы.
+  useEffect(() => {
+    if (!loadingPointsTables) {
+      setValue('racePointsTable', racePointsTable ?? '');
+    }
+  }, [loadingPointsTables, racePointsTable, setValue]);
+
+  useEffect(() => {
+    if (!loadingRequiredForGeneralRules) {
+      setValue('requiredForGeneralRule', requiredForGeneralRule ?? '');
+    }
+  }, [loadingRequiredForGeneralRules, requiredForGeneralRule, setValue]);
 
   // Следим за изменениями обеих дат.
   const watchDateStart = watch('dateStart');
@@ -313,6 +363,20 @@ export default function FormOrganizerSeriesCreate({
             id={'riderCategoryRule-FormOrganizerSeriesCreate'}
             options={riderCategoryRuleOptions}
             loading={loading || loadingForm}
+          />
+        </div>
+
+        <div className={styles.wrapper__input}>
+          <SelectWithRHF
+            label={
+              'Алгоритм выбора обязательных этапов (если не выбран — обязательные этапы из карточек этапов)'
+            }
+            register={register('requiredForGeneralRule')}
+            validationText={errors.requiredForGeneralRule?.message || ''}
+            id={'requiredForGeneralRule-FormOrganizerSeriesCreate'}
+            options={requiredForGeneralRuleOptions}
+            loading={loading || loadingForm || loadingRequiredForGeneralRules}
+            closeEmptyOption
           />
         </div>
 

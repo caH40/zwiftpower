@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { safeJsonParse } from '../utils.js';
 import { RIDER_CATEGORIES_RULE_TYPES } from '../../../assets/constants.js';
+import { REQUIRED_FOR_GENERAL_RULE_TYPES } from '../../../assets/requiredForGeneralRules.js';
 
 // types
 import { TFinishTimeLimitOnStage } from '../../../types/series.types.js';
@@ -79,6 +80,14 @@ export const SeriesDataZSchema = z
         z.enum(RIDER_CATEGORIES_RULE_TYPES).nullable()
       )
       .describe('Новое значение категории'),
+
+    requiredForGeneralRule: z
+      .preprocess(
+        (val) => (val === '' ? null : val),
+        z.enum(REQUIRED_FOR_GENERAL_RULE_TYPES).nullable()
+      )
+      .optional()
+      .describe('Алгоритм выбора обязательных этапов для генеральной классификации'),
 
     dateEnd: z
       .string()

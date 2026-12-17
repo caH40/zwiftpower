@@ -273,6 +273,33 @@ export class SeriesOrganizerController {
   };
 
   /**
+   * Получение доступных организатору алгоритмов выбора обязательных этапов.
+   * @param {Request} req - Запрос Express.
+   * @param {Response} res - Ответ Express.
+   * @returns {Promise<Response>} JSON-ответ со списком алгоритмов.
+   */
+  public getRequiredForGeneralRules = async (
+    req: Request,
+    res: Response
+  ): Promise<Response | void> => {
+    try {
+      // id авторизованного пользователя, который делает запрос.
+      const { userId } = req.params;
+
+      // Проверка, что запрос происходит от Организатора.
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
+
+      // Вызов сервиса.
+      const rules = this.seriesService.getRequiredForGeneralRules(organizerId);
+
+      // Возврат успешного ответа.
+      return res.status(200).json({ rules });
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
    * Проверка, что запрос происходит от Организатора.
    */
   public async checkOrganizer(

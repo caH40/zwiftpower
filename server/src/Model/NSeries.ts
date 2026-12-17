@@ -6,6 +6,7 @@ import mongoose, { Schema, model } from 'mongoose';
 
 import { FileMetadataSchema } from './Schema/FileMetadataSchema.js';
 import { RIDER_CATEGORIES_RULE_TYPES, SERIES_TYPES } from '../assets/constants.js';
+import { REQUIRED_FOR_GENERAL_RULE_TYPES } from '../assets/requiredForGeneralRules.js';
 import { IMPORTANCE_COEFFICIENTS_LEVELS } from '../assets/racePoints.js';
 import { FinishTimeLimitOnStageSchema } from './Schema/FinishTimeLimitOnStage.js';
 import { seriesStageSchema } from './Schema/SeriesStageSchema.js';
@@ -27,6 +28,7 @@ const NSeriesSchema = new Schema<ISeriesDocument>({
   hasTeams: { type: Boolean, default: false },
   isFinished: { type: Boolean, default: false },
   riderCategoryRule: { type: String, enum: RIDER_CATEGORIES_RULE_TYPES },
+  requiredForGeneralRule: { type: String, enum: REQUIRED_FOR_GENERAL_RULE_TYPES },
   logoFileInfo: { type: FileMetadataSchema },
   mission: { type: String },
   name: { type: String, required: true },

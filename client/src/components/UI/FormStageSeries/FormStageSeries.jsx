@@ -18,7 +18,10 @@ import styles from './FormStageSeries.module.css';
  * @param {Boolean} props.loading - Дата старта Эвента.
  */
 const FormStageSeries = forwardRef(
-  ({ stage, stages = [], setTrigger, setStageForEdit, loading, setLoading }, ref) => {
+  (
+    { stage, stages = [], setTrigger, setStageForEdit, loading, setLoading, requiredForGeneralRule },
+    ref
+  ) => {
     const dispatch = useDispatch();
 
     const {
@@ -50,15 +53,25 @@ const FormStageSeries = forwardRef(
           )
         : undefined;
 
+      // При выбранном алгоритме серии обязательность этапов задаёт алгоритм,
+      // поэтому значение скрытого поля requiredForGeneral не берём из формы.
+      const requiredForGeneralValue = requiredForGeneralRule
+        ? stage.requiredForGeneral
+        : requiredForGeneral;
+
       const settings = targetStage
         ? {
             requiredForGeneral:
-              targetStage.requiredForGeneral ?? requiredForGeneral,
+              targetStage.requiredForGeneral ?? requiredForGeneralValue,
             includeResults: targetStage.includeResults ?? includeResults,
             disableTimeGapRule:
               targetStage.disableTimeGapRule ?? disableTimeGapRule,
           }
-        : { requiredForGeneral, includeResults, disableTimeGapRule };
+        : {
+            requiredForGeneral: requiredForGeneralValue,
+            includeResults,
+            disableTimeGapRule,
+          };
 
       if (targetStage) {
         const boolLabel = (value) => (value ? 'Да' : 'Нет');
@@ -66,9 +79,11 @@ const FormStageSeries = forwardRef(
         const isConfirmed = window.confirm(
           `Номер этапа изменяется на ${order}, к этому номеру уже добавлен заезд «${targetStage.name}».\n\n` +
             `Настройки текущего этапа будут заменены настройками этапа «${targetStage.name}»:\n` +
-            `• Обязательный этап для попадания в генеральный зачёт: ${boolLabel(
-              targetStage.requiredForGeneral
-            )}\n` +
+            (requiredForGeneralRule
+              ? ''
+              : `• Обязательный этап для попадания в генеральный зачёт: ${boolLabel(
+                  targetStage.requiredForGeneral
+                )}\n`) +
             `• Результаты учитываются: ${boolLabel(targetStage.includeResults)}\n` +
             `• Отключено правило одинакового времени для группового финиша: ${boolLabel(
               targetStage.disableTimeGapRule
@@ -132,15 +147,19 @@ const FormStageSeries = forwardRef(
         </div>
 
         <div className={styles.box__checkbox}>
-          <span>Обязательный этап для попадания в генеральный зачёт:</span>
-          <CheckboxRFH
-            register={register('requiredForGeneral')}
-            id={'requiredForGeneral-StageSeriesCard'}
-            loading={loading}
-            tooltip={
-              'Обязательно финишировать на этапе для попадания в генеральный зачёт. Очки/время могут не учитываться в ГК'
-            }
-          />
+          {!requiredForGeneralRule && (
+            <>
+              <span>Обязательный этап для попадания в генеральный зачёт:</span>
+              <CheckboxRFH
+                register={register('requiredForGeneral')}
+                id={'requiredForGeneral-StageSeriesCard'}
+                loading={loading}
+                tooltip={
+                  'Обязательно финишировать на этапе для попадания в генеральный зачёт. Очки/время могут не учитываться в ГК'
+                }
+              />
+            </>
+          )}
 
           <span>Учитывать результаты заезда в генеральном зачёте:</span>
           <CheckboxRFH

@@ -15,6 +15,7 @@ import { bans } from '../assets/ban.js';
 import { TTeamRole, TTeamSpecialization } from './team.types.js';
 import { TServiceMessageType } from './service-message.types.js';
 import { DISQUALIFICATION_LABELS, SERIES_TYPES } from '../assets/constants.js';
+import { TRequiredForGeneralRuleType } from '../assets/requiredForGeneralRules.js';
 import {
   TCategoriesWithRange,
   TFinishTimeClassification,
@@ -705,6 +706,7 @@ export type TSeries = {
   hasTeams: boolean; // Подсчет командного зачета.
   isFinished: boolean; // Флаг завершения серии.
   riderCategoryRule?: TRiderCategoryRuleType; // Типы правил пересчета таблиц, если изменилась категория радера после первого этапа (в последующих) серии.
+  requiredForGeneralRule?: TRequiredForGeneralRuleType; // Алгоритм выбора обязательных этапов для ГК; если не задан, используются флаги этапов requiredForGeneral.
   categoriesWithRange?: TCategoriesWithRange[]; // Категории в серии и правила их присвоения. Если нет, то категории по Звифту.
   racingScoreRange?: TRacingScoreRange[]; // Категоризация по рейтинговым очкам.
   logoFileInfo?: TFileMetadataForCloud; // Объект с URL логотипа (разные размеры).

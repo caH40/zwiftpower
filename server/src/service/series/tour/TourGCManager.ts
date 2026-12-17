@@ -5,6 +5,7 @@ import { AbstractBaseGCManager } from '../AbstractBaseGC.js';
 import { createRidersResults, createStagesForRider } from '../utils.js';
 import { getOrThrow } from '../../../utils/getOrThrow.js';
 import { SeriesClassificationRepository } from '../../../repositories/SeriesClassification.js';
+import { RequiredForGeneralRuleService } from '../requiredForGeneral/RequiredForGeneralRuleService.js';
 
 // types
 import {
@@ -26,6 +27,7 @@ import { TGCRiderStage, TRidersResults } from '../../../types/series.types.js';
 export class TourGCManager extends AbstractBaseGCManager {
   private seriesRepository: SeriesRepository;
   private gcRepository: SeriesClassificationRepository = new SeriesClassificationRepository();
+  private requiredForGeneralRuleService = new RequiredForGeneralRuleService();
 
   constructor(public seriesId: string) {
     super(seriesId);
@@ -44,6 +46,14 @@ export class TourGCManager extends AbstractBaseGCManager {
     // Список обязательных этапов для расчета генеральной классификации, отфильтрованный от дублей.
     const stageOrders = this.getStageOrders(seriesDB.stages);
 
+    // Группы обязательных этапов: по алгоритму серии или по карточкам этапов.
+    const requiredStageGroups = this.requiredForGeneralRuleService.getRequiredStageGroups({
+      rule: seriesDB.requiredForGeneralRule,
+      organizerId: String(seriesDB.organizer),
+      scoringStageOrders: stageOrders.scoringStageOrders,
+      defaultRequiredStageOrders: stageOrders.requiredStageOrders,
+    });
+
     // Для типа «Серия заездов» классификация строится по сумме очков.
     const isPoints = this.isPointsClassification(seriesDB.type);
 
@@ -51,7 +61,7 @@ export class TourGCManager extends AbstractBaseGCManager {
     const riderResults = await createRidersResults(this.seriesId);
 
     // Создание генеральной классификации серии заездов.
-    const gc = this.createGC(riderResults, stageOrders, isPoints);
+    const gc = this.createGC(riderResults, stageOrders, isPoints, requiredStageGroups);
 
     // Установка финишных гэпов (разрывов между участниками).
     const finishGaps = new FinishGaps();
@@ -85,7 +95,8 @@ export class TourGCManager extends AbstractBaseGCManager {
   private createGC = (
     ridersResults: TRidersResults,
     stageOrders: TAllStageOrders,
-    isPoints: boolean
+    isPoints: boolean,
+    requiredStageGroups: number[][]
   ): TGCForSave[] => {
     // Преобразуем Map в массив и обрабатываем каждого райдера.
     const gc = [...ridersResults].map(([profileId, { results }]) => {
@@ -98,10 +109,10 @@ export class TourGCManager extends AbstractBaseGCManager {
       let stagesCompleted = 0;
       const disqualification: Partial<TDisqualification> | null = {};
 
-      // Коллекция обязательных этапов, в которых необходимо финишировать.
-      const requiredStages = new Set(stageOrders.requiredStageOrders);
+      // Номера этапов, которые райдер завершил (или по которым есть результат вне зачета ГК).
+      const completedStageOrders: number[] = [];
 
-      // Расчет данных totalFinishPoints, totalTimeInMilliseconds и определение пропущенных этапов: requiredStages .
+      // Расчет данных totalFinishPoints, totalTimeInMilliseconds и определение пропущенных обязательных этапов.
       for (const result of results) {
         const stageOrder = result.order;
 
@@ -109,8 +120,8 @@ export class TourGCManager extends AbstractBaseGCManager {
         const needCount = stageOrders.scoringStageOrders.includes(stageOrder);
 
         if (!needCount) {
-          // Удаляем этап из списка обязательных, если он был пройден.
-          requiredStages.delete(stageOrder);
+          // Этап засчитывается как пройденный для обязательных этапов, даже если его результаты не в ГК.
+          completedStageOrders.push(stageOrder);
 
           continue;
         }
@@ -128,8 +139,7 @@ export class TourGCManager extends AbstractBaseGCManager {
         // Учитываем только завершённые этапы.
         if (!result.disqualification) {
           stagesCompleted++;
-          // Удаляем этап из обязательных, если он был пройден.
-          requiredStages.delete(stageOrder);
+          completedStageOrders.push(stageOrder);
         } else {
           disqualification.label = result.disqualification.label;
           disqualification.reason = `${result.disqualification.reason}. Установлена на ${result.order} этапе`;
@@ -143,12 +153,23 @@ export class TourGCManager extends AbstractBaseGCManager {
         results,
       });
 
+      // Группы обязательных этапов, которые райдер не завершил ни одним этапом из группы.
+      const missedGroups = this.requiredForGeneralRuleService.getUnfinishedRequiredStageGroups(
+        requiredStageGroups,
+        completedStageOrders
+      );
+
       // Если остались обязательные этапы, в которых не участвовали — дисквалификация.
-      if (requiredStages.size > 0 && !disqualification?.label) {
-        const sortedSkipped = [...requiredStages].sort((a, b) => a - b);
-        disqualification.reason = `Не завершены обязательные этапы: ${sortedSkipped.join(
-          ', '
-        )}.`;
+      if (missedGroups.length > 0 && !disqualification?.label) {
+        const sortedGroups = missedGroups
+          .map((group) => [...group].sort((a, b) => a - b))
+          .sort((a, b) => a[0] - b[0]);
+        const isEveryGroupSingle = sortedGroups.every((group) => group.length === 1);
+        disqualification.reason = isEveryGroupSingle
+          ? `Не завершены обязательные этапы: ${sortedGroups.flat().join(', ')}.`
+          : `Не завершены обязательные этапы: ${sortedGroups
+              .map((group) => group.join(' или '))
+              .join('; ')}.`;
         disqualification.label = 'MRS';
       }
 

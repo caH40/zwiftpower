@@ -18,7 +18,12 @@ const cx = cn.bind(styles);
  * @param {Object} props - Пропсы компонента.
  * @param {Boolean} props.setTrigger - Триггер повторного для запроса (обновления) данных для формы и списка Эвентов.
  */
-export default function StagesSeriesEdit({ setTrigger, stages, seriesId }) {
+export default function StagesSeriesEdit({
+  setTrigger,
+  stages,
+  seriesId,
+  requiredForGeneralRule,
+}) {
   const [loading, setLoading] = useState(false);
   const [stageForEdit, setStageForEdit] = useState();
 
@@ -105,6 +110,7 @@ export default function StagesSeriesEdit({ setTrigger, stages, seriesId }) {
             connected={duplicateStageNumber.includes(stage.order)}
             disableTimeGapRule={stage.disableTimeGapRule}
             requiredForGeneral={stage.requiredForGeneral}
+            requiredForGeneralRule={requiredForGeneralRule}
           />
         ))}
       </div>
@@ -119,6 +125,7 @@ export default function StagesSeriesEdit({ setTrigger, stages, seriesId }) {
           setLoading={setLoading}
           setTrigger={setTrigger}
           ref={formRef}
+          requiredForGeneralRule={requiredForGeneralRule}
         />
       )}
 

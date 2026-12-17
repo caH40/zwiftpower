@@ -82,6 +82,12 @@ routerOrganizer.patch('/series/stages', authOrganizer, seriesController.patchSta
 
 // Таблицы начисления очков за занятое место.
 routerOrganizer.get('/points-tables', authOrganizer, pointsTableController.getAll);
+// Алгоритмы выбора обязательных этапов серии для генеральной классификации.
+routerOrganizer.get(
+  '/required-for-general-rules',
+  authOrganizer,
+  seriesController.getRequiredForGeneralRules
+);
 routerOrganizer.post('/points-tables', authOrganizer, pointsTableController.create);
 routerOrganizer.put(
   '/points-tables/:tableId',

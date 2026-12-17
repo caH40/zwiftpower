@@ -17,9 +17,10 @@ export class SeriesRepository {
    * По seriesId получение данных name,stages.
    */
   getStageIds = async (seriesId: string) => {
-    return NSeriesModel.findOne({ _id: seriesId }, { _id: 0, name: 1, stages: 1, type: 1 }).lean<
-      Pick<TSeries, 'name' | 'stages' | 'type'>
-    >();
+    return NSeriesModel.findOne(
+      { _id: seriesId },
+      { _id: 0, name: 1, stages: 1, type: 1, organizer: 1, requiredForGeneralRule: 1 }
+    ).lean<Pick<TSeries, 'name' | 'stages' | 'type' | 'organizer' | 'requiredForGeneralRule'>>();
   };
 
   getById = async (seriesId: string) => {

@@ -31,12 +31,17 @@ import {
 } from '../../types/types.interface.js';
 import { SeriesStageProtocolManager } from './SeriesStageProtocolManager.js';
 import { GCProviderFactory } from './GCProviderFactory.js';
+import {
+  RequiredForGeneralRuleService,
+  TRequiredForGeneralRuleOption,
+} from './requiredForGeneral/RequiredForGeneralRuleService.js';
 
 /**
  * Класс работы с Серией заездов для Организаторов.
  */
 export class SeriesOrganizerService {
   private imagesService: ImagesService;
+  private requiredForGeneralRuleService = new RequiredForGeneralRuleService();
 
   entityName: entityForFileSuffix;
   constructor() {
@@ -169,12 +174,14 @@ export class SeriesOrganizerService {
     logoFile,
     posterFile,
     riderCategoryRule,
+    requiredForGeneralRule,
     finishTimeLimitOnStage,
     timeGapThresholdSeconds,
     racePointsTable,
   }: SeriesDataFromClientForCreateFull): Promise<TResponseService<null>> {
     const { shortName } = await this.checkOrganizer(organizerId);
     await this.checkRacePointsTable(racePointsTable, organizerId);
+    this.requiredForGeneralRuleService.validate(requiredForGeneralRule, organizerId);
 
     // Создание уникального названия для url.
     const urlSlug = slugify(`${shortName}-${name}-${getDateSuffix()}`, {
@@ -208,6 +215,7 @@ export class SeriesOrganizerService {
       dateEnd: setEndOfDay(dateEnd),
       useStageResults,
       riderCategoryRule,
+      requiredForGeneralRule: requiredForGeneralRule ?? null,
       racePointsTable: racePointsTable ?? null,
       finishTimeLimitOnStage,
       timeGapThresholdSeconds,
@@ -248,12 +256,14 @@ export class SeriesOrganizerService {
     posterFile,
     seriesId,
     riderCategoryRule,
+    requiredForGeneralRule,
     finishTimeLimitOnStage,
     timeGapThresholdSeconds,
     racePointsTable,
   }: SeriesDataFromClientForCreateFull): Promise<TResponseService<null>> {
     const { shortName } = await this.checkOrganizer(organizerId);
     await this.checkRacePointsTable(racePointsTable, organizerId);
+    this.requiredForGeneralRuleService.validate(requiredForGeneralRule, organizerId);
 
     // !!! При изменённом name после редактирования Серии urlSlug не изменяется и остается первоначальным.
 
@@ -287,6 +297,7 @@ export class SeriesOrganizerService {
       useStageResults,
       dateEnd: setEndOfDay(dateEnd),
       riderCategoryRule,
+      requiredForGeneralRule: requiredForGeneralRule ?? null,
       racePointsTable: racePointsTable ?? null,
       finishTimeLimitOnStage,
       timeGapThresholdSeconds,
@@ -301,10 +312,20 @@ export class SeriesOrganizerService {
       ...(posterFileInfo && { posterFileInfo }),
     };
 
+    // Алгоритм выбора обязательных этапов до сохранения — для пересчёта ГК при его изменении.
+    const previousRequiredForGeneralRule = seriesDB.requiredForGeneralRule ?? null;
+
     Object.assign(seriesDB, updateFields);
 
     // Сохранение Серии в БД.
     await seriesDB.save();
+
+    // При изменении алгоритма выбора обязательных этапов пересчитываем генеральную классификацию.
+    if (previousRequiredForGeneralRule !== (requiredForGeneralRule ?? null)) {
+      const gcProvider = new GCProviderFactory(String(seriesId));
+      const gcHandler = gcProvider.getHandler(seriesDB.type);
+      await gcHandler.update();
+    }
 
     return { data: null, message: `Обновлены данные Серии "${name}"!` };
   }
@@ -492,6 +513,15 @@ export class SeriesOrganizerService {
         `Не найден привязываемый Эвент к Серии с _id:${stage.event}. Но Эвент был добавлен к Серии!`
       );
     }
+  };
+
+  /**
+   * Доступные организатору алгоритмы выбора обязательных этапов для генеральной классификации.
+   */
+  public getRequiredForGeneralRules = (
+    organizerId: Types.ObjectId
+  ): TRequiredForGeneralRuleOption[] => {
+    return this.requiredForGeneralRuleService.getAvailableRules(organizerId);
   };
 
   /**

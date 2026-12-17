@@ -51,6 +51,7 @@ export default function OrganizerSeriesCurrentEdit() {
         setTrigger={setTrigger}
         stages={seriesOne.stages}
         seriesId={seriesOne._id}
+        requiredForGeneralRule={seriesOne.requiredForGeneralRule}
       />
     ),
   };
