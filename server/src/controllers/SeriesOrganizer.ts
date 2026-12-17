@@ -3,8 +3,11 @@ import mongoose, { Types } from 'mongoose';
 
 import { handleErrorInController } from '../errors/error.js';
 import { SeriesOrganizerService } from '../service/series/SeriesOrganizer.js';
-import { Organizer } from '../Model/Organizer.js';
 import { SeriesDataZSchema } from '../utils/deserialization/series/series-data.js';
+import {
+  getRequestedOrganizerId,
+  resolveOrganizerId,
+} from '../service/organizer/access.js';
 
 // types
 import {
@@ -35,7 +38,7 @@ export class SeriesOrganizerController {
       const { userId } = req.params;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       // Вызов сервиса.
       const response = await this.seriesService.getAll(organizerId);
@@ -59,7 +62,7 @@ export class SeriesOrganizerController {
       const { userId, seriesId } = req.params;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       // Вызов сервиса.
       const response = await this.seriesService.get({ seriesId, organizerId });
@@ -83,7 +86,7 @@ export class SeriesOrganizerController {
       const { userId } = req.params;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       // Получение файлов изображений, если они есть.
       const files = req.files as { [fieldname: string]: Express.Multer.File[] };
@@ -122,7 +125,7 @@ export class SeriesOrganizerController {
       const { userId } = req.params;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       // Получение файлов изображений, если они есть.
       const files = req.files as { [fieldname: string]: Express.Multer.File[] };
@@ -164,7 +167,7 @@ export class SeriesOrganizerController {
       const { userId } = req.params;
 
       // Проверка, что запрос происходит от Организатора.
-      await this.checkOrganizer(userId);
+      await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       const { seriesId } = req.body;
 
@@ -199,7 +202,7 @@ export class SeriesOrganizerController {
       const { seriesId, stage, action } = req.body;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       // Проверка, что запрос происходит от Организатора.
       await this.checkEditedSeries(seriesId, organizerId);
@@ -231,7 +234,7 @@ export class SeriesOrganizerController {
       const { seriesId, stage } = req.body;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       // Проверка, что запрос происходит от Организатора.
       await this.checkEditedSeries(seriesId, organizerId);
@@ -272,21 +275,11 @@ export class SeriesOrganizerController {
   /**
    * Проверка, что запрос происходит от Организатора.
    */
-  public async checkOrganizer(userId: string): Promise<Types.ObjectId> {
-    // Проверка, что userId является валидным ObjectId.
-    if (!mongoose.isValidObjectId(userId)) {
-      throw new Error(`userId: "${userId}" НЕ является валидным ObjectId`);
-    }
-    // Проверка, что запрос происходит от Организатора.
-    const organizerDB = await Organizer.findOne({ creator: userId }, { _id: true }).lean<{
-      _id: Types.ObjectId;
-    }>();
-
-    if (!organizerDB) {
-      throw new Error('Вы не являетесь организатором заездов!');
-    }
-
-    return organizerDB._id;
+  public async checkOrganizer(
+    userId: string,
+    requestedOrganizerId?: string
+  ): Promise<Types.ObjectId> {
+    return resolveOrganizerId({ userId, requestedOrganizerId });
   }
 
   /**

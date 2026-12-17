@@ -1,4 +1,4 @@
-import { ObjectId, Types } from 'mongoose';
+import { ObjectId } from 'mongoose';
 import { Request, Response } from 'express';
 
 import { handleAndLogError, handleErrorInController } from '../errors/error.js';
@@ -27,6 +27,10 @@ import {
 import { postOrganizersService } from '../service/admin/organizer.js';
 import { OrganizerDataZSchema } from '../utils/deserialization/organizer-data.js';
 import { TPutOrganizerMain } from '../types/http.interface.js';
+import {
+  getRequestedOrganizerId,
+  resolveOrganizerId,
+} from '../service/organizer/access.js';
 
 /**
  * Контроллер данных Организатора при запросе модератором.
@@ -76,17 +80,13 @@ export async function putOrganizerBotZwift(req: Request, res: Response) {
       throw new Error('Нет organizerId!');
     }
 
-    // Проверка, что пользователь имеет доступ к организатору.
-    const organizerDB = await Organizer.findOne({ creator: userId }, { _id: true }).lean<{
-      _id: ObjectId;
-    }>();
+    // Проверка, что organizerId, который пришел с клиента, совпадает с доступным организатором.
+    const resolvedOrganizerId = await resolveOrganizerId({
+      userId,
+      requestedOrganizerId: getRequestedOrganizerId(req),
+    });
 
-    if (!organizerDB) {
-      return res.status(404).json({ message: 'Организатор не найден!' });
-    }
-
-    // Проверка, что organizerId, который пришел с клиента, совпадает с id организатора в БД.
-    if (organizerId !== String(organizerDB._id)) {
+    if (organizerId !== String(resolvedOrganizerId)) {
       return res.status(403).json({ message: 'У вас нет доступа к этому организатору!' });
     }
 
@@ -117,8 +117,13 @@ export async function getOrganizerBotZwift(req: Request, res: Response) {
   try {
     const { userId } = req.params;
 
-    // Вызов сервиса для добавления/обновления данных бота
-    const response = await getOrganizerBotZwiftService({ creatorId: userId });
+    const organizerId = await resolveOrganizerId({
+      userId,
+      requestedOrganizerId: getRequestedOrganizerId(req),
+    });
+
+    // Вызов сервиса для получения данных бота.
+    const response = await getOrganizerBotZwiftService({ organizerId: String(organizerId) });
 
     // Возврат успешного ответа
     return res.status(200).json(response);
@@ -222,13 +227,15 @@ export async function deleteClubsZwift(req: Request, res: Response) {
       throw new Error('Нет clubId!');
     }
 
-    // Проверка, что пользователь имеет доступ к организатору.
-    const organizerDB = await Organizer.findOne({ creator: userId }, { _id: true }).lean<{
-      _id: ObjectId;
-    }>();
+    // Проверка, что пользователь (или админ) имеет доступ к организатору.
+    const organizerId = await resolveOrganizerId({
+      userId,
+      requestedOrganizerId: getRequestedOrganizerId(req),
+    });
+
     // Проверка, что пользователь является Организатором и добавлял удаляемый клуб.
     const clubDB = await Club.findOne(
-      { id: clubId, organizer: organizerDB?._id },
+      { id: clubId, organizer: organizerId },
       { _id: true }
     ).lean<{
       _id: ObjectId;
@@ -264,17 +271,14 @@ export async function getClubZwift(req: Request, res: Response) {
       throw new Error('Нет clubId!');
     }
 
-    // Проверка, что пользователь имеет доступ к организатору.
-    const organizerDB = await Organizer.findOne({ creator: userId }, { _id: true }).lean<{
-      _id: ObjectId;
-    }>();
-
-    if (!organizerDB) {
-      throw new Error('Не найден Организатор для вашей учётной записи!');
-    }
+    // Проверка, что пользователь (или админ) имеет доступ к организатору.
+    const organizerId = await resolveOrganizerId({
+      userId,
+      requestedOrganizerId: getRequestedOrganizerId(req),
+    });
 
     // Вызов сервиса.
-    const response = await getClubZwiftService({ clubId, organizerId: organizerDB._id });
+    const response = await getClubZwiftService({ clubId, organizerId });
 
     // Возврат успешного ответа.
     return res.status(200).json(response);
@@ -294,6 +298,7 @@ export async function getClubZwift(req: Request, res: Response) {
 export async function postClubsZwift(req: Request, res: Response) {
   try {
     const { club, organizerId } = req.body;
+    const { userId } = req.params;
 
     if (!club) {
       throw new Error('Нет данных club!');
@@ -301,6 +306,16 @@ export async function postClubsZwift(req: Request, res: Response) {
 
     if (!organizerId) {
       throw new Error('Нет organizerId!');
+    }
+
+    // Проверка, что клуб добавляется доступному организатору (своему или выбранному админом).
+    const resolvedOrganizerId = await resolveOrganizerId({
+      userId,
+      requestedOrganizerId: getRequestedOrganizerId(req),
+    });
+
+    if (organizerId !== String(resolvedOrganizerId)) {
+      return res.status(403).json({ message: 'У вас нет доступа к этому организатору!' });
     }
 
     // Вызов сервиса.
@@ -423,12 +438,13 @@ export async function putOrganizerMain(req: Request, res: Response) {
       'logoFile' | 'posterFile'
     >;
 
-    // Проверка, что изменяет данные Организатора сам создатель Организатора.
-    const organizerDB = await Organizer.findOne({ creator: creatorId }, { _id: true }).lean<{
-      _id: Types.ObjectId;
-    }>();
+    // Проверка, что данные изменяет создатель Организатора или админ, выбравший организатора.
+    const organizerId = await resolveOrganizerId({
+      userId: creatorId,
+      requestedOrganizerId: getRequestedOrganizerId(req),
+    });
 
-    if (!organizerDB || String(organizerDB._id) !== deserializedOrganizerData.organizerId) {
+    if (String(organizerId) !== deserializedOrganizerData.organizerId) {
       throw new Error('У вас нет прав для редактирования данных этого Организатора!');
     }
 

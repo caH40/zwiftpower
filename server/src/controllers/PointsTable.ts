@@ -1,9 +1,12 @@
 import mongoose, { Types } from 'mongoose';
 import { Request, Response } from 'express';
 
-import { Organizer } from '../Model/Organizer.js';
 import { RacePointsTableService } from '../service/RacePointsTableService.js';
 import { handleErrorInController } from '../errors/error.js';
+import {
+  getRequestedOrganizerId,
+  resolveOrganizerId,
+} from '../service/organizer/access.js';
 
 // types
 import { TRacePointsRule } from '../types/points.types.js';
@@ -26,7 +29,10 @@ export class PointsTableController {
    */
   public getAll = async (req: Request, res: Response): Promise<Response | void> => {
     try {
-      const organizerId = await this.getOrganizerId(req.params.userId);
+      const organizerId = await this.getOrganizerId(
+        req.params.userId,
+        getRequestedOrganizerId(req)
+      );
       const tables = await this.pointsTableService.getAll(organizerId);
 
       return res.status(200).json({ tables });
@@ -40,7 +46,10 @@ export class PointsTableController {
    */
   public create = async (req: Request, res: Response): Promise<Response | void> => {
     try {
-      const organizerId = await this.getOrganizerId(req.params.userId);
+      const organizerId = await this.getOrganizerId(
+        req.params.userId,
+        getRequestedOrganizerId(req)
+      );
       const data = this.parseBody(req.body);
 
       const table = await this.pointsTableService.create(organizerId, data);
@@ -56,7 +65,10 @@ export class PointsTableController {
    */
   public update = async (req: Request, res: Response): Promise<Response | void> => {
     try {
-      const organizerId = await this.getOrganizerId(req.params.userId);
+      const organizerId = await this.getOrganizerId(
+        req.params.userId,
+        getRequestedOrganizerId(req)
+      );
       const tableId = this.checkTableId(req.params.tableId);
       const data = this.parseBody(req.body);
 
@@ -77,7 +89,10 @@ export class PointsTableController {
    */
   public delete = async (req: Request, res: Response): Promise<Response | void> => {
     try {
-      const organizerId = await this.getOrganizerId(req.params.userId);
+      const organizerId = await this.getOrganizerId(
+        req.params.userId,
+        getRequestedOrganizerId(req)
+      );
       const tableId = this.checkTableId(req.params.tableId);
 
       const isDeleted = await this.pointsTableService.delete(organizerId, tableId);
@@ -95,20 +110,11 @@ export class PointsTableController {
   /**
    * Проверка, что пользователь является организатором, и получение его _id.
    */
-  private getOrganizerId = async (userId?: string): Promise<Types.ObjectId> => {
-    if (!userId || !mongoose.isValidObjectId(userId)) {
-      throw new Error('Не получен идентификатор организатора');
-    }
-
-    const organizer = await Organizer.findOne({ creator: userId }, { _id: true }).lean<{
-      _id: Types.ObjectId;
-    }>();
-
-    if (!organizer) {
-      throw new Error('Вы не являетесь организатором заездов!');
-    }
-
-    return organizer._id;
+  private getOrganizerId = async (
+    userId?: string,
+    requestedOrganizerId?: string
+  ): Promise<Types.ObjectId> => {
+    return resolveOrganizerId({ userId, requestedOrganizerId });
   };
 
   /**

@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 import { serverExpress } from '../../config/environment';
-import { lsAccessToken } from '../../constants/localstorage';
+import { lsAccessToken, lsAdminOrganizerId } from '../../constants/localstorage';
 import { setItem } from '../../utils/safeStorage';
 
 export const myAxios = axios.create({
@@ -12,6 +12,13 @@ export const myAxios = axios.create({
 
 myAxios.interceptors.request.use((config) => {
   config.headers.Authorization = ` Bearer ${localStorage.getItem(lsAccessToken)}`;
+
+  // Организатор, выбранный админом в кабинете (сервер проверяет роль admin).
+  const adminOrganizerId = localStorage.getItem(lsAdminOrganizerId);
+  if (adminOrganizerId) {
+    config.headers['X-Organizer-Id'] = adminOrganizerId;
+  }
+
   return config;
 });
 

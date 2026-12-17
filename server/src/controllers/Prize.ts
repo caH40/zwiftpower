@@ -2,7 +2,7 @@ import mongoose, { Types } from 'mongoose';
 import { Request, Response } from 'express';
 
 import { handleErrorInController } from '../errors/error.js';
-import { Organizer } from '../Model/Organizer.js';
+import { getRequestedOrganizerId, resolveOrganizerId } from '../service/organizer/access.js';
 import { PrizeService } from '../service/Prize.js';
 import { PrizeNotificationsService } from '../service/PrizeNotifications.js';
 import {
@@ -48,7 +48,7 @@ export class PrizeController {
       const { userId } = req.params;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       const response = await this.prizeService.getAll({ organizerId });
 
@@ -145,7 +145,7 @@ export class PrizeController {
       const { userId } = req.params;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       const result = PrizeCreateZSchema.safeParse(req.body);
 
@@ -180,7 +180,7 @@ export class PrizeController {
       const { userId, prizeId } = req.params;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       this.checkPrizeId(prizeId);
 
@@ -211,7 +211,7 @@ export class PrizeController {
       const { userId, prizeId } = req.params;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       this.checkPrizeId(prizeId);
 
@@ -243,7 +243,7 @@ export class PrizeController {
       const { userId, prizeId } = req.params;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       this.checkPrizeId(prizeId);
 
@@ -267,7 +267,7 @@ export class PrizeController {
       const { userId, prizeId } = req.params;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       this.checkPrizeId(prizeId);
 
@@ -291,7 +291,7 @@ export class PrizeController {
       const { userId, prizeId } = req.params;
 
       // Проверка, что запрос происходит от Организатора.
-      const organizerId = await this.checkOrganizer(userId);
+      const organizerId = await this.checkOrganizer(userId, getRequestedOrganizerId(req));
 
       this.checkPrizeId(prizeId);
 
@@ -306,20 +306,11 @@ export class PrizeController {
   /**
    * Проверка, что запрос происходит от Организатора.
    */
-  private checkOrganizer = async (userId: string): Promise<Types.ObjectId> => {
-    if (!mongoose.isValidObjectId(userId)) {
-      throw new Error(`userId: "${userId}" НЕ является валидным ObjectId`);
-    }
-
-    const organizerDB = await Organizer.findOne({ creator: userId }, { _id: true }).lean<{
-      _id: Types.ObjectId;
-    }>();
-
-    if (!organizerDB) {
-      throw new Error('Вы не являетесь организатором заездов!');
-    }
-
-    return organizerDB._id;
+  private checkOrganizer = async (
+    userId: string,
+    requestedOrganizerId?: string
+  ): Promise<Types.ObjectId> => {
+    return resolveOrganizerId({ userId, requestedOrganizerId });
   };
 
   /**

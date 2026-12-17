@@ -7,6 +7,7 @@ import {
 } from '../utils/deserialization/seriesResultsController.js';
 import { CategoryZSchema } from '../utils/deserialization/series/category.js';
 import { SeriesOrganizerController } from './SeriesOrganizer.js';
+import { getRequestedOrganizerId } from '../service/organizer/access.js';
 import { SeriesStageProtocolManager } from '../service/series/SeriesStageProtocolManager.js';
 import { SeriesGCManager } from '../service/series/SeriesGCManager.js';
 import { SeriesCategoryService } from '../service/series/category/SeriesCategory.js';
@@ -93,7 +94,7 @@ export class SeriesStageProtocolManagerController {
 
       // Проверка, что запрос происходит от Организатора.
       const seriesController = new SeriesOrganizerController();
-      await seriesController.checkOrganizer(moderator);
+    await seriesController.checkOrganizer(moderator, getRequestedOrganizerId(req));
 
       // Вызов сервиса.
       const categoryService = new SeriesCategoryService(seriesId);
@@ -132,7 +133,7 @@ export class SeriesStageProtocolManagerController {
 
       // Проверка, что запрос происходит от Организатора.
       const seriesController = new SeriesOrganizerController();
-      await seriesController.checkOrganizer(moderator);
+    await seriesController.checkOrganizer(moderator, getRequestedOrganizerId(req));
 
       // Вызов сервиса.
       const timePenaltyService = new SeriesTimePenalty();
@@ -168,7 +169,7 @@ export class SeriesStageProtocolManagerController {
 
       // Проверка, что запрос происходит от Организатора.
       const seriesController = new SeriesOrganizerController();
-      await seriesController.checkOrganizer(result.data.userId);
+    await seriesController.checkOrganizer(result.data.userId, getRequestedOrganizerId(req));
 
       const { userId: moderatorId, ...newResult } = result.data;
 
@@ -202,7 +203,7 @@ export class SeriesStageProtocolManagerController {
 
       // Проверка, что запрос происходит от Организатора.
       const seriesController = new SeriesOrganizerController();
-      await seriesController.checkOrganizer(result.data.userId);
+    await seriesController.checkOrganizer(result.data.userId, getRequestedOrganizerId(req));
 
       // Вызов сервиса.
       const seriesAddStageResult = new SeriesDeleteStageResult();
@@ -234,7 +235,7 @@ export class SeriesStageProtocolManagerController {
 
       // Проверка, что запрос происходит от Организатора.
       const seriesController = new SeriesOrganizerController();
-      await seriesController.checkOrganizer(result.data.userId);
+    await seriesController.checkOrganizer(result.data.userId, getRequestedOrganizerId(req));
 
       // Вызов сервиса.
       const seriesDisqualification = new SeriesDisqualification();
@@ -266,7 +267,7 @@ export class SeriesStageProtocolManagerController {
 
       // Проверка, что запрос происходит от Организатора.
       const seriesController = new SeriesOrganizerController();
-      await seriesController.checkOrganizer(result.data.userId);
+    await seriesController.checkOrganizer(result.data.userId, getRequestedOrganizerId(req));
 
       // Вызов сервиса.
       const seriesDisqualification = new SeriesDisqualification();

@@ -2,6 +2,30 @@
   min-height: calc(100vh - 60px);
   margin-bottom: 15px;
 }
+
+/* Блок открытия кабинета выбранного организатора (админ). */
+.cabinet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+.cabinet__label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.cabinet__select {
+  min-width: 200px;
+  padding: 0.4em 0.8em;
+  font-family: 'Roboto';
+  font-size: 14px;
+  border: 1px solid var(--color-blue-main);
+  border-radius: 0.4em;
+  background-color: var(--color-text-main);
+  color: var(--color-text-dark);
+  cursor: pointer;
+}
 .button__right {
   text-align: right;
   margin-bottom: 25px;

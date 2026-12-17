@@ -10,6 +10,7 @@ import {
 import { getResultsService } from '../service/race/results.js';
 import { handleAndLogError, handleErrorInController } from '../errors/error.js';
 import { checkModeratorClub } from '../service/moderator-club.js';
+import { getRequestedOrganizerId } from '../service/organizer/access.js';
 import { eventParamsDto } from '../dto/eventParams.dto.js';
 import { getNextWeekRacesService } from '../service/race/events_list/next-week.js';
 import { SeriesOrganizerController } from './SeriesOrganizer.js';
@@ -279,7 +280,10 @@ export async function getEventsForSeries(req: Request, res: Response) {
 
     // Проверка, что запрос происходит от Организатора.
     const seriesController = new SeriesOrganizerController();
-    const organizerId = await seriesController.checkOrganizer(userId);
+    const organizerId = await seriesController.checkOrganizer(
+      userId,
+      getRequestedOrganizerId(req)
+    );
 
     // Вызов сервиса.
     const response = await getEventsForSeriesService({ organizerId });

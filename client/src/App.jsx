@@ -37,6 +37,8 @@ function App() {
   const { status } = useSelector((state) => state.checkAuth);
   const { hasAuth, isAdmin, isClubModerator } = useUserRole();
   const user = useSelector((state) => state.checkAuth.value.user);
+  // Организатор, выбранный админом для работы в кабинете организатора.
+  const adminOrganizerId = useSelector((state) => state.adminOrganizer.organizerId);
 
   const location = useLocation();
   sendMetrika('hit', location.pathname);
@@ -50,6 +52,23 @@ function App() {
     <Route path={path} element={<Navigate to="/403" replace />} />
   );
 
+  // Маршруты кабинета организатора: свой организатор или выбранный админом.
+  const getOrganizerRoutes = () => {
+    if (isAdmin && adminOrganizerId) {
+      return OrganizerRoute(adminOrganizerId);
+    }
+
+    if (user.organizer) {
+      return OrganizerRoute(user.organizer);
+    }
+
+    if (isAdmin) {
+      return <Route path="/organizer/*" element={<Navigate to="/admin/organizer" replace />} />;
+    }
+
+    return navigateTo403('/organizer/*');
+  };
+
   return (
     <Routes>
       <Route path="/" element={<MainLayer />}>
@@ -60,7 +79,7 @@ function App() {
         <Route path="/403" element={<ForbiddenPage />} />
         {isAdmin ? AdminRoute(isAdmin) : navigateTo403('/admin/*')}
         {hasAuth && <Route path="/organizer/create" element={<OrganizerCreate />} />}
-        {user.organizer ? OrganizerRoute(user.organizer) : navigateTo403('/organizer/*')}
+        {getOrganizerRoutes()}
         {ModeratorClubRoute({ isClubModerator })}
         {ResultsRoute()}
         {ScheduleRouteRoute()}

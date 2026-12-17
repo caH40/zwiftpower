@@ -63,6 +63,7 @@ export const RACE_SERIES_CATEGORIES = [
   'A',
   'BPlus',
   'B',
+  'CPlus',
   'C',
   'D',
   'E',
@@ -72,4 +73,4 @@ export const RACE_SERIES_CATEGORIES = [
   'WD',
 ];
 export const ZWIFT_CATEGORIES = ['A', 'B', 'C', 'D', 'E'];
-export const plusCategories = { APlus: 'A+', BPlus: 'B+' };
+export const plusCategories = { APlus: 'A+', BPlus: 'B+', CPlus: 'C+' };

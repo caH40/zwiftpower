@@ -45,3 +45,8 @@ export const lsPrefixSegment = `${prefixSite}segment-`;
 export const lsNotificationVolume = `${prefixSite}notificationVolume`;
 
 export const lsTeamRiderResults = `${prefixSite}teamRiderResults`;
+
+/**
+ * _id организатора, выбранного админом для работы в кабинете организатора.
+ */
+export const lsAdminOrganizerId = `${prefixSite}adminOrganizerId`;

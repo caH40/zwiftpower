@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongoose';
+import { ObjectId, Types } from 'mongoose';
 
 import { Club } from '../../Model/Club.js';
 import { TResponseService } from '../../types/http.interface.js';
@@ -87,7 +87,7 @@ export async function getClubZwiftService({
   organizerId,
 }: {
   clubId: string;
-  organizerId: ObjectId;
+  organizerId: Types.ObjectId;
 }): Promise<TResponseService<ClubZwift>> {
   // Получение токена организатора.
   const token = await getValidAccessToken({

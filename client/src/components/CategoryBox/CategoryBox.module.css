@@ -26,6 +26,9 @@
 .C {
   background-color: var(--catC);
 }
+.CPlus {
+  background-color: var(--catCPlus);
+}
 .D {
   background-color: var(--catD);
 }
