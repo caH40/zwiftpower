@@ -219,31 +219,34 @@ thead .wins {
   background: rgb(252, 131, 61);
 }
 .APlus {
-  background: #000000;
+  background: var(--catAPlus);
 }
 .A {
-  background: #dc4119;
+  background: var(--catA);
 }
 .B {
-  background: #58c34e;
+  background: var(--catB);
 }
 .C {
-  background: #3ec0e9;
+  background: var(--catC);
 }
 .D {
-  background: #fccf0b;
+  background: var(--catD);
 }
 .E {
-  background: #943e5e;
+  background: var(--catE);
 }
 .W {
-  background: #9422ae;
+  background: var(--catW);
 }
 .WA {
-  background: #9422ae;
+  background: var(--catWA);
 }
 .WB {
-  background: #9422ae;
+  background: var(--catWB);
+}
+.WC {
+  background: var(--catWC);
 }
 .boxValue {
   text-align: center;

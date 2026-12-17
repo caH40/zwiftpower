@@ -44,6 +44,9 @@
 .WB {
   background-color: var(--catWB);
 }
+.WC {
+  background-color: var(--catWC);
+}
 .T {
   background-color: var(--catT);
 }

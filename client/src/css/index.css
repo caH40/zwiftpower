@@ -110,8 +110,9 @@ select {
   --catD: rgb(252, 207, 11);
   --catE: #943e5e;
   --catW: #9422ae;
-  --catWA: #9422ae;
+  --catWA: #af29ce;
   --catWB: #9422ae;
+  --catWC: #751a8a;
   --catT: var(--color-blue-3);
 
   --focus-within: color-mix(in srgb, var(--color-blue-main), transparent 70%);

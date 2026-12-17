@@ -54,19 +54,19 @@
   margin-right: 5px;
 }
 .A {
-  background-color: #dc401920;
+  background-color: color-mix(in srgb, var(--catA) 12.5%, transparent);
 }
 .B {
-  background-color: #58c34e20;
+  background-color: color-mix(in srgb, var(--catB) 12.5%, transparent);
 }
 .C {
-  background-color: #3ec0e920;
+  background-color: color-mix(in srgb, var(--catC) 12.5%, transparent);
 }
 .D {
-  background-color: #fccf0b20;
+  background-color: color-mix(in srgb, var(--catD) 12.5%, transparent);
 }
 .E {
-  background-color: #943e5e20;
+  background-color: color-mix(in srgb, var(--catE) 12.5%, transparent);
 }
 .iA {
   background-color: var(--catA);
