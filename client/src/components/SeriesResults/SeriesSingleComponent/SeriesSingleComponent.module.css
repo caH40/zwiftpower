@@ -10,6 +10,11 @@
   gap: 10px;
 }
 
+/* Нижний отступ блока категорий сдвигал селект количества строк вниз при align-items: center. */
+.block__nav > div {
+  margin-bottom: 0;
+}
+
 .wrapper__wide {
   overflow-x: auto;
 }

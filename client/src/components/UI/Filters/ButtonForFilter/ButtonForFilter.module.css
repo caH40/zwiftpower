@@ -1,5 +1,10 @@
 .button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 30px;
+  line-height: 1;
   font-family: 'Roboto';
   font-weight: 700;
   font-size: 14px;
@@ -47,6 +52,7 @@
 
 @media screen and (max-width: 992px) {
   .button {
+    height: 24px;
     padding: 0.2em 0.6em;
   }
 }

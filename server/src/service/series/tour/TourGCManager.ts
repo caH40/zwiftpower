@@ -50,7 +50,7 @@ export class TourGCManager extends AbstractBaseGCManager {
     const requiredStageGroups = this.requiredForGeneralRuleService.getRequiredStageGroups({
       rule: seriesDB.requiredForGeneralRule,
       organizerId: String(seriesDB.organizer),
-      scoringStageOrders: stageOrders.scoringStageOrders,
+      heldStageOrders: stageOrders.heldStageOrders,
       defaultRequiredStageOrders: stageOrders.requiredStageOrders,
     });
 
@@ -302,9 +302,14 @@ export class TourGCManager extends AbstractBaseGCManager {
    */
   private getStageOrders = (stages: TSeriesStage[]): TAllStageOrders => {
     // Список всех обязательных этапов, результаты которых учитываются для расчета генеральной классификации, отфильтрованный от дублей.
-    const { allStageOrders, scoringStageOrders, requiredStageOrders } =
+    const { allStageOrders, scoringStageOrders, requiredStageOrders, heldStageOrders } =
       stages.reduce<TAllStageOrders>(
         (acc, cur) => {
+          // Этап состоялся — по нему уже есть результаты.
+          if (cur.hasResults && !acc.heldStageOrders.includes(cur.order)) {
+            acc.heldStageOrders.push(cur.order);
+          }
+
           // Этап обязательный
           // Если уже не добавлен в scoringStageOrders
           // Уже есть результаты этапа (хотя бы первых участников)
@@ -330,12 +335,17 @@ export class TourGCManager extends AbstractBaseGCManager {
 
           return acc;
         },
-        { requiredStageOrders: [], allStageOrders: [], scoringStageOrders: [] }
+        {
+          requiredStageOrders: [],
+          allStageOrders: [],
+          scoringStageOrders: [],
+          heldStageOrders: [],
+        }
       );
 
     allStageOrders.sort((a, b) => a - b);
 
-    return { requiredStageOrders, allStageOrders, scoringStageOrders };
+    return { requiredStageOrders, allStageOrders, scoringStageOrders, heldStageOrders };
   };
 
   /**

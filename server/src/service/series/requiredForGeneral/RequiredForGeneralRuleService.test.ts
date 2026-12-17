@@ -31,7 +31,7 @@ describe('RequiredForGeneralRuleService', () => {
     const groups = service.getRequiredStageGroups({
       rule: null,
       organizerId: KOM_ON_ORGANIZER_ID,
-      scoringStageOrders: [1, 2, 4],
+      heldStageOrders: [1, 2, 4],
       defaultRequiredStageOrders: [4, 5],
     });
 
@@ -42,7 +42,7 @@ describe('RequiredForGeneralRuleService', () => {
     const groups = service.getRequiredStageGroups({
       rule: 'oneOfPairs',
       organizerId: KOM_ON_ORGANIZER_ID,
-      scoringStageOrders: [1, 2, 3, 4, 5, 6, 7],
+      heldStageOrders: [1, 2, 3, 4, 5, 6, 7],
       defaultRequiredStageOrders: [4, 5, 6, 7],
     });
 
@@ -54,11 +54,11 @@ describe('RequiredForGeneralRuleService', () => {
     ]);
   });
 
-  it('oneOfPairs: учитывает только этапы, результаты которых есть и учитываются в ГК', () => {
+  it('oneOfPairs: пара обязательна только после того, как состоялись оба её этапа', () => {
     const groups = service.getRequiredStageGroups({
       rule: 'oneOfPairs',
       organizerId: KOM_ON_ORGANIZER_ID,
-      scoringStageOrders: [1, 2, 4, 5, 7],
+      heldStageOrders: [1, 2, 4, 5, 7],
       defaultRequiredStageOrders: [4, 5, 6, 7],
     });
 
@@ -69,12 +69,34 @@ describe('RequiredForGeneralRuleService', () => {
     ]);
   });
 
+  it('oneOfPairs: пока альтернативный этап не состоялся, дисквалификации за пропуск этапа нет', () => {
+    // Состоялись только этапы 1 и 2: пары 1/4 и 2/5 ещё не применяются.
+    expect(
+      service.getRequiredStageGroups({
+        rule: 'oneOfPairs',
+        organizerId: KOM_ON_ORGANIZER_ID,
+        heldStageOrders: [1, 2],
+        defaultRequiredStageOrders: [4, 5, 6, 7],
+      })
+    ).toEqual([]);
+
+    // Состоялся этап 4: применяется только полностью состоявшаяся пара 1/4.
+    expect(
+      service.getRequiredStageGroups({
+        rule: 'oneOfPairs',
+        organizerId: KOM_ON_ORGANIZER_ID,
+        heldStageOrders: [1, 2, 4],
+        defaultRequiredStageOrders: [4, 5, 6, 7],
+      })
+    ).toEqual([[1, 4]]);
+  });
+
   it('oneOfPairs: отклоняет расчёт для чужого организатора', () => {
     expect(() =>
       service.getRequiredStageGroups({
         rule: 'oneOfPairs',
         organizerId: OTHER_ORGANIZER_ID,
-        scoringStageOrders: [1, 2, 3, 4, 5, 6],
+        heldStageOrders: [1, 2, 3, 4, 5, 6],
         defaultRequiredStageOrders: [],
       })
     ).toThrow('не закреплён за организатором серии');

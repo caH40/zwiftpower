@@ -1000,6 +1000,7 @@ export type TAllStageOrders = {
   scoringStageOrders: number[]; // Номера этапов результаты которых учитываются в ГС.
   requiredStageOrders: number[]; // Номера обязательных этапов для ГС.
   allStageOrders: number[]; // Все номера этапов в Серии заездов.
+  heldStageOrders: number[]; // Номера этапов, по которым уже есть результаты (этапы состоялись).
 };
 
 export type TAudioType = 'notification' | 'warning' | 'chat';

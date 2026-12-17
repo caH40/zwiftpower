@@ -15,7 +15,7 @@ export type TRequiredForGeneralRuleOption = {
 export type TRequiredStageGroupsParams = {
   rule?: TRequiredForGeneralRuleType | null; // Выбранный в серии алгоритм; не задан — по карточкам этапов.
   organizerId: Types.ObjectId | string;
-  scoringStageOrders: number[]; // Номера этапов, результаты которых учитываются в ГК.
+  heldStageOrders: number[]; // Номера этапов, по которым уже есть результаты (этапы состоялись).
   defaultRequiredStageOrders: number[]; // Обязательные этапы из карточек этапов.
 };
 
@@ -60,7 +60,7 @@ export class RequiredForGeneralRuleService {
   public getRequiredStageGroups({
     rule,
     organizerId,
-    scoringStageOrders,
+    heldStageOrders,
     defaultRequiredStageOrders,
   }: TRequiredStageGroupsParams): number[][] {
     if (!rule) {
@@ -70,10 +70,11 @@ export class RequiredForGeneralRuleService {
     this.validate(rule, organizerId);
     const ruleDefinition = this.getRuleDefinition(rule);
 
-    // В группу попадают только этапы, результаты которых уже есть и учитываются в ГК.
-    return ruleDefinition.pairs
-      .map((pair) => pair.filter((order) => scoringStageOrders.includes(order)))
-      .filter((group) => group.length > 0);
+    // Пара становится обязательной только после того, как состоялись все её этапы.
+    // Пока альтернативный этап ещё не проходил, пропуск уже прошедшего этапа не наказывается.
+    return ruleDefinition.pairs.filter((pair) =>
+      pair.every((order) => heldStageOrders.includes(order))
+    );
   }
 
   /**
