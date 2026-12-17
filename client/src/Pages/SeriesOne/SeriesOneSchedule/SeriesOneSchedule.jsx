@@ -8,6 +8,7 @@ import { HelmetSeriesSchedule } from '../../../components/Helmets/HelmetSeriesSc
 import { getTimerLocal } from '../../../utils/date-local';
 import { fetchGetStages } from '../../../redux/features/api/series/fetchSeries';
 import { resetStages } from '../../../redux/features/api/series/seriesPublicSlice';
+import { getStageLabels } from '../../../utils/stage-label';
 
 import styles from './SeriesOneSchedule.module.css';
 
@@ -19,6 +20,7 @@ export default function SeriesOneSchedule() {
   const { urlSlug } = useParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const stageLabels = getStageLabels(seriesPublicOne?.stages);
 
   useTitle(seriesPublicOne?.name && `Этапы ${seriesPublicOne?.name}`);
 
@@ -48,7 +50,12 @@ export default function SeriesOneSchedule() {
           {!!stages?.length &&
             stages.map((eventPreview) => {
               return (
-                <CardRacePreview event={eventPreview} key={eventPreview.id} getClick={toLink} />
+                <CardRacePreview
+                  event={eventPreview}
+                  key={eventPreview.id}
+                  getClick={toLink}
+                  stageLabel={stageLabels[eventPreview.order]}
+                />
               );
             })}
         </div>

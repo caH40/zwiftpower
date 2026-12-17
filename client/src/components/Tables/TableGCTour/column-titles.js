@@ -24,11 +24,10 @@ export const TableGCPointsColumnsStart = [
  */
 export const gCTourStageColumns = (stages = []) =>
   stages.map(({ stageOrder, name }, index) => {
-    if (stageOrder === 0 && name) {
-      return { name, id: 1000 + index };
-    }
+    const id = stageOrder === 0 ? 1000 + index : '100' + stageOrder + index;
+
     return {
-      name: `Этап №${stageOrder}${name ? ', name' : ''}`,
-      id: '100' + stageOrder + index,
+      name: name || `Этап №${stageOrder}`,
+      id,
     };
   });

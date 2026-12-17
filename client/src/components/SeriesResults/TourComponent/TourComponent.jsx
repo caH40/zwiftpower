@@ -9,6 +9,7 @@ import NavBarGCTable from '../../UI/NavBarGCTable/NavBarGCTable';
 import NavBarSeriesPublicResults from '../../UI/NavBarSeriesPublicResults/NavBarSeriesPublicResults';
 import ServiceBox from '../../ServiceBox/ServiceBox';
 import TableGCTour from '../../Tables/TableGCTour/TableGCTour';
+import { getStageLabels } from '../../../utils/stage-label';
 
 import styles from './TourComponent.module.css';
 
@@ -18,10 +19,11 @@ import styles from './TourComponent.module.css';
 export default function TourComponent() {
   const {
     generalClassification,
-    seriesPublicOne: { urlSlug, orderedStages },
+    seriesPublicOne: { urlSlug, orderedStages, stages = [] },
   } = useSelector((state) => state.seriesPublic);
 
   const filteredOrderedStages = [...new Set(orderedStages)];
+  const stageLabels = getStageLabels(stages);
 
   const location = useLocation();
   const dispatch = useDispatch();
@@ -42,7 +44,11 @@ export default function TourComponent() {
     <div>
       {/* Кнопки навигации по страницам Серии заездов */}
       <div className={styles.box__navbar}>
-        <NavBarSeriesPublicResults urlSlug={urlSlug} orderedStages={filteredOrderedStages} />
+        <NavBarSeriesPublicResults
+          urlSlug={urlSlug}
+          orderedStages={filteredOrderedStages}
+          stageLabels={stageLabels}
+        />
       </div>
 
       {isParentPath && filteredOrderedStages && generalClassification && (
@@ -62,6 +68,7 @@ export default function TourComponent() {
             <TableGCTour
               results={generalClassification.results}
               orderedStages={filteredOrderedStages}
+              stageLabels={stageLabels}
             />
 
             <ServiceBox updated={generalClassification.gcResultsUpdatedAt} />

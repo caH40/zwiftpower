@@ -11,8 +11,13 @@ import styles from './NavBarSeriesPublicResults.module.css';
 /**
  * Кнопки для навигации между результатами Этапов серии и итоговыми таблицами.
  */
-export default function NavBarSeriesPublicResults({ urlSlug, orderedStages, addCls }) {
-  const buttons = createSeriesResultsButtons(orderedStages);
+export default function NavBarSeriesPublicResults({
+  urlSlug,
+  orderedStages,
+  stageLabels = {},
+  addCls,
+}) {
+  const buttons = createSeriesResultsButtons(orderedStages, stageLabels);
   const { pathname } = useLocation();
   const navigate = useNavigate();
 

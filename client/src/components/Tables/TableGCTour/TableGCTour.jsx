@@ -33,6 +33,7 @@ function TableGCTour({
   onFilteredCount,
   isPoints = false,
   startedStages = [],
+  stageLabels = {},
 }) {
   const columnsCP = useSelector((state) => state.columnsCP.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
@@ -61,7 +62,7 @@ function TableGCTour({
         Генеральная классификация. {createCategoryCaption(filterCategory.name)}
       </caption>
       <Thead
-        stages={orderedStages.map((s) => ({ stageOrder: s }))}
+        stages={orderedStages.map((s) => ({ stageOrder: s, name: stageLabels[s] }))}
         columnsCP={columnsCP}
         isAdmin={isSeriesCreator}
         isPoints={isPoints}

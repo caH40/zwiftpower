@@ -10,8 +10,9 @@ import { getTimerLocal } from '../../../utils/date-local';
  */
 export const getSeriesCaption = ({ stageName, stageOrder, stageStart, categoryLabel }) => {
   const eventStartStr = getTimerLocal(stageStart, 'DDMMYYHm');
+  const stageTitle = stageName || `№${stageOrder}`;
 
-  return `Результаты Этапа №${stageOrder}${
+  return `Результаты Этапа ${stageTitle}${
     categoryLabel ? '. ' + createCategoryCaption(categoryLabel) : '.'
-  }${stageName ? '. ' + stageName : ''} Дата старта: ${eventStartStr}.`;
+  } Дата старта: ${eventStartStr}.`;
 };

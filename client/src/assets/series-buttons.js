@@ -7,14 +7,14 @@ export const seriesPublicButtons = [
 /**
  * Кнопки для навигации между результатами Этапов серии и итоговыми таблицами.
  */
-export const createSeriesResultsButtons = (stageOrders) => {
+export const createSeriesResultsButtons = (stageOrders, stageLabels = {}) => {
   const summaryButton = { id: 0, page: '', name: 'Главный зачёт' };
 
   // Генерация кнопок для всех Этапов.
   const stageButtons = stageOrders.map((order, index) => ({
     id: index + 1,
     page: `/stage/${order}`,
-    name: `${order}`,
+    name: stageLabels[order] || `${order}`,
   }));
 
   return [summaryButton, ...stageButtons];

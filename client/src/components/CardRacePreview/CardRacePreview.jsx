@@ -19,7 +19,7 @@ import styles from './CardRacePreview.module.css';
 /**
  * Карточка Эвента.
  */
-function CardRacePreview({ event, getClick }) {
+function CardRacePreview({ event, getClick, stageLabel }) {
   const { isScreenSm: sm } = useResize();
   const [logoError, setLogoError] = useState(false);
 
@@ -102,9 +102,9 @@ function CardRacePreview({ event, getClick }) {
             <span className={styles.title__img}>{getEventType(event.eventType)}</span>
 
             {/* Отображение номера этапа Серии заездов (если эвент в серии) */}
-            {event.order && (
+            {(stageLabel || event.order) && (
               <span className={cn(styles.title__img, styles.subtitle__img)}>
-                Этап {event.order}
+                {stageLabel || `Этап ${event.order}`}
               </span>
             )}
 

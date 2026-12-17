@@ -58,7 +58,9 @@ export default function StageSeriesCard({
       <div className={styles.wrapper__top}>
         {/* Номер этапа */}
         <MyTooltip tooltip="Номер этапа" placement={'top'}>
-          <div className={styles.order}>{order}</div>
+          <div className={stageLabel ? `${styles.order} ${styles.order__label}` : styles.order}>
+            {stageLabel || order}
+          </div>
         </MyTooltip>
 
         {/* Название Эвента и дата старта */}

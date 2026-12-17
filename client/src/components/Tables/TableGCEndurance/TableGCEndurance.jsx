@@ -22,7 +22,7 @@ import Thead from './Thead';
 
 const cx = classnames.bind(styles);
 
-function TableGCEndurance({ results, isSeriesCreator, orderedStages }) {
+function TableGCEndurance({ results, isSeriesCreator, orderedStages, stageLabels = {} }) {
   const columnsCP = useSelector((state) => state.columnsCP.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
   const filterCategory = useSelector((state) => state.filterCategory.value);
@@ -36,7 +36,7 @@ function TableGCEndurance({ results, isSeriesCreator, orderedStages }) {
         Генеральная классификация. {createCategoryCaption(filterCategory.name)}
       </caption>
       <Thead
-        stages={orderedStages.map((s) => ({ stageOrder: s }))}
+        stages={orderedStages.map((s) => ({ stageOrder: s, name: stageLabels[s] }))}
         columnsCP={columnsCP}
         isAdmin={isSeriesCreator}
       />

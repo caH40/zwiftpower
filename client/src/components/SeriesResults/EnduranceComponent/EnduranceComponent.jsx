@@ -8,6 +8,7 @@ import { getCategoriesSortedDry } from '../../UI/Filters/FilterCategory/categori
 import NavBarGCTable from '../../UI/NavBarGCTable/NavBarGCTable';
 import TableGCEndurance from '../../Tables/TableGCEndurance/TableGCEndurance';
 import ServiceBox from '../../ServiceBox/ServiceBox';
+import { getStageLabels } from '../../../utils/stage-label';
 
 import styles from './EnduranceComponent.module.css';
 
@@ -17,10 +18,11 @@ import styles from './EnduranceComponent.module.css';
 export default function EnduranceComponent() {
   const {
     generalClassification,
-    seriesPublicOne: { urlSlug, orderedStages },
+    seriesPublicOne: { urlSlug, orderedStages, stages = [] },
   } = useSelector((state) => state.seriesPublic);
 
   const filteredOrderedStages = [...new Set(orderedStages)];
+  const stageLabels = getStageLabels(stages);
 
   const location = useLocation();
   const dispatch = useDispatch();
@@ -56,6 +58,7 @@ export default function EnduranceComponent() {
             <TableGCEndurance
               results={generalClassification.results}
               orderedStages={filteredOrderedStages}
+              stageLabels={stageLabels}
             />
 
             <ServiceBox updated={generalClassification.gcResultsUpdatedAt} />

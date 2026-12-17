@@ -13,6 +13,7 @@ import Pagination from '../../UI/Pagination/Pagination';
 import PaginationSelect from '../../UI/PaginationSelect/PaginationSelect';
 import { records } from '../../../assets/constants';
 import { setFilterCategory } from '../../../redux/features/filterCategorySlice';
+import { getStageLabels } from '../../../utils/stage-label';
 
 import styles from './SeriesSingleComponent.module.css';
 
@@ -28,6 +29,7 @@ export default function SeriesSingleComponent() {
   const { category, stageOrder } = useParams();
 
   const filteredOrderedStages = [...new Set(orderedStages)];
+  const stageLabels = getStageLabels(stages);
   const startedStageOrders = [
     ...new Set(
       stages
@@ -104,7 +106,11 @@ export default function SeriesSingleComponent() {
     <div>
       {/* Кнопки навигации по страницам Серии заездов */}
       <div className={styles.box__navbar}>
-        <NavBarSeriesPublicResults urlSlug={urlSlug} orderedStages={filteredOrderedStages} />
+        <NavBarSeriesPublicResults
+          urlSlug={urlSlug}
+          orderedStages={filteredOrderedStages}
+          stageLabels={stageLabels}
+        />
       </div>
 
       {isParentPath && filteredOrderedStages && generalClassification && (
@@ -136,6 +142,7 @@ export default function SeriesSingleComponent() {
                   onFilteredCount={setFilteredCount}
                   isPoints={true}
                   startedStages={startedStageOrders}
+                  stageLabels={stageLabels}
                 />
 
                 <ServiceBox updated={generalClassification.gcResultsUpdatedAt} />

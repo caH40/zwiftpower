@@ -13,6 +13,7 @@ import { useUserRole } from '../../../hook/useUserRole';
 import { openPopupFormContainer } from '../../../redux/features/popupFormContainerSlice';
 import Pagination from '../../UI/Pagination/Pagination';
 import { setFilterCategory } from '../../../redux/features/filterCategorySlice';
+import { getStageLabels } from '../../../utils/stage-label';
 
 import styles from './StageResults.module.css';
 
@@ -66,6 +67,11 @@ export default function StageResults() {
       .sort((a, b) => new Date(a.eventStart) - new Date(b.eventStart))
       .find((stage) => stage.order === +stageOrder);
   }, [seriesPublicOne, stageOrder]);
+
+  const stageLabels = useMemo(
+    () => getStageLabels(seriesPublicOne?.stages),
+    [seriesPublicOne]
+  );
 
   const dispatch = useDispatch();
 
@@ -129,7 +135,7 @@ export default function StageResults() {
             <TableStageResults
               results={stageResults.results}
               stageOrder={stageOrder}
-              stageName={stageData.name}
+              stageName={stageLabels[+stageOrder] || stageData.name || ''}
               stageStart={stageData.eventStart}
               isSeriesCreator={isSeriesCreator}
               isAdmin={isAdmin}
