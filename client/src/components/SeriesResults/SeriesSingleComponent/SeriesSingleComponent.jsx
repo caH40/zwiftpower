@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Outlet, useLocation, useParams } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { resetGeneralClassificationStages } from '../../../redux/features/api/series/seriesPublicSlice';
 import { fetchGeneralClassification } from '../../../redux/features/api/series/fetchSeries';
@@ -37,6 +37,7 @@ export default function SeriesSingleComponent() {
   ];
 
   const location = useLocation();
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   const filterCategory = useSelector((state) => state.filterCategory.value);
 
@@ -51,6 +52,27 @@ export default function SeriesSingleComponent() {
     !stageOrder &&
     (location.pathname === `/series/${urlSlug}/results` || Boolean(category));
   const categoryName = category ? decodeURIComponent(category) : 'All';
+
+  // Группы генеральной классификации для кнопок фильтра.
+  const categories = generalClassification?.results
+    ? getCategoriesSortedDry({
+        results: generalClassification.results,
+        getCategory: (r) => r.finalCategory,
+        needAbsolute: true,
+      })
+    : [];
+
+  // Первая группа по списку (APlus, A, BPlus, B и т.д.) — для открытия по умолчанию.
+  const firstCategory = categories.find((categoryValue) => categoryValue !== 'All');
+
+  // По умолчанию открываем первую группу по списку вместо All.
+  useEffect(() => {
+    if (isParentPath && !category && firstCategory) {
+      navigate(`/series/${urlSlug}/results/${encodeURIComponent(firstCategory)}`, {
+        replace: true,
+      });
+    }
+  }, [isParentPath, category, firstCategory, navigate, urlSlug]);
 
   useEffect(() => {
     if (isParentPath) {
@@ -92,15 +114,9 @@ export default function SeriesSingleComponent() {
               <nav className={styles.block__nav}>
                 <NavBarGCTable
                   results={generalClassification.results}
-                  categoriesButton={getCategoriesSortedDry({
-                    results: generalClassification.results,
-                    getCategory: (r) => r.finalCategory,
-                    needAbsolute: true,
-                  })}
+                  categoriesButton={categories}
                   getCategoryUrl={(categoryValue) =>
-                    categoryValue === 'All'
-                      ? `/series/${urlSlug}/results`
-                      : `/series/${urlSlug}/results/${encodeURIComponent(categoryValue)}`
+                    `/series/${urlSlug}/results/${encodeURIComponent(categoryValue)}`
                   }
                 />
                 <PaginationSelect

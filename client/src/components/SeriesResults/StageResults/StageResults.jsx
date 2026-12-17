@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 import { fetchGetStageResults } from '../../../redux/features/api/series/fetchSeries';
 import { getCategoriesSortedDry } from '../../UI/Filters/FilterCategory/categoriesSort';
@@ -21,12 +21,26 @@ import styles from './StageResults.module.css';
  */
 export default function StageResults() {
   const { urlSlug, stageOrder, category } = useParams();
+  const navigate = useNavigate();
   const { isAdmin } = useUserRole();
   const { stageResults, seriesPublicOne } = useSelector((state) => state.seriesPublic);
   const { organizer } = useSelector((state) => state.checkAuth.value.user);
   const filterCategory = useSelector((state) => state.filterCategory.value);
   const currentCategory = filterCategory.isActive ? filterCategory.name : null;
   const stageCategory = category ? decodeURIComponent(category) : 'All';
+
+  // Группы категорий этапа для кнопок фильтра.
+  const categories = getCategoriesSortedDry({
+    // Результаты прошлого этапа могут ещё оставаться в Redux — берём только результаты текущего этапа.
+    results: stageResults?.results?.some((result) => +result.order === +stageOrder)
+      ? stageResults.results
+      : [],
+    needAbsolute: true,
+    getCategory: (r) => r.category,
+  });
+
+  // Первая группа по списку (APlus, A, BPlus, B и т.д.) — для открытия по умолчанию.
+  const firstCategory = categories.find((categoryValue) => categoryValue !== 'All');
   const [page, setPage] = useState(1);
   const [docsOnPage, setDocsOnPage] = useState(20);
   const [filteredCount, setFilteredCount] = useState(0);
@@ -65,6 +79,16 @@ export default function StageResults() {
     dispatch(setFilterCategory({ name: stageCategory, isActive: true }));
   }, [stageCategory, dispatch]);
 
+  // По умолчанию открываем первую группу по списку вместо All.
+  useEffect(() => {
+    if (!category && firstCategory) {
+      navigate(
+        `/series/${urlSlug}/results/stage/${stageOrder}/${encodeURIComponent(firstCategory)}`,
+        { replace: true }
+      );
+    }
+  }, [category, firstCategory, navigate, urlSlug, stageOrder]);
+
   useEffect(() => {
     setPage(1);
   }, [filterCategory.name, urlSlug, stageOrder]);
@@ -92,17 +116,11 @@ export default function StageResults() {
               setDocsOnPage={setDocsOnPage}
               setPage={setPage}
               hideFilterColumn={true}
-              categoriesButton={getCategoriesSortedDry({
-                results: stageResults.results,
-                needAbsolute: true,
-                getCategory: (r) => r.category,
-              })}
+              categoriesButton={categories}
               getCategoryUrl={(categoryValue) =>
-                categoryValue === 'All'
-                  ? `/series/${urlSlug}/results/stage/${stageOrder}`
-                  : `/series/${urlSlug}/results/stage/${stageOrder}/${encodeURIComponent(
-                      categoryValue
-                    )}`
+                `/series/${urlSlug}/results/stage/${stageOrder}/${encodeURIComponent(
+                  categoryValue
+                )}`
               }
             />
           </nav>
