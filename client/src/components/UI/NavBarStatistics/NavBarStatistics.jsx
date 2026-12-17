@@ -75,7 +75,7 @@ function NavBarStatistics({ addCls }) {
       </div>
 
       {/* Выпадающий список разделов на узких экранах, когда кнопки не помещаются.
-          Показывается весь список целиком, без внутренней прокрутки. */}
+          Длинный список прокручивается по высоте. */}
       <div className={styles.selectWrapper} ref={selectRef}>
         <div className={styles.selectBox}>
           <button

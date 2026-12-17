@@ -1,7 +1,8 @@
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import ButtonForFilter from '../ButtonForFilter/ButtonForFilter';
+import NavBarButtons from '../../NavBarButtons/NavBarButtons';
 import { setFilterCategory } from '../../../../redux/features/filterCategorySlice';
 import { plusCategories } from '../../../../assets/rule-category';
 import { getButtonPositionClassName } from '../../../../utils/buttonClasses';
@@ -17,6 +18,7 @@ function FilterCategory({
 }) {
   const categoryState = useSelector((state) => state.filterCategory.value);
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   // Категории всего протокола приходят с сервера; если их нет — берём со страницы.
   const categories = categoriesFromFilters?.length
@@ -31,27 +33,55 @@ function FilterCategory({
       });
   const quantityCategories = categories.length;
 
+  // Выбор категории в выпадающем списке на узких экранах.
+  const handleSelect = (category) => {
+    if (getCategoryUrl) {
+      navigate(getCategoryUrl(category));
+      return;
+    }
+
+    dispatch(setFilterCategory({ name: category, isActive: true }));
+  };
+
   return (
     <div className={styles.box}>
-      {categories.map((category, index) => (
-        <ButtonForFilter
-          key={category}
-          positionClassName={getButtonPositionClassName({
-            index,
-            quantityBtn: quantityCategories,
-          })}
-          active={categoryState.name === category}
-          reducer={setFilterCategory}
-          getClick={
-            getCategoryUrl
-              ? () => navigate(getCategoryUrl(category))
-              : undefined
-          }
-          label={plusCategories[category] ?? category}
-        >
-          {category}
-        </ButtonForFilter>
-      ))}
+      <div className={styles.buttons}>
+        {categories.map((category, index) => (
+          <ButtonForFilter
+            key={category}
+            positionClassName={getButtonPositionClassName({
+              index,
+              quantityBtn: quantityCategories,
+            })}
+            active={categoryState.name === category}
+            reducer={setFilterCategory}
+            getClick={
+              getCategoryUrl
+                ? () => navigate(getCategoryUrl(category))
+                : undefined
+            }
+            label={plusCategories[category] ?? category}
+          >
+            {category}
+          </ButtonForFilter>
+        ))}
+      </div>
+
+      {/* На узких экранах кнопки категорий заменяются выпадающим списком */}
+      <div className={styles.selectNav}>
+        <NavBarButtons
+          items={categories.map((category) => ({
+            id: category,
+            name: plusCategories[category] ?? category,
+          }))}
+          activeId={categoryState.name}
+          onSelect={handleSelect}
+          ariaLabel="Группа"
+          selectButtonClassName={styles.selectButton}
+          selectBoxClassName={styles.selectBox}
+          fitLongestItem
+        />
+      </div>
     </div>
   );
 }

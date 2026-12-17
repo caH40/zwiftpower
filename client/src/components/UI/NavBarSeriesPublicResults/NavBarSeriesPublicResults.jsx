@@ -1,9 +1,10 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import cn from 'classnames';
 
 import { addClasses as cns } from '../../../utils/additional-classes';
 import { createSeriesResultsButtons } from '../../../assets/series-buttons';
 import { getButtonClasses } from '../../../utils/buttonClasses';
+import NavBarButtons from '../NavBarButtons/NavBarButtons';
 
 import styles from './NavBarSeriesPublicResults.module.css';
 
@@ -13,11 +14,31 @@ import styles from './NavBarSeriesPublicResults.module.css';
 export default function NavBarSeriesPublicResults({ urlSlug, orderedStages, addCls }) {
   const buttons = createSeriesResultsButtons(orderedStages);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
 
   const resultsBase = `/series/${urlSlug}/results`;
   const isCategoryResults =
     (pathname === resultsBase || pathname.startsWith(`${resultsBase}/`)) &&
     !pathname.startsWith(`${resultsBase}/stage/`);
+
+  // Активная кнопка для выпадающего списка на узких экранах.
+  const activeButton =
+    buttons.find((buttonLink) => {
+      const stagePath = `${resultsBase}${buttonLink.page}`;
+
+      return buttonLink.page === ''
+        ? isCategoryResults
+        : pathname === stagePath || pathname.startsWith(`${stagePath}/`);
+    }) ?? buttons[0];
+
+  // Переход по выбранному в выпадающем списке пункту.
+  const handleSelect = (id) => {
+    const buttonLink = buttons.find((button) => button.id === id);
+
+    if (buttonLink) {
+      navigate(`${resultsBase}${buttonLink.page}`);
+    }
+  };
 
   return (
     <nav className={cn(styles.wrapper, cns(styles, addCls))}>
@@ -45,6 +66,19 @@ export default function NavBarSeriesPublicResults({ urlSlug, orderedStages, addC
             {buttonLink.name}
           </NavLink>
         ))}
+      </div>
+
+      {/* На узких экранах кнопки заменяются выпадающим списком */}
+      <div className={styles.selectNav}>
+        <NavBarButtons
+          items={buttons.map(({ id, name }) => ({ id, name }))}
+          activeId={activeButton.id}
+          onSelect={handleSelect}
+          ariaLabel="Результаты серии"
+          selectButtonClassName={styles.selectButton}
+          selectBoxClassName={styles.selectBox}
+          fitLongestItem
+        />
       </div>
     </nav>
   );

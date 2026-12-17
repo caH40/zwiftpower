@@ -16,13 +16,30 @@ import styles from '../NavBarStatistics/NavBarProfile.module.css';
  * @param {string|number} [props.activeId] - Id активной кнопки.
  * @param {(id: string|number) => void} props.onSelect - Обработчик выбора кнопки.
  * @param {string} [props.ariaLabel] - Подпись выпадающего списка.
+ * @param {string} [props.selectButtonClassName] - Дополнительный класс кнопки выпадающего списка.
+ * @param {string} [props.selectBoxClassName] - Дополнительный класс обёртки выпадающего списка.
+ * @param {boolean} [props.fitLongestItem] - Подгонять ширину списка под самую длинную подпись пункта.
  */
-function NavBarButtons({ items, activeId, onSelect, ariaLabel = 'Разделы' }) {
+function NavBarButtons({
+  items,
+  activeId,
+  onSelect,
+  ariaLabel = 'Разделы',
+  selectButtonClassName,
+  selectBoxClassName,
+  fitLongestItem = false,
+}) {
   const [isSelectOpened, setIsSelectOpened] = useState(false);
   const selectRef = useRef(null);
 
   // Активная кнопка (для выпадающего списка на узких экранах).
   const activeItem = items.find((item) => item.id === activeId) ?? items[0];
+
+  // Самая длинная подпись — задаёт минимальную ширину выпадающего списка.
+  const longestItemName = items.reduce(
+    (longest, { name }) => (String(name).length > longest.length ? String(name) : longest),
+    ''
+  );
 
   // Закрытие выпадающего списка при выборе другой кнопки.
   useEffect(() => {
@@ -77,17 +94,22 @@ function NavBarButtons({ items, activeId, onSelect, ariaLabel = 'Разделы'
       </div>
 
       {/* Выпадающий список на узких экранах, когда кнопки не помещаются.
-          Показывается весь список целиком, без внутренней прокрутки. */}
+          Длинный список прокручивается по высоте. */}
       <div className={styles.selectWrapper} ref={selectRef}>
-        <div className={styles.selectBox}>
+        <div className={cn(styles.selectBox, selectBoxClassName)}>
           <button
             type="button"
-            className={cn(styles.select, styles.select__button)}
+            className={cn(styles.select, styles.select__button, selectButtonClassName)}
             aria-label={ariaLabel}
             aria-expanded={isSelectOpened}
             onClick={() => setIsSelectOpened((prev) => !prev)}
           >
             {activeItem?.name}
+            {fitLongestItem && (
+              <span className={styles.selectSizer} aria-hidden="true">
+                {longestItemName}
+              </span>
+            )}
           </button>
 
           {/* Стрелка подсказывает, что это выпадающий список */}

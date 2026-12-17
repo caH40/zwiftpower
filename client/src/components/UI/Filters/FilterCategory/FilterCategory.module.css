@@ -1,1 +1,27 @@
+.buttons {
+  display: block;
+}
 
+.selectNav {
+  display: none;
+}
+
+/* На узких экранах кнопки категорий заменяются выпадающим списком */
+@media screen and (max-width: 576px) {
+  .buttons {
+    display: none;
+  }
+  .selectNav {
+    display: block;
+  }
+  .selectNav .selectBox {
+    width: max-content;
+    max-width: none;
+  }
+  .selectNav .selectButton {
+    height: 24px;
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 22px;
+  }
+}
