@@ -75,13 +75,13 @@ export const riderCategoryRuleOptions = [
   {
     id: 1,
     value: 'recalculationAll',
-    name: 'Сквозное повышение (полный пересчёт)',
+    name: 'Сквозное изменение',
   },
-  // {
-  //   id: 2,
-  //   value: 'stepChange',
-  //   name: 'Локальное повышение (с текущего этапа)',
-  // },
+  {
+    id: 2,
+    value: 'stepChange',
+    name: 'Изменение с текущего этапа',
+  },
   // {
   //   id: 3,
   //   value: 'dsqRecalculation',

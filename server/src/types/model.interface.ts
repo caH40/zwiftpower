@@ -854,6 +854,7 @@ export type TStageResult = {
     modifiedAt: Date;
     reason?: string;
   };
+  excludedFromGC?: boolean; // Результат этапа не учитывается в генеральной классификации (при изменении категории с текущего этапа).
   points: TStageResultPoints | null;
   disqualification: TDisqualification | null;
   timePenalty: TStageTimePenalty[] | null;

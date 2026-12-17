@@ -22,12 +22,16 @@ export class StageResultRepository {
 
   /**
    * Запрос для RiderCategoryRuleProcessor.getAllRiderResults
-   * Данные из всех этапов _id, order.
+   * Данные из всех этапов _id, order только указанной серии.
    */
-  async getIdAndStageOrderFromAllStages(
-    zwiftId: number
+  async getIdAndStageOrderFromSeries(
+    zwiftId: number,
+    seriesId: string
   ): Promise<{ _id: Types.ObjectId; order: number }[]> {
-    return await StageResultModel.find({ profileId: zwiftId }, { _id: true, order: true })
+    return await StageResultModel.find(
+      { profileId: zwiftId, series: seriesId },
+      { _id: true, order: true }
+    )
       .sort({ order: 1 })
       .lean();
   }
@@ -50,10 +54,28 @@ export class StageResultRepository {
     };
 
     const updateQuery: UpdateQuery<TStageResult> = {
-      $set: { category: modifiedCategory.value, modifiedCategory },
+      $set: {
+        category: modifiedCategory.value,
+        modifiedCategory,
+        excludedFromGC: false,
+      },
     };
 
     await StageResultModel.updateMany(query, updateQuery);
+  }
+
+  /**
+   * Исключение результатов из генеральной классификации или возврат в неё.
+   */
+  async setExcludedFromGC(resultIds: string[], excludedFromGC: boolean): Promise<void> {
+    if (!resultIds.length) {
+      return;
+    }
+
+    await StageResultModel.updateMany(
+      { _id: { $in: resultIds } },
+      { $set: { excludedFromGC } }
+    );
   }
 
   /**
@@ -118,6 +140,7 @@ export class StageResultRepository {
         disqualification: true,
         teamSquadAtRace: true,
         modifiedCategory: true,
+        excludedFromGC: true,
       }
     ).lean<TStagesResultsForGC[]>();
   }

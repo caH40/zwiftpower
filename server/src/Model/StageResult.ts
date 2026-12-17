@@ -52,6 +52,7 @@ const stageResultSchema = new Schema<IStageResult>(
       modifiedAt: { type: Date },
       reason: { type: String },
     },
+    excludedFromGC: { type: Boolean, default: false },
     rank: {
       category: { type: Number, default: 0 },
       absolute: { type: Number, default: 0 },

@@ -176,6 +176,7 @@ export type TStagesResultsForGC = Pick<
   | 'disqualification'
   | 'teamSquadAtRace'
   | 'modifiedCategory'
+  | 'excludedFromGC'
 >;
 
 /**

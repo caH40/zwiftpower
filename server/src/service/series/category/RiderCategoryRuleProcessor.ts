@@ -68,7 +68,42 @@ export class RiderCategoryRuleProcessor {
     );
   };
 
-  private handleStepChange = async (): Promise<void> => {};
+  /**
+   * Категория изменяется на текущем и последующих этапах.
+   * Предыдущие этапы не меняются, их результаты исключаются из ГК.
+   */
+  private handleStepChange = async (): Promise<void> => {
+    const { results, modifiedStageOrder } = await this.getAllRiderResults();
+
+    const currentAndNextResultIds = results
+      .filter(({ stageOrder }) => stageOrder >= modifiedStageOrder)
+      .map(({ id }) => id);
+    const previousResultIds = results
+      .filter(({ stageOrder }) => stageOrder < modifiedStageOrder)
+      .map(({ id }) => id);
+
+    const reason = `Категория райдера была изменена на этапе №${modifiedStageOrder}. Согласно правилам серии, изменение действует с текущего этапа, результаты предыдущих этапов не учитываются в ГК.`;
+
+    const modifiedCategory = {
+      value: this.dataForModifyCategory.value,
+      moderator: this.dataForModifyCategory.moderator,
+      modifiedAt: new Date(),
+      reason: this.dataForModifyCategory.reason || reason,
+    };
+
+    // Текущий и последующие этапы: новая категория; такие результаты снова учитываются в ГК.
+    if (currentAndNextResultIds.length) {
+      await this.stageResultRepository.changeRiderCategoryInStages(
+        currentAndNextResultIds,
+        modifiedCategory
+      );
+    }
+
+    // Предыдущие этапы: категорию не меняем, но очки этих этапов не идут в ГК.
+    if (previousResultIds.length) {
+      await this.stageResultRepository.setExcludedFromGC(previousResultIds, true);
+    }
+  };
 
   /**
    * Получение всех результатов райдера, у которого изменяется категория.
@@ -90,8 +125,9 @@ export class RiderCategoryRuleProcessor {
       );
     }
 
-    const resultsDB = await this.stageResultRepository.getIdAndStageOrderFromAllStages(
-      resultDB.profileId
+    const resultsDB = await this.stageResultRepository.getIdAndStageOrderFromSeries(
+      resultDB.profileId,
+      this.seriesId
     );
 
     const results = resultsDB.map(({ _id, order }) => ({
