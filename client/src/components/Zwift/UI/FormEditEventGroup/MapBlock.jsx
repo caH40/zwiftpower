@@ -4,6 +4,8 @@ import cn from 'classnames/bind';
 
 import { worlds } from '../../../../assets/zwift/lib/esm/worlds';
 import useBlockParameters from '../../../../hook/useBlockParameters';
+import { openPopupFormContainer } from '../../../../redux/features/popupFormContainerSlice';
+import { setSameParameter } from '../../../../redux/features/api/zwift_event_params/zwiftEventParamsSlice';
 import BoxParameter from '../../../UI/ReduxUI/BoxParameter/BoxParameter';
 import IconParamsDistance from '../../../icons/Params/IconParamsDistance';
 import IconParamsAscent from '../../../icons/Params/IconParamsAscent';
@@ -32,6 +34,7 @@ function MapBlock({ subGroup, groupNumber, isCreating }) {
   const [isWrongPaddock, setIsWrongPaddock] = useState(false);
   const [isMount, setIsMount] = useState(true);
   const [descriptionId, setDescriptionId] = useState(0);
+  const eventSport = useSelector((state) => state.eventParams.eventMainParams?.sport);
   const worldCurrent = worlds.find((world) => world.id === subGroup.mapId);
   const routeCurrent = routes.find((route) => route.id === subGroup.routeId) || {};
   const routeName = routeCurrent?.name || 'Маршрут не найден';
@@ -49,6 +52,25 @@ function MapBlock({ subGroup, groupNumber, isCreating }) {
   const dispatch = useDispatch();
   const { inputHandler } = useBlockParameters(groupNumber);
 
+  const openRouteSelection = () => {
+    dispatch(
+      openPopupFormContainer({
+        formType: 'eventRoute',
+        formProps: {
+          mapId: subGroup.mapId,
+          routeId: subGroup.routeId,
+          groupNumber,
+          sport: eventSport,
+        },
+      })
+    );
+  };
+
+  const applyRouteToAllGroups = () => {
+    dispatch(setSameParameter({ property: 'mapId', subgroupIndex: groupNumber }));
+    dispatch(setSameParameter({ property: 'routeId', subgroupIndex: groupNumber }));
+  };
+
   const { distance, elevation, leadInDistance, leadInElevation, id: routeId } = routeCurrent;
 
   const distanceMap = Math.round(distance * 100) / 100;
@@ -63,19 +85,6 @@ function MapBlock({ subGroup, groupNumber, isCreating }) {
     { title: 'Lap', distance: distanceMap, elevation },
     { title: 'LeadIn', distance: distanceLeadIn, elevation: leadInElevation },
   ];
-
-  // При изменении карты выставляется маршрут с новой карты(world).
-  useEffect(() => {
-    if (isMount) {
-      setIsMount(false);
-      return;
-    }
-
-    // Поиск маршрута в списке новой карты.
-    const routeInitId = routes.find((route) => route.world === worldCurrent?.slug) || {};
-
-    dispatch(inputHandler({ routeId: routeInitId.id, index: groupNumber }));
-  }, [worldCurrent?.id, dispatch]);
 
   // При изменении маршрута изменять карманы.
   useEffect(() => {
@@ -129,37 +138,18 @@ function MapBlock({ subGroup, groupNumber, isCreating }) {
         </MyTooltip>
       </div>
       <BoxParameter
-        title={'Карта'}
-        sample={true}
-        pen={true}
-        inputParams={{
-          label: 'Карта',
-          property: 'mapId',
-          type: 'selectId',
-          subgroupIndex: groupNumber,
-          options: [...worlds].sort((a, b) =>
-            a.name.toLowerCase().localeCompare(b.name.toLowerCase(), 'en')
-          ),
-        }}
-      >
-        {worldCurrent?.name || 'Карта не найдена'}
-      </BoxParameter>
-
-      <BoxParameter
         title={'Маршрут'}
         sample={true}
         pen={true}
+        onEdit={openRouteSelection}
+        onSample={applyRouteToAllGroups}
         inputParams={{
           label: 'Маршрут',
-          property: 'routeId',
-          type: 'selectId',
+          property: 'Маршрут',
           subgroupIndex: groupNumber,
-          options: routes
-            .filter((route) => route.world.toLowerCase() === worldCurrent?.slug.toLowerCase())
-            .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase(), 'en')),
         }}
       >
-        {routeName}
+        {worldCurrent?.name || 'Карта не найдена'}: {routeName}
       </BoxParameter>
 
       <BoxParameter

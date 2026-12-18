@@ -10,6 +10,7 @@ import TeamParticipantRatingModal from '../../TeamParticipantRatingModal/TeamPar
 import CloseButton from '../Buttons/Close/CloseButton';
 import FormDisqualification from '../FormDisqualification/FormDisqualification';
 import FormStageSeries from '../FormStageSeries/FormStageSeries';
+import FormSelectRoute from '../FormSelectRoute/FormSelectRoute';
 import PointsTablePreview from '../PointsTablePreview/PointsTablePreview';
 
 import styles from './PopupFormContainer.module.css';
@@ -70,6 +71,7 @@ export default function PopupFormContainer() {
     viewPollResults: <PollResultsPopup {...formProps} />,
     teamParticipantRatingModal: <TeamParticipantRatingModal {...formProps} />,
     editStageSeries: <FormStageSeries {...formProps} />,
+    eventRoute: <FormSelectRoute {...formProps} />,
     pointsTablePreview: <PointsTablePreview {...formProps} />,
   };
 

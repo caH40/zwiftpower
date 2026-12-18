@@ -9,7 +9,7 @@ import { getAlert } from '../../../../redux/features/alertMessageSlice';
 
 import styles from './BoxParameter.module.css';
 
-function BoxParameter({ title, children, sample, pen, inputParams, description }) {
+function BoxParameter({ title, children, sample, pen, inputParams, description, onEdit, onSample }) {
   const dispatch = useDispatch();
 
   return (
@@ -33,12 +33,16 @@ function BoxParameter({ title, children, sample, pen, inputParams, description }
                     isOpened: true,
                   })
                 );
-                dispatch(
-                  setSameParameter({
-                    property: inputParams.property,
-                    subgroupIndex: inputParams.subgroupIndex ?? 'eventMainParameter',
-                  })
-                );
+                if (onSample) {
+                  onSample();
+                } else {
+                  dispatch(
+                    setSameParameter({
+                      property: inputParams.property,
+                      subgroupIndex: inputParams.subgroupIndex ?? 'eventMainParameter',
+                    })
+                  );
+                }
               }}
             />
           )}
@@ -46,7 +50,11 @@ function BoxParameter({ title, children, sample, pen, inputParams, description }
             <IconPen
               squareSize={18}
               tooltip={'Изменить значение'}
-              getClick={() => dispatch(getPopupInput({ isVisible: true, inputParams }))}
+              getClick={() =>
+                onEdit
+                  ? onEdit()
+                  : dispatch(getPopupInput({ isVisible: true, inputParams }))
+              }
             />
           )}
         </div>
