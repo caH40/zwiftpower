@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { closePopupFormContainer } from '../../../redux/features/popupFormContainerSlice';
@@ -9,6 +9,7 @@ import PollResultsPopup from '../../PollResultsPopup/PollResultsPopup';
 import TeamParticipantRatingModal from '../../TeamParticipantRatingModal/TeamParticipantRatingModal';
 import CloseButton from '../Buttons/Close/CloseButton';
 import FormDisqualification from '../FormDisqualification/FormDisqualification';
+import FormStageSeries from '../FormStageSeries/FormStageSeries';
 
 import styles from './PopupFormContainer.module.css';
 
@@ -16,14 +17,27 @@ import styles from './PopupFormContainer.module.css';
  * Попап окно для формы из пропсов.
  */
 export default function PopupFormContainer() {
-  const { isVisible, formType, formProps } = useSelector((state) => state.popupFormContainer);
+  const { isVisible, formType, formProps, isCloseBlocked } = useSelector(
+    (state) => state.popupFormContainer
+  );
 
   const dispatch = useDispatch();
+
+  const handleClose = useCallback(() => {
+    if (
+      isCloseBlocked &&
+      !window.confirm('В форме есть несохранённые изменения. Закрыть без сохранения?')
+    ) {
+      return;
+    }
+
+    dispatch(closePopupFormContainer());
+  }, [dispatch, isCloseBlocked]);
 
   useEffect(() => {
     const handleEscKey = (event) => {
       if (event.key === 'Escape') {
-        dispatch(closePopupFormContainer());
+        handleClose();
       }
     };
 
@@ -32,7 +46,20 @@ export default function PopupFormContainer() {
     return () => {
       window.removeEventListener('keyup', handleEscKey);
     };
-  }, [dispatch]);
+  }, [handleClose]);
+
+  useEffect(() => {
+    if (!isVisible) {
+      return undefined;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isVisible]);
 
   const Form = {
     addResult: <FormAddStageResult {...formProps} />,
@@ -41,6 +68,7 @@ export default function PopupFormContainer() {
     setDisqualification: <FormDisqualification {...formProps} />,
     viewPollResults: <PollResultsPopup {...formProps} />,
     teamParticipantRatingModal: <TeamParticipantRatingModal {...formProps} />,
+    editStageSeries: <FormStageSeries {...formProps} />,
   };
 
   return (
@@ -49,7 +77,7 @@ export default function PopupFormContainer() {
         <div className={styles.wrapper}>
           <div className={styles.block} onClick={(e) => e.stopPropagation()}>
             <div className={styles.closeButton}>
-              <CloseButton onClick={() => dispatch(closePopupFormContainer())} />
+              <CloseButton onClick={handleClose} />
             </div>
             {formType && Form[formType]}
           </div>

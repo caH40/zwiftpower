@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { getTimerLocal } from '../../utils/date-local';
 import IconAdd from '../icons/IconAdd';
 import IconDelete from '../icons/IconDelete';
+import selectStyles from '../UI/SimpleSelect/SimpleSelect.module.css';
 // import SelectNumbers from '../UI/SelectNumbers/SelectNumbers';
 
 import styles from './StagesInSeries.module.css';
@@ -74,29 +75,31 @@ export default function StagesInSeries({
             }
             <div className={styles.control}>
               {action === 'add' && (
-                <select
-                  className={styles.select}
-                  value={targetOrders[stage._id] ?? 0}
-                  onChange={(event) =>
-                    setTargetOrders((previous) => ({
-                      ...previous,
-                      [stage._id]: Number(event.target.value),
-                    }))
-                  }
-                  aria-label="Куда добавить заезд"
-                >
-                  <option value={0}>Новый этап</option>
-                  {availableOrders.map((order) => {
-                    const targetStage = seriesStages.find((item) => item.order === order);
-                    return (
-                      <option key={order} value={order}>
-                        {targetStage?.label
-                          ? `Этап «${targetStage.label}»`
-                          : `В этап №${order}`}
-                      </option>
-                    );
-                  })}
-                </select>
+                <div className={selectStyles.wrapper__select}>
+                  <select
+                    className={selectStyles.select}
+                    value={targetOrders[stage._id] ?? 0}
+                    onChange={(event) =>
+                      setTargetOrders((previous) => ({
+                        ...previous,
+                        [stage._id]: Number(event.target.value),
+                      }))
+                    }
+                    aria-label="Куда добавить заезд"
+                  >
+                    <option value={0}>Новый этап</option>
+                    {availableOrders.map((order) => {
+                      const targetStage = seriesStages.find((item) => item.order === order);
+                      return (
+                        <option key={order} value={order}>
+                          {targetStage?.label
+                            ? `Этап «${targetStage.label}»`
+                            : `В этап №${order}`}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
               )}
               <IconComponent
                 squareSize={18}

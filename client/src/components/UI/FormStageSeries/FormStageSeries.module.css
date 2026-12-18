@@ -2,11 +2,12 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 14px;
-  background-color: var(--color-yellow-5-transparent);
-  border-radius: 10px;
-  border: 1px solid var(--color-border-minor);
-  min-height: 145px;
+  width: min(600px, 100%);
+  padding: 0;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  min-height: 0;
 }
 .wrapper__top {
   display: flex;
@@ -57,22 +58,14 @@
   font-weight: 500;
   margin-bottom: 12px;
 }
+.stageInfo {
+  margin: -6px 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-minor);
+}
 .box__field {
   margin-bottom: 12px;
-}
-.label {
-  display: block;
-  margin-bottom: 4px;
-  font-weight: 500;
-}
-.select {
-  width: 100%;
-  max-width: 400px;
-  padding: 6px 8px;
-  border: 1px solid var(--color-border-minor);
-  border-radius: 4px;
-  background-color: var(--color-bg);
-  font-size: 16px;
 }
 .spacer__btn {
   text-align: right;

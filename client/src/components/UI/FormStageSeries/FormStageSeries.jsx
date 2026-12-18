@@ -1,43 +1,73 @@
 import { useDispatch } from 'react-redux';
 import { useForm } from 'react-hook-form';
-import { forwardRef } from 'react';
+import { forwardRef, useEffect, useState } from 'react';
 
 import { getTimerLocal } from '../../../utils/date-local';
-import { fetchUpdateSeriesStage } from '../../../redux/features/api/series/fetchSeries';
+import {
+  fetchGetOneSeriesOrganizer,
+  fetchUpdateSeriesStage,
+} from '../../../redux/features/api/series/fetchSeries';
 import { getAlert } from '../../../redux/features/alertMessageSlice';
+import {
+  closePopupFormContainer,
+  setPopupFormCloseGuard,
+} from '../../../redux/features/popupFormContainerSlice';
 import Button from '../Button/Button';
 import CheckboxRFH from '../Checkbox/CheckboxRFH';
 import InputAuth from '../InputAuth/InputAuth';
+import SelectWithRHF from '../SelectWithRHF/SelectWithRHF';
 
 import styles from './FormStageSeries.module.css';
+
+const raceModeOptions = [
+  { id: 'separate', value: 'separate', name: 'Отдельные протоколы заездов' },
+  { id: 'combined', value: 'combined', name: 'Общая таблица заездов' },
+];
 
 /**
  * Форма изменения параметров Этапа, добавленного в Серию заездов.
  * @param {Object} props - Пропсы компонента.
  * @param {Object} props.stage - Данные этапа серии для редактирования.
- * @param {Boolean} props.loading - Дата старта Эвента.
  */
 const FormStageSeries = forwardRef(
-  (
-    { stage, stages = [], setTrigger, setStageForEdit, loading, setLoading, requiredForGeneralRule },
-    ref
-  ) => {
+  ({ stage, stages = [], requiredForGeneralRule }, ref) => {
     const dispatch = useDispatch();
+    const [loading, setLoading] = useState(false);
 
     const {
       register,
       handleSubmit,
-      formState: { errors },
+      formState: { errors, isDirty },
     } = useForm({
       mode: 'all',
       values: { ...stage, raceMode: stage.raceMode ?? 'combined' },
       defaultValues: {
         logoFile: null,
         posterFile: null,
-        requiredForGeneral: true,
-        raceMode: 'combined',
+        ...stage,
+        requiredForGeneral: stage.requiredForGeneral ?? true,
+        raceMode: stage.raceMode ?? 'combined',
       },
     });
+
+    useEffect(() => {
+      dispatch(setPopupFormCloseGuard(isDirty));
+
+      return () => dispatch(setPopupFormCloseGuard(false));
+    }, [dispatch, isDirty]);
+
+    const sameOrderStages =
+      stage.order > 0
+        ? [...stages]
+            .filter((item) => item.order === stage.order)
+            .sort((a, b) => new Date(a.eventStart) - new Date(b.eventStart))
+        : [stage];
+    const raceNumber =
+      sameOrderStages.findIndex(
+        (item) => String(item._id) === String(stage.stageId ?? stage._id)
+      ) + 1;
+    const raceCount = sameOrderStages.length;
+    const raceMode = stage.raceMode ?? 'combined';
 
     const onSubmit = async ({
       stageId,
@@ -125,8 +155,8 @@ const FormStageSeries = forwardRef(
 
         dispatch(getAlert({ message: res.message, type: 'success', isOpened: true }));
 
-        setTrigger((prev) => !prev);
-        setStageForEdit(null);
+        dispatch(closePopupFormContainer());
+        dispatch(fetchGetOneSeriesOrganizer({ seriesId }));
       } catch (error) {
         console.log(error); // eslint-disable-line
       } finally {
@@ -138,6 +168,12 @@ const FormStageSeries = forwardRef(
       <form ref={ref} className={styles.wrapper} onSubmit={handleSubmit(onSubmit)}>
         <h3 className={styles.title}>{stage.name}</h3>
         <h3 className={styles.subtitle}>{getTimerLocal(stage.eventStart, 'DDMMYYHm')}</h3>
+        <div className={styles.stageInfo}>
+          Этап {stage.order}
+          {raceCount > 1 ? ` · Заезд ${raceNumber} из ${raceCount}` : ''}
+          {' · '}
+          {raceMode === 'separate' ? 'отдельные протоколы' : 'общая таблица'}
+        </div>
 
         <div className={styles.box__field}>
           <InputAuth
@@ -161,17 +197,15 @@ const FormStageSeries = forwardRef(
         </div>
 
         <div className={styles.box__field}>
-          <label className={styles.label} htmlFor="raceMode-StageSeriesCard">
-            Зачёт заездов этапа
-          </label>
-          <select
-            className={styles.select}
-            id="raceMode-StageSeriesCard"
-            {...register('raceMode')}
-          >
-            <option value="separate">Отдельные протоколы заездов</option>
-            <option value="combined">Общая таблица заездов</option>
-          </select>
+          <SelectWithRHF
+            label={'Зачёт заездов этапа'}
+            register={register('raceMode')}
+            validationText={errors.raceMode?.message || ''}
+            id={'raceMode-StageSeriesCard'}
+            closeEmptyOption={true}
+            options={raceModeOptions}
+            loading={loading}
+          />
         </div>
 
         <div className={styles.box__checkbox}>

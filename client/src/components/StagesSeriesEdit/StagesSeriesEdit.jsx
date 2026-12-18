@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import cn from 'classnames/bind';
 
 import { getAlert } from '../../redux/features/alertMessageSlice';
 import { fetchUpdateSeriesStages } from '../../redux/features/api/series/fetchSeries';
+import { openPopupFormContainer } from '../../redux/features/popupFormContainerSlice';
 import { getDuplicates } from '../../utils/duplicates';
 import StagesInSeries from '../StagesInSeries/StagesInSeries';
-import FormStageSeries from '../UI/FormStageSeries/FormStageSeries';
 import StageSeriesCard from '../StageSeriesCard/StageSeriesCard';
 
 import styles from './StagesSeriesEdit.module.css';
@@ -24,16 +24,11 @@ export default function StagesSeriesEdit({
   seriesId,
   requiredForGeneralRule,
 }) {
-  const [loading, setLoading] = useState(false);
-  const [stageForEdit, setStageForEdit] = useState();
-
   // Повторяющиеся номера (order) этапов в Серии (0 не учитывается).
   const [duplicateStageNumber, setDuplicateStageNumber] = useState([]);
 
   // Эвенты, которые можно добавить в Серю как этапы.
   const { eventsForSeries } = useSelector((state) => state.fetchEvents);
-
-  const formRef = useRef(null);
 
   const dispatch = useDispatch();
 
@@ -97,11 +92,18 @@ export default function StagesSeriesEdit({
   };
 
   // Обработчик нажатия на иконку редактирования параметров Этапа Серии заездов.
-  const handleClickEditStage = async (stage) => {
-    setStageForEdit(stage);
-
-    await new Promise((resolve) => setTimeout(resolve, 0)); // Дождаться рендера формы
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const handleClickEditStage = (stage) => {
+    dispatch(
+      openPopupFormContainer({
+        formType: 'editStageSeries',
+        formProps: {
+          stage,
+          stages,
+          seriesId,
+          requiredForGeneralRule,
+        },
+      })
+    );
   };
 
   const sortedStages = [...stages].sort((a, b) => {
@@ -148,29 +150,13 @@ export default function StagesSeriesEdit({
         })}
       </div>
 
-      {/* Форма изменения параметров Этапа */}
-      {stageForEdit?.seriesId && (
-        <FormStageSeries
-          stage={stageForEdit}
-          stages={stages}
-          setStageForEdit={setStageForEdit}
-          loading={loading}
-          setLoading={setLoading}
-          setTrigger={setTrigger}
-          ref={formRef}
-          requiredForGeneralRule={requiredForGeneralRule}
-        />
-      )}
-
       {/* Таблица со список Эвентов для возможного добавления как этапов в Серию */}
       <div className={cx('stages')}>
         <StagesInSeries
           stages={eventsForSeries}
           seriesStages={stages}
           action="add"
-          loading={loading}
           handleAction={handleClickForStage}
-          setStageForEdit={setStageForEdit}
         />
       </div>
     </div>
