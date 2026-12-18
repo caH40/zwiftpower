@@ -17,7 +17,7 @@ import styles from './StageSeriesCard.module.css';
  * @param {String} props.startEvent - Дата старта Эвента.
  * @param {any} props.handleEdit - Обработчик нажатия иконки редактирования.
  * @param {any} props.handleDelete - Обработчик нажатия иконки удаления.
- * @param {Boolean} props.connected - Указывает о наличии такого же номера этапа у других этапов (0 не учитывается)
+ * @param {Boolean} props.connected - Показывать ли иконку связи со следующим заездом этого этапа
  * @param {Boolean} props.seriesId - _id Серии заездов.
  * @param {Boolean} props.loading - Дата старта Эвента.
  */
@@ -39,10 +39,11 @@ export default function StageSeriesCard({
   raceNumber,
   raceCount,
   raceMode,
+  isStageGroupStart,
 }) {
   // Размер иконки совпадения номера этапа: на узких экранах меньше, чтобы не наезжать на чекбоксы.
   const { width } = useResize();
-  const connectionIconSize = width <= 576 ? 32 : 45;
+  const connectionIconSize = width <= 576 ? 44 : 56;
 
   const stage = {
     name,
@@ -58,7 +59,9 @@ export default function StageSeriesCard({
   };
 
   return (
-    <section className={styles.wrapper}>
+    <section
+      className={`${styles.wrapper} ${isStageGroupStart ? styles.wrapper__groupStart : ''}`}
+    >
       <div className={styles.wrapper__top}>
         {/* Номер этапа */}
         <MyTooltip tooltip="Номер этапа" placement={'top'}>

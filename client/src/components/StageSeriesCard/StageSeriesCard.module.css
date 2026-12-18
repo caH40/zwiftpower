@@ -8,6 +8,9 @@
   border: 1px solid var(--color-border-minor);
   min-height: 145px;
 }
+.wrapper__groupStart {
+  margin-top: 10px;
+}
 .wrapper__top {
   display: flex;
   gap: 10px;
@@ -53,8 +56,10 @@
 }
 .box__iconConnection {
   position: absolute;
-  bottom: 14px;
-  right: 14px;
+  bottom: -5px;
+  left: 50%;
+  z-index: 2;
+  transform: translate(-50%, 50%);
 }
 .title {
   font-size: 20px;
@@ -74,11 +79,4 @@
 }
 .box__field {
   margin-bottom: 12px;
-}
-/* ====================================================================== */
-@media (max-width: 576px) {
-  /* Нижний падинг под иконку совпадения номера этапа, чтобы она не накладывалась на чекбоксы */
-  .wrapper {
-    padding-bottom: 50px;
-  }
 }

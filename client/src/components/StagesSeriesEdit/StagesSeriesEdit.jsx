@@ -117,13 +117,15 @@ export default function StagesSeriesEdit({
     <div className={styles.wrapper}>
       <h3 className={styles.title}>Этапы, добавленные в текущую серию</h3>
       <div className={styles.wrapper__stages}>
-        {sortedStages.map((stage) => {
+        {sortedStages.map((stage, index) => {
           const sameOrderStages =
             stage.order > 0
               ? sortedStages.filter((item) => item.order === stage.order)
               : [stage];
           const raceNumber =
             sameOrderStages.findIndex((item) => String(item._id) === String(stage._id)) + 1;
+          const isStageGroupStart =
+            index > 0 && sortedStages[index - 1].order !== stage.order;
 
           return (
             //  Карточка Этапа для контроля параметров.
@@ -138,13 +140,17 @@ export default function StagesSeriesEdit({
               eventStart={stage.eventStart}
               seriesId={seriesId}
               stageId={stage._id}
-              connected={duplicateStageNumber.includes(stage.order)}
+              connected={
+                duplicateStageNumber.includes(stage.order) &&
+                raceNumber < sameOrderStages.length
+              }
               disableTimeGapRule={stage.disableTimeGapRule}
               requiredForGeneral={stage.requiredForGeneral}
               requiredForGeneralRule={requiredForGeneralRule}
               raceNumber={raceNumber}
               raceCount={sameOrderStages.length}
               raceMode={stage.raceMode ?? 'combined'}
+              isStageGroupStart={isStageGroupStart}
             />
           );
         })}
