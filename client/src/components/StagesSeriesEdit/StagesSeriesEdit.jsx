@@ -52,7 +52,7 @@ export default function StagesSeriesEdit({
   }, [stages]);
 
   // Обработчик нажатия на иконку добавления Эвента в Этапы Серии заездов.
-  const handleClickForStage = async (eventId, action, eventName) => {
+  const handleClickForStage = async (eventId, action, eventName, targetOrder = 0) => {
     if (action === 'delete') {
       const response = window.confirm(
         `Вы действительно хотите удалить Этап: "${eventName}" из Серии заездов?`
@@ -65,12 +65,26 @@ export default function StagesSeriesEdit({
       }
     }
 
+    if (action === 'add' && targetOrder > 0) {
+      const targetStage = stages.find((stage) => stage.order === targetOrder);
+      const targetLabel = targetStage?.label ? ` «${targetStage.label}»` : '';
+
+      if (
+        !window.confirm(
+          `Добавить заезд «${eventName}» в этап №${targetOrder}${targetLabel}?`
+        )
+      ) {
+        return;
+      }
+    }
+
     try {
       const stage = {
         event: eventId,
-        order: 0,
+        order: targetOrder,
         label: '',
         includeResults: true,
+        raceMode: 'separate',
       };
       const res = await dispatch(fetchUpdateSeriesStages({ action, stage, seriesId })).unwrap();
 
@@ -90,29 +104,48 @@ export default function StagesSeriesEdit({
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
+  const sortedStages = [...stages].sort((a, b) => {
+    const orderA = a.order > 0 ? a.order : Number.MAX_SAFE_INTEGER;
+    const orderB = b.order > 0 ? b.order : Number.MAX_SAFE_INTEGER;
+
+    return orderA - orderB || new Date(a.eventStart) - new Date(b.eventStart);
+  });
+
   return (
     <div className={styles.wrapper}>
       <h3 className={styles.title}>Этапы, добавленные в текущую серию</h3>
       <div className={styles.wrapper__stages}>
-        {stages.map((stage) => (
-          //  Карточка Этапа для контроля параметров.
-          <StageSeriesCard
-            key={stage._id}
-            handleDelete={handleClickForStage}
-            handleEdit={handleClickEditStage}
-            name={stage.name}
-            order={stage.order}
-            stageLabel={stage.label}
-            includeResults={stage.includeResults}
-            eventStart={stage.eventStart}
-            seriesId={seriesId}
-            stageId={stage._id}
-            connected={duplicateStageNumber.includes(stage.order)}
-            disableTimeGapRule={stage.disableTimeGapRule}
-            requiredForGeneral={stage.requiredForGeneral}
-            requiredForGeneralRule={requiredForGeneralRule}
-          />
-        ))}
+        {sortedStages.map((stage) => {
+          const sameOrderStages =
+            stage.order > 0
+              ? sortedStages.filter((item) => item.order === stage.order)
+              : [stage];
+          const raceNumber =
+            sameOrderStages.findIndex((item) => String(item._id) === String(stage._id)) + 1;
+
+          return (
+            //  Карточка Этапа для контроля параметров.
+            <StageSeriesCard
+              key={stage._id}
+              handleDelete={handleClickForStage}
+              handleEdit={handleClickEditStage}
+              name={stage.name}
+              order={stage.order}
+              stageLabel={stage.label}
+              includeResults={stage.includeResults}
+              eventStart={stage.eventStart}
+              seriesId={seriesId}
+              stageId={stage._id}
+              connected={duplicateStageNumber.includes(stage.order)}
+              disableTimeGapRule={stage.disableTimeGapRule}
+              requiredForGeneral={stage.requiredForGeneral}
+              requiredForGeneralRule={requiredForGeneralRule}
+              raceNumber={raceNumber}
+              raceCount={sameOrderStages.length}
+              raceMode={stage.raceMode ?? 'combined'}
+            />
+          );
+        })}
       </div>
 
       {/* Форма изменения параметров Этапа */}
@@ -133,6 +166,7 @@ export default function StagesSeriesEdit({
       <div className={cx('stages')}>
         <StagesInSeries
           stages={eventsForSeries}
+          seriesStages={stages}
           action="add"
           loading={loading}
           handleAction={handleClickForStage}

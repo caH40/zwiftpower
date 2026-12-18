@@ -21,6 +21,16 @@ export default function SeriesOneSchedule() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const stageLabels = getStageLabels(seriesPublicOne?.stages);
+  const sortedStages = [...(stages ?? [])].sort(
+    (a, b) => a.order - b.order || new Date(a.eventStart) - new Date(b.eventStart)
+  );
+  const stagesByOrder = new Map();
+
+  for (const stage of sortedStages) {
+    const orderStages = stagesByOrder.get(stage.order) ?? [];
+    orderStages.push(stage);
+    stagesByOrder.set(stage.order, orderStages);
+  }
 
   useTitle(seriesPublicOne?.name && `Этапы ${seriesPublicOne?.name}`);
 
@@ -48,13 +58,22 @@ export default function SeriesOneSchedule() {
 
         <div className={styles.wrapper}>
           {!!stages?.length &&
-            stages.map((eventPreview) => {
+            sortedStages.map((eventPreview) => {
+              const orderStages = stagesByOrder.get(eventPreview.order) ?? [];
+              const raceNumber =
+                orderStages.findIndex((stage) => stage.id === eventPreview.id) + 1;
+              const stageLabel = stageLabels[eventPreview.order];
+
               return (
                 <CardRacePreview
                   event={eventPreview}
                   key={eventPreview.id}
                   getClick={toLink}
-                  stageLabel={stageLabels[eventPreview.order]}
+                  stageLabel={
+                    orderStages.length > 1
+                      ? `${stageLabel || `Этап №${eventPreview.order}`} · Заезд ${raceNumber}`
+                      : stageLabel
+                  }
                 />
               );
             })}

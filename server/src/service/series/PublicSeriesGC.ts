@@ -42,9 +42,11 @@ export class PublicSeriesGCService {
   public async getStageResults({
     urlSlug,
     stageOrder,
+    eventId,
   }: {
     urlSlug: string;
     stageOrder: number;
+    eventId?: number;
   }): Promise<TResponseService<unknown>> {
     const seriesOneDB = await NSeriesModel.findOne(
       { urlSlug, 'stages.order': stageOrder },
@@ -66,19 +68,19 @@ export class PublicSeriesGCService {
 
       case 'series': {
         const seriesResultsService = new TourResults(String(seriesOneDB._id));
-        seriesResults = await seriesResultsService.getStageResults(stageOrder);
+        seriesResults = await seriesResultsService.getStageResults(stageOrder, eventId);
         break;
       }
 
       case 'endurance': {
         const enduranceResults = new EnduranceResults(String(seriesOneDB._id));
-        seriesResults = await enduranceResults.getStageResults(stageOrder);
+        seriesResults = await enduranceResults.getStageResults(stageOrder, eventId);
         break;
       }
 
       case 'tour': {
         const tourResults = new TourResults(String(seriesOneDB._id));
-        seriesResults = await tourResults.getStageResults(stageOrder);
+        seriesResults = await tourResults.getStageResults(stageOrder, eventId);
         break;
       }
 

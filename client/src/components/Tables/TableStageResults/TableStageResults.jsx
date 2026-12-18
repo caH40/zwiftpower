@@ -249,9 +249,10 @@ function TableStageResults({
                       profile={profile}
                       seriesId={result.series}
                       stageResultId={result._id}
-                      urlSlug={urlSlug}
-                      stageOrder={stageOrder}
-                      addedByModerator={result.addedByModerator}
+                urlSlug={urlSlug}
+                stageOrder={stageOrder}
+                eventId={result.eventId}
+                addedByModerator={result.addedByModerator}
                     />
                   </td>
                 )}

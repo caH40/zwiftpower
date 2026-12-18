@@ -22,7 +22,9 @@ export class SeriesResultsUpdater {
       const stages = await this.getStageOrdersForUpdate();
 
       const stageOrders = stages.reduce<number[]>((acc, cur) => {
-        this.isTimeToUpdate(cur.eventSubgroups) && acc.push(cur.order);
+        if (this.isTimeToUpdate(cur.eventSubgroups) && !acc.includes(cur.order)) {
+          acc.push(cur.order);
+        }
         return acc;
       }, []);
 

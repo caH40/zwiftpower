@@ -1,4 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
+import { STAGE_RACE_MODES } from '../../assets/constants.js';
 
 // types
 import { TSeriesStage } from '../../types/model.interface.js';
@@ -19,6 +20,7 @@ export const seriesStageSchema = new Schema<TSeriesStage>(
     includeResults: { type: Boolean, default: true },
     disableTimeGapRule: { type: Boolean, default: false },
     requiredForGeneral: { type: Boolean, default: true },
+    raceMode: { type: String, enum: STAGE_RACE_MODES, default: 'separate' },
   },
   { _id: false }
 );

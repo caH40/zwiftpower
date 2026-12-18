@@ -131,6 +131,7 @@ export class StageResultRepository {
       { series: seriesId },
       {
         order: true,
+        eventId: true,
         profileId: true,
         profileData: true,
         activityData: true,
@@ -160,9 +161,28 @@ export class StageResultRepository {
    */
   async getAllStageResultsByEventIdFull(
     seriesId: string,
-    stageOrder: number
+    stageOrder: number,
+    eventId?: number
   ): Promise<GetStageResultDB[]> {
-    return StageResultModel.find({ series: seriesId, order: stageOrder })
+    const query: { series: string; order: number; eventId?: number } = {
+      series: seriesId,
+      order: stageOrder,
+    };
+
+    if (eventId !== undefined) {
+      // У результатов, созданных до появления eventId, фильтр по заезду не применяем.
+      const hasResultsWithoutEventId = await StageResultModel.exists({
+        series: seriesId,
+        order: stageOrder,
+        $or: [{ eventId: { $exists: false } }, { eventId: null }],
+      });
+
+      if (!hasResultsWithoutEventId) {
+        query.eventId = eventId;
+      }
+    }
+
+    return StageResultModel.find(query)
       .populate({ path: 'modifiedCategory.moderator', select: ['-_id', 'username'] })
       .populate({
         path: 'timePenalty.moderator',
@@ -223,8 +243,26 @@ export class StageResultRepository {
   /**
    * Проверка наличия результата райдера profileId на этапе stageOrder серии seriesId.
    */
-  async exists(seriesId: string, stageOrder: number, profileId: number) {
-    return StageResultModel.exists({ series: seriesId, order: stageOrder, profileId });
+  async exists(seriesId: string, stageOrder: number, profileId: number, eventId?: number) {
+    const query: { series: string; order: number; profileId: number; eventId?: number } = {
+      series: seriesId,
+      order: stageOrder,
+      profileId,
+    };
+
+    if (eventId !== undefined) {
+      const hasResultsWithoutEventId = await StageResultModel.exists({
+        series: seriesId,
+        order: stageOrder,
+        $or: [{ eventId: { $exists: false } }, { eventId: null }],
+      });
+
+      if (!hasResultsWithoutEventId) {
+        query.eventId = eventId;
+      }
+    }
+
+    return StageResultModel.exists(query);
   }
 
   /**

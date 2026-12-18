@@ -19,11 +19,28 @@ export class EnduranceResults extends HandlerSeries {
   /**
    * Результаты этапа серии заездов.
    */
-  public getStageResults = async (stageOrder: number): Promise<StageResultsDto> => {
-    const resultsDB = await StageResultModel.find({
+  public getStageResults = async (
+    stageOrder: number,
+    eventId?: number
+  ): Promise<StageResultsDto> => {
+    const query: { series: string; order: number; eventId?: number } = {
       series: this.seriesId,
       order: stageOrder,
-    })
+    };
+
+    if (eventId !== undefined) {
+      const hasResultsWithoutEventId = await StageResultModel.exists({
+        series: this.seriesId,
+        order: stageOrder,
+        $or: [{ eventId: { $exists: false } }, { eventId: null }],
+      });
+
+      if (!hasResultsWithoutEventId) {
+        query.eventId = eventId;
+      }
+    }
+
+    const resultsDB = await StageResultModel.find(query)
       .populate({ path: 'modifiedCategory.moderator', select: ['-_id', 'username'] })
       .lean<GetStageResultDB[]>();
 

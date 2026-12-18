@@ -34,7 +34,9 @@ export class EnduranceGC extends AbstractBaseGCManager {
     const riderResults = await createRidersResults(this.seriesId);
 
     // Номера этапов в серии.
-    const allStageOrders = seriesDB.stages.map((stage) => stage.order).sort((a, b) => a - b);
+    const allStageOrders = [...new Set(seriesDB.stages.map((stage) => stage.order))].sort(
+      (a, b) => a - b
+    );
 
     // Создание генеральной классификации серии заездов.
     const gc = await this.createGC(riderResults, allStageOrders);
@@ -67,7 +69,6 @@ export class EnduranceGC extends AbstractBaseGCManager {
         totalElevationInMeters: 0,
         totalDistanceInMeters: 0,
         totalCalories: 0,
-        stagesCompleted: 0,
       };
       const disqualification: TDisqualification | null = null;
 
@@ -78,7 +79,6 @@ export class EnduranceGC extends AbstractBaseGCManager {
         counters.totalDistanceInMeters += result.activityData.segmentDistanceInMeters || 0;
         counters.totalElevationInMeters += result.activityData.elevationInMeters || 0;
         counters.totalCalories += result.activityData.calories || 0;
-        counters.stagesCompleted++;
       }
 
       // Создание списка этапов из серии заездов в которых участвовал райдер.
@@ -96,7 +96,7 @@ export class EnduranceGC extends AbstractBaseGCManager {
         finalCategory,
         totalFinishPoints: counters.totalFinishPoints,
         totalTimeInMilliseconds: counters.totalTimeInMilliseconds,
-        stagesCompleted: counters.stagesCompleted,
+        stagesCompleted: new Set(results.map((result) => result.order)).size,
         totalDistanceInMeters: counters.totalDistanceInMeters,
         disqualification,
         totalElevationInMeters: counters.totalElevationInMeters,

@@ -67,6 +67,7 @@ export function organizerSeriesOneDto(
       requiredForGeneral: stage.requiredForGeneral,
       label: stage.label,
       includeResults: stage.includeResults,
+      raceMode: stage.raceMode ?? 'combined',
     }));
   const description = series.description;
 
@@ -96,6 +97,7 @@ export function seriesAllPublicDto(
         _id: String(stage.event._id),
         name: stage.event.name,
         order: stage.order,
+        raceMode: stage.raceMode ?? 'combined',
       }));
 
     // Создание ссылки для всех доступных размеров файла на основе предоставленных метаданных.
@@ -134,6 +136,8 @@ export function seriesOnePublicDto(
     name: stage.label,
     eventStart: new Date(stage.event.eventStart).toISOString(),
     started: stage.event.started,
+    hasResults: stage.hasResults,
+    raceMode: stage.raceMode ?? 'combined',
   }));
 
   const dateStart = series.dateStart.toISOString();

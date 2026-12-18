@@ -12,6 +12,7 @@ export function useDeleteAddStageResult({
   firstName,
   urlSlug,
   stageOrder,
+  eventId,
 }) {
   const dispatch = useDispatch();
 
@@ -35,7 +36,7 @@ export function useDeleteAddStageResult({
       // Успешный результат.
       dispatch(resetZwiftProfile());
       dispatch(getAlert({ message: response.message, type: 'success', isOpened: true }));
-      dispatch(fetchGetStageResults({ urlSlug, stageOrder }));
+      dispatch(fetchGetStageResults({ urlSlug, stageOrder, raceId: eventId }));
       dispatch(closePopupFormContainer());
     } catch (error) {
       console.error(error); // eslint-disable-line

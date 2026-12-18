@@ -23,6 +23,7 @@ type TRawData = {
   heartRateData: number;
   category: TRaceSeriesCategories;
   subgroupLabel: TZwiftCategory;
+  eventId?: number;
 } & ProfileDataInResult;
 
 export class SeriesAddStageResult {
@@ -47,7 +48,8 @@ export class SeriesAddStageResult {
     const existedResult = await this.stageResultRepository.exists(
       data.seriesId,
       data.stageOrder,
-      data.profileId
+      data.profileId,
+      data.eventId
     );
 
     if (existedResult) {
@@ -65,33 +67,46 @@ export class SeriesAddStageResult {
       eventIdsInStage.map((e) => this.eventRepository.getEventById(e.toString()))
     );
 
-    // Получение _id главного эвента на этапе, если есть повторные.
-    const mainEvent = events.reduce<{ id: number | null; totalFinishedCount: number }>(
-      (acc, cur) => {
-        // Если этап не найден в БД
-        if (!cur) {
+    let eventId = data.eventId;
+
+    if (eventId !== undefined) {
+      const selectedEvent = events.find((event) => event?.id === eventId);
+
+      if (!selectedEvent) {
+        throw new Error(
+          `Заезд с eventId ${eventId} не найден в этапе №${data.stageOrder} seriesId: ${data.seriesId}`
+        );
+      }
+    } else {
+      // Если заезд не выбран явно, берём основной эвент этапа (с наибольшим числом финишировавших).
+      const mainEvent = events.reduce<{ id: number | null; totalFinishedCount: number }>(
+        (acc, cur) => {
+          if (!cur) {
+            return acc;
+          }
+
+          const totalFinishedCount = cur.totalFinishedCount ?? 0;
+
+          if (totalFinishedCount > acc.totalFinishedCount) {
+            acc.totalFinishedCount = totalFinishedCount;
+            acc.id = cur.id || null;
+          }
+
           return acc;
-        }
-
-        const totalFinishedCount = cur.totalFinishedCount ?? 0;
-
-        if (totalFinishedCount > acc.totalFinishedCount) {
-          acc.totalFinishedCount = totalFinishedCount;
-          acc.id = cur.id || null;
-        }
-
-        return acc;
-      },
-      { id: null, totalFinishedCount: 0 }
-    );
-
-    if (!mainEvent.id) {
-      throw new Error(
-        `Не найден ни один eventId в этапе №${data.stageOrder} seriesId: ${data.seriesId}`
+        },
+        { id: null, totalFinishedCount: 0 }
       );
+
+      if (!mainEvent.id) {
+        throw new Error(
+          `Не найден ни один eventId в этапе №${data.stageOrder} seriesId: ${data.seriesId}`
+        );
+      }
+
+      eventId = mainEvent.id;
     }
 
-    const result = this.createStageResultEntity({ ...data, eventId: mainEvent.id });
+    const result = this.createStageResultEntity({ ...data, eventId });
 
     await this.addTeam(result);
 
@@ -101,7 +116,11 @@ export class SeriesAddStageResult {
     await seriesStageProtocolManager.recalculateStageProtocol(data.seriesId);
 
     // Изменение  hasResults и resultsUpdatedAt даты обновления результатов в данных этапа серии.
-    await seriesStageProtocolManager.setResultsUpdateDateInSeries(data.stageOrder, true);
+    await seriesStageProtocolManager.setResultsUpdateDateInSeries(
+      data.stageOrder,
+      true,
+      eventId
+    );
 
     // Обновление генеральной классификации серии.
     const tourGC = new TourGCManager(data.seriesId);

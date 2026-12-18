@@ -404,6 +404,7 @@ export class SeriesOrganizerService {
       requiredForGeneral: targetStage?.requiredForGeneral ?? stage.requiredForGeneral,
       includeResults: targetStage?.includeResults ?? stage.includeResults,
       disableTimeGapRule: targetStage?.disableTimeGapRule ?? stage.disableTimeGapRule,
+      raceMode: targetStage ? targetStage.raceMode ?? 'combined' : stage.raceMode ?? 'combined',
     };
 
     const stageToSave = { ...stage, ...stageSettings };
@@ -485,8 +486,25 @@ export class SeriesOrganizerService {
    */
   public addStage = async ({ stage, stages, seriesId }: TParamsSeriesServiceAddStage) => {
     const lastStageOrder = stages.reduce((acc, cur) => Math.max(acc, cur.order), 0) + 1;
+    const requestedOrder = Number(stage.order);
+    const targetStage =
+      requestedOrder > 0 ? stages.find((item) => item.order === requestedOrder) : undefined;
 
-    const stageWithOrder = { ...stage, order: lastStageOrder };
+    const stageWithOrder = {
+      ...stage,
+      order: requestedOrder > 0 ? requestedOrder : lastStageOrder,
+      raceMode: targetStage
+        ? targetStage.raceMode ?? 'combined'
+        : stage.raceMode ?? 'separate',
+      ...(targetStage
+        ? {
+            label: targetStage.label,
+            includeResults: targetStage.includeResults,
+            requiredForGeneral: targetStage.requiredForGeneral,
+            disableTimeGapRule: targetStage.disableTimeGapRule,
+          }
+        : {}),
+    };
     const stagesUpdated = [
       ...stages.filter((elm) => String(elm.event) !== stage.event),
       stageWithOrder,

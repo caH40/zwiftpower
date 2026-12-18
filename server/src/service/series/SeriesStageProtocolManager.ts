@@ -1,8 +1,10 @@
 import { HandlerSeries } from './HandlerSeries.js';
+import { Types } from 'mongoose';
 import { addAgeAndFlagNew } from '../protocol/age-and-flag.js';
 import { FinishGaps } from '../../utils/FinishGaps.js';
 import { StageResultModel } from '../../Model/StageResult.js';
 import { NSeriesModel } from '../../Model/NSeries.js';
+import { ZwiftEvent } from '../../Model/ZwiftEvent.js';
 import { SeriesCategoryService } from './category/SeriesCategory.js';
 import { StageResultRepository } from '../../repositories/StageResult.js';
 import { GCProviderFactory } from './GCProviderFactory.js';
@@ -14,7 +16,7 @@ import { FinishTimeClassification } from './FinishTimeClassification.js';
 
 // types
 import { TSeriesType, TStageResult } from '../../types/model.interface.js';
-import { TRacePointsTable } from '../../types/points.types.js';
+import { TImportanceCoefficientsLevels, TRacePointsTable } from '../../types/points.types.js';
 import { TResponseService } from '../../types/http.interface.js';
 import { FinalFinishTimeOnStage } from './FinalFinishTimeOnStage.js';
 
@@ -76,29 +78,114 @@ export class SeriesStageProtocolManager extends HandlerSeries {
       racePointsTable,
     } = await this.getSeriesData();
 
-    // Создание массива заездов, если в этапе несколько заездов.
-    const stages = stagesFromSeries
-      .filter((stage) => stage.order === stageOrder)
-      .map((stage) => stage.event);
+    // Один этап может состоять из нескольких независимых заездов (событий).
+    const stageEntries = stagesFromSeries.filter((stage) => stage.order === stageOrder);
 
-    if (stages.length === 0) {
+    if (stageEntries.length === 0) {
       throw new Error(`Этап с порядковым номером ${stageOrder} не найден в серии.`);
     }
 
-    // Получение финишных протоколов заездов Этапа серии из ZwiftAPI.
-    const { stageResults: protocolsStageFromZwift, subgroupIdsInEvents } =
-      await this.createProtocolsStageFromZwift({
-        stages,
+    const pointsTable = racePointsTable
+      ? await new RacePointsTableService().getById(String(racePointsTable))
+      : null;
+
+    const zwiftEvents = await ZwiftEvent.find(
+      { _id: { $in: stageEntries.map((stage) => stage.event) } },
+      { _id: true, id: true }
+    ).lean<{ _id: Types.ObjectId; id: number }[]>();
+    const eventIdByRef = new Map(zwiftEvents.map((event) => [String(event._id), event.id]));
+
+    const allResultsWithPersonalPoints: TStageResult[] = [];
+    const resultsCountByEventId = new Map<number, number>(
+      zwiftEvents.map((event) => [event.id, 0])
+    );
+    const isSeparateRaces = stageEntries[0].raceMode === 'separate';
+
+    if (isSeparateRaces) {
+      // Создание отдельного протокола для каждого заезда этапа.
+      for (const stageEntry of stageEntries) {
+        const eventId = eventIdByRef.get(String(stageEntry.event));
+
+        if (eventId === undefined) {
+          throw new Error(
+            `Не найден ZwiftEvent для этапа №${stageOrder} серии ${this.seriesId}: ${String(stageEntry.event)}`
+          );
+        }
+
+        const resultsWithPersonalPoints = await this.buildStageResults({
+          stages: [stageEntry.event],
+          stageOrder,
+          type,
+          importanceLevel,
+          pointsTable,
+        });
+
+        resultsCountByEventId.set(eventId, resultsWithPersonalPoints.length);
+        allResultsWithPersonalPoints.push(
+          ...resultsWithPersonalPoints.map((result) => ({ ...result, eventId }))
+        );
+      }
+    } else {
+      // Общая таблица: все участники заездов этапа ранжируются вместе.
+      const resultsWithPersonalPoints = await this.buildStageResults({
+        stages: stageEntries.map((stage) => stage.event),
         stageOrder,
+        type,
+        importanceLevel,
+        pointsTable,
       });
 
-    // Добавление флага и возраста из регистрационных данных райдеров в результаты этапа соответствующих райдеров. (Эти данные отсутствуют в финишном протоколе ZwiftAPI).
+      for (const result of resultsWithPersonalPoints) {
+        allResultsWithPersonalPoints.push(result);
+        const eventId = result.eventId;
+        resultsCountByEventId.set(eventId, (resultsCountByEventId.get(eventId) ?? 0) + 1);
+      }
+    }
+
+    // Удаление старых результатов текущего этапа серии и сохранение протоколов всех его заездов.
+    await this.deleteOutdatedStageResults(stageOrder);
+
+    if (allResultsWithPersonalPoints.length) {
+      await StageResultModel.create(allResultsWithPersonalPoints);
+    }
+
+    // Изменение hasResults и resultsUpdatedAt для каждого заезда этапа.
+    for (const stageEntry of stageEntries) {
+      const eventId = eventIdByRef.get(String(stageEntry.event))!;
+      await this.setResultsUpdateDateInSeries(
+        stageOrder,
+        resultsCountByEventId.get(eventId)! > 0,
+        stageEntry.event
+      );
+    }
+
+    return { seriesType: type };
+  }
+
+  /**
+   * Расчёт одного протокола: для одного заезда или общей таблицы нескольких заездов.
+   */
+  private buildStageResults = async ({
+    stages,
+    stageOrder,
+    type,
+    importanceLevel,
+    pointsTable,
+  }: {
+    stages: Types.ObjectId[];
+    stageOrder: number;
+    type: TSeriesType;
+    importanceLevel?: TImportanceCoefficientsLevels;
+    pointsTable: TRacePointsTable | null;
+  }): Promise<TStageResult[]> => {
+    const { stageResults: protocolsStageFromZwift, subgroupIdsInEvents } =
+      await this.createProtocolsStageFromZwift({ stages, stageOrder });
+
     const resultsWithAgeAndFlag = await addAgeAndFlagNew(
       subgroupIdsInEvents,
       protocolsStageFromZwift
     );
 
-    // Автоматическое определение и установка категорий райдерам в заезде.
     const categoryService = new SeriesCategoryService(this.seriesId);
     const resultsWithCategories = await categoryService.autoAssignRiderCategories({
       stageResults: resultsWithAgeAndFlag,
@@ -107,19 +194,16 @@ export class SeriesStageProtocolManager extends HandlerSeries {
 
     countFinishersForStageResults(resultsWithCategories);
 
-    // Сортировка результатов и проставления ранкинга в каждой категории.
     const resultsWithRank = await this.stageRanker.calculateRanking(
       resultsWithCategories,
       type
     );
 
-    // Добавление классификационного времени с учетом правила общее время на финише в определенном временном разрыве.
     const resultsWithTimeClassification =
       await this.finishTimeClassification.set(resultsWithRank);
 
     const resultsWithFinalTime = FinalFinishTimeOnStage.set(resultsWithTimeClassification);
 
-    // Установка финишных гэпов (разрывов между участниками).
     const finishGaps = new FinishGaps();
     finishGaps.setGaps(resultsWithFinalTime, {
       getDuration: (r) => r.finalDurationInMilliseconds,
@@ -129,36 +213,31 @@ export class SeriesStageProtocolManager extends HandlerSeries {
       },
     });
 
-    // Добавление очков за этап серии заездов.
     const stageRacePointsService = new StageRacePointsService();
     const resultsWithPoints = stageRacePointsService.calculateAndSetRacePoints({
       results: resultsWithFinalTime,
       importanceLevel,
     });
 
-    const pointsTable = racePointsTable
-      ? await new RacePointsTableService().getById(String(racePointsTable))
-      : null;
-    const resultsWithPersonalPoints = this.addPersonalPoints(resultsWithPoints, pointsTable);
-
-    // Удаление всех старых результатов текущего этапа серии.
-    await this.deleteOutdatedStageResults(stageOrder);
-
-    // Сохранение результатов в БД.
-    await StageResultModel.create(resultsWithPersonalPoints);
-
-    // Изменение  hasResults и resultsUpdatedAt даты обновления результатов в данных этапа серии.
-    await this.setResultsUpdateDateInSeries(stageOrder, resultsWithPoints.length > 0);
-
-    return { seriesType: type };
-  }
+    return this.addPersonalPoints(resultsWithPoints, pointsTable);
+  };
 
   /**
    * Пересчёт протоколов этапов серии после изменения категории, внесении штрафа,
    * дисквалификации участнику(ам).
    */
   public async recalculateStageProtocol(seriesId: string): Promise<void> {
-    const { type, importanceLevel, racePointsTable } = await this.getSeriesData();
+    const {
+      type,
+      importanceLevel,
+      racePointsTable,
+      stages: stagesFromSeries,
+    } = await this.getSeriesData();
+    const separateOrders = new Set(
+      stagesFromSeries
+        .filter((stage) => stage.raceMode === 'separate')
+        .map((stage) => stage.order)
+    );
 
     const pointsTable = racePointsTable
       ? await new RacePointsTableService().getById(String(racePointsTable))
@@ -168,21 +247,32 @@ export class SeriesStageProtocolManager extends HandlerSeries {
     const allStageResults =
       await this.stageResultRepository.getAllStageResultsBySeriesId(seriesId);
 
-    // Группировка результатов по этапам.
-    const resultsByStageOrderMap: Map<number, TStageResult[]> = new Map();
+    // Группировка результатов по этапам и независимым заездам внутри этапа.
+    const resultsByStageOrderMap = new Map<
+      string,
+      { order: number; eventId: number | null; isSeparate: boolean; results: TStageResult[] }
+    >();
 
     for (const result of allStageResults) {
-      const resultsInMap = resultsByStageOrderMap.get(result.order) || [];
-      resultsInMap.push(result);
-      resultsByStageOrderMap.set(result.order, resultsInMap);
+      const isSeparate = separateOrders.has(result.order);
+      const eventId = isSeparate ? result.eventId ?? null : null;
+      const key = isSeparate ? `${result.order}:${eventId ?? 'legacy'}` : `${result.order}:combined`;
+      const group = resultsByStageOrderMap.get(key) ?? {
+        order: result.order,
+        eventId,
+        isSeparate,
+        results: [],
+      };
+      group.results.push(result);
+      resultsByStageOrderMap.set(key, group);
     }
 
-    const resultsByStageOrder = [...resultsByStageOrderMap.entries()].sort(
-      (a, b) => a[0] - b[0]
+    const resultsByStageOrder = [...resultsByStageOrderMap.values()].sort(
+      (a, b) => a.order - b.order || (a.eventId ?? 0) - (b.eventId ?? 0)
     );
 
     // Пересчёт протоколов этапов серии.
-    for (const [order, resultsInStage] of resultsByStageOrder) {
+    for (const { order, eventId, isSeparate, results: resultsInStage } of resultsByStageOrder) {
       // Сортировка результатов и проставления ранкинга в каждой категории для этапа.
       const resultsWithRank = await this.stageRanker.calculateRanking(resultsInStage, type);
 
@@ -211,8 +301,18 @@ export class SeriesStageProtocolManager extends HandlerSeries {
 
       const resultsWithPersonalPoints = this.addPersonalPoints(resultsWithPoints, pointsTable);
 
-      // Удаление старых результатов этапа серии.
-      await StageResultModel.deleteMany({ series: seriesId, order });
+      // Удаление старых результатов этой группы (этап + заезд).
+      if (!isSeparate) {
+        await StageResultModel.deleteMany({ series: seriesId, order });
+      } else if (eventId === null) {
+        await StageResultModel.deleteMany({
+          series: seriesId,
+          order,
+          eventId: { $exists: false },
+        });
+      } else {
+        await StageResultModel.deleteMany({ series: seriesId, order, eventId });
+      }
 
       // Сохранение обновленных результатов этапа серии.
       await StageResultModel.insertMany(resultsWithPersonalPoints);
@@ -223,14 +323,27 @@ export class SeriesStageProtocolManager extends HandlerSeries {
    *
    * @param stageOrder - Номер этапа.
    * @param hasResults - Есть результаты на этапе.
+   * @param eventRef - Ссылка на событие конкретного заезда этапа.
    */
   public async setResultsUpdateDateInSeries(
     stageOrder: number,
-    hasResults: boolean
+    hasResults: boolean,
+    eventRef?: Types.ObjectId | number
   ): Promise<void> {
+    const stageEventRef =
+      typeof eventRef === 'number'
+        ? (
+            await ZwiftEvent.findOne({ id: eventRef }, { _id: true }).lean<{
+              _id: Types.ObjectId;
+            }>()
+          )?._id
+        : eventRef;
+
     // Изменение  hasResults и resultsUpdatedAt даты обновления результатов в данных этапа серии.
     await NSeriesModel.findOneAndUpdate(
-      { _id: this.seriesId, 'stages.order': stageOrder },
+      stageEventRef
+        ? { _id: this.seriesId, 'stages.event': stageEventRef }
+        : { _id: this.seriesId, 'stages.order': stageOrder },
       {
         $set: {
           'stages.$.resultsUpdatedAt': new Date(),

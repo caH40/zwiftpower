@@ -35,6 +35,7 @@ export default function FormAddStageResult({
   urlSlug,
   stageOrder,
   category,
+  eventId,
   seriesCategories = RACE_SERIES_CATEGORIES,
   subgroupLabels = ZWIFT_CATEGORIES,
 }) {
@@ -87,6 +88,7 @@ export default function FormAddStageResult({
     seriesId,
     stageOrder,
     urlSlug,
+    eventId,
   });
 
   return (

@@ -21,6 +21,22 @@ export const stageSchema = new Schema<TGCRiderStage>(
     finishPoints: { type: Number, default: 0 }, // Очки за этап (если есть).
     profileData: { type: profileDataSchema, default: null },
     raceRank: { type: raceRankSchema, default: null }, // Место на этапе в категориях.
+    races: {
+      type: [
+        new Schema(
+          {
+            eventId: { type: Number, default: null },
+            category: { type: String, default: null },
+            durationInMilliseconds: { type: Number, default: 0 },
+            finishPoints: { type: Number, default: 0 },
+            raceRank: { type: raceRankSchema, default: null },
+            excludedFromGC: { type: Boolean, default: false },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
   },
   { _id: false }
 );

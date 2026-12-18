@@ -29,6 +29,7 @@ export default function FormTimePenalty({
   stageResultId,
   urlSlug,
   stageOrder,
+  eventId,
   timePenalty,
 }) {
   const [isLoading, setIsLoading] = useState(false);
@@ -62,7 +63,7 @@ export default function FormTimePenalty({
       ).unwrap();
       // Успешный результат.
       dispatch(getAlert({ message: response.message, type: 'success', isOpened: true }));
-      dispatch(fetchGetStageResults({ urlSlug, stageOrder }));
+      dispatch(fetchGetStageResults({ urlSlug, stageOrder, raceId: eventId }));
       dispatch(closePopupFormContainer());
     } catch (error) {
       console.error(error); // eslint-disable-line

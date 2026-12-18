@@ -30,8 +30,13 @@ const FormStageSeries = forwardRef(
       formState: { errors },
     } = useForm({
       mode: 'all',
-      values: stage,
-      defaultValues: { logoFile: null, posterFile: null, requiredForGeneral: true },
+      values: { ...stage, raceMode: stage.raceMode ?? 'combined' },
+      defaultValues: {
+        logoFile: null,
+        posterFile: null,
+        requiredForGeneral: true,
+        raceMode: 'combined',
+      },
     });
 
     const onSubmit = async ({
@@ -42,6 +47,7 @@ const FormStageSeries = forwardRef(
       seriesId,
       disableTimeGapRule,
       requiredForGeneral,
+      raceMode,
     }) => {
       // При переносе этапа на существующий номер настройки заменяются настройками этапа,
       // к которому добавляется заезд.
@@ -66,11 +72,13 @@ const FormStageSeries = forwardRef(
             includeResults: targetStage.includeResults ?? includeResults,
             disableTimeGapRule:
               targetStage.disableTimeGapRule ?? disableTimeGapRule,
+            raceMode: targetStage.raceMode ?? 'combined',
           }
         : {
             requiredForGeneral: requiredForGeneralValue,
             includeResults,
             disableTimeGapRule,
+            raceMode: raceMode ?? 'combined',
           };
 
       if (targetStage) {
@@ -87,7 +95,12 @@ const FormStageSeries = forwardRef(
             `• Результаты учитываются: ${boolLabel(targetStage.includeResults)}\n` +
             `• Отключено правило одинакового времени для группового финиша: ${boolLabel(
               targetStage.disableTimeGapRule
-            )}\n\n` +
+            )}\n` +
+            `• Зачёт заездов этапа: ${
+              (targetStage.raceMode ?? 'combined') === 'combined'
+                ? 'общая таблица'
+                : 'отдельные протоколы'
+            }\n\n` +
             'Продолжить?'
         );
 
@@ -106,6 +119,7 @@ const FormStageSeries = forwardRef(
           includeResults: settings.includeResults,
           disableTimeGapRule: settings.disableTimeGapRule,
           requiredForGeneral: settings.requiredForGeneral,
+          raceMode: settings.raceMode,
         };
         const res = await dispatch(fetchUpdateSeriesStage({ stage, seriesId })).unwrap();
 
@@ -144,6 +158,20 @@ const FormStageSeries = forwardRef(
             input={{ id: 'label-StageSeriesCard', type: 'text' }}
             loading={loading}
           />
+        </div>
+
+        <div className={styles.box__field}>
+          <label className={styles.label} htmlFor="raceMode-StageSeriesCard">
+            Зачёт заездов этапа
+          </label>
+          <select
+            className={styles.select}
+            id="raceMode-StageSeriesCard"
+            {...register('raceMode')}
+          >
+            <option value="separate">Отдельные протоколы заездов</option>
+            <option value="combined">Общая таблица заездов</option>
+          </select>
         </div>
 
         <div className={styles.box__checkbox}>

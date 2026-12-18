@@ -24,6 +24,7 @@ const stageResultSchema = new Schema<IStageResult>(
   {
     series: { type: mongoose.Schema.Types.ObjectId, ref: 'NSeries', required: true },
     order: { type: Number, required: true },
+    eventId: { type: Number },
     profileId: { type: Number, required: true },
     profileData: { type: profileDataSchema },
     cpBestEfforts: [cpBestEffortsSchema],

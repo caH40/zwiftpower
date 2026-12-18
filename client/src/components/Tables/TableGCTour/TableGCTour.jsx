@@ -136,6 +136,15 @@ function TableGCTour({
                 const top3RankRace = [1, 2, 3].includes(stage.raceRank?.category)
                   ? stage.raceRank?.category
                   : null;
+                const racesTitle =
+                  stage.races?.length > 1
+                    ? stage.races
+                        .map(
+                          (race, raceIndex) =>
+                            `Заезд ${raceIndex + 1}: ${toPoints(race.finishPoints)} очк.`
+                        )
+                        .join('\n')
+                    : undefined;
 
                 return (
                   <td
@@ -146,6 +155,7 @@ function TableGCTour({
                   >
                     <Link
                       className={cx('link', 'timeWithRank')}
+                      title={racesTitle}
                       to={`/series/${urlSlug}/results/stage/${stage.stageOrder}/${encodeURIComponent(
                         filterCategory.name
                       )}`}

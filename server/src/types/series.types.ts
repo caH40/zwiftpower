@@ -81,6 +81,18 @@ export type TGCRiderStage = {
   // includeInTotal: boolean; // Флаг, указывающий, влияет ли этап на суммарные очки.
   profileData: ProfileDataInResult | null; // Данные профиля райдера на этапе. null - райдер не финишировал на данном этапе.
   raceRank: TRaceRank | null; // Место на этапе в категориях.
+  races?: TGCRiderStageRace[]; // Независимые заезды, из которых состоит этап.
+};
+/**
+ * Результат райдера в одном независимом заезде этапа.
+ */
+export type TGCRiderStageRace = {
+  eventId: number | null;
+  category: TRaceSeriesCategories | null;
+  durationInMilliseconds: number;
+  finishPoints: number;
+  raceRank: TRaceRank | null;
+  excludedFromGC?: boolean;
 };
 export type TEmptyGCRiderStage = {
   category: null;
@@ -92,6 +104,7 @@ export type TEmptyGCRiderStage = {
   elevationInMeters: number;
   calories: number;
   raceRank: null;
+  races: [];
 };
 
 export type TFinishTimeLimitOnStage = {

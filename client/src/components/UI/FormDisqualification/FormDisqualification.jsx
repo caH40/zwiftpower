@@ -39,6 +39,7 @@ export default function FormDisqualification({
   stageResultId,
   urlSlug,
   stageOrder,
+  eventId,
 }) {
   const [isLoading, setIsLoading] = useState(false);
 
@@ -79,7 +80,7 @@ export default function FormDisqualification({
 
       // Успешный результат.
       dispatch(getAlert({ message: response.message, type: 'success', isOpened: true }));
-      dispatch(fetchGetStageResults({ urlSlug, stageOrder }));
+      dispatch(fetchGetStageResults({ urlSlug, stageOrder, raceId: eventId }));
       dispatch(closePopupFormContainer());
     } catch (error) {
       console.error(error); // eslint-disable-line

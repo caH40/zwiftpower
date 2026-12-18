@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import IconRefresh from '../../icons/IconRefresh';
 import IconModify from '../../icons/IconModify';
@@ -22,6 +22,10 @@ function PopupMenuControlSeries({
   const { updateStageResults, updateGeneralClassification } = useSeriesOneFunctions();
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const raceQuery = searchParams.get('race');
+  const raceId =
+    raceQuery !== null && /^\d+$/.test(raceQuery) ? Number(raceQuery) : undefined;
 
   // Обработчик нажатия на кнопку обновления результатов этапа серии.
   const handleBtnUpdateStageResults = (e, seriesId, stageOrder) => {
@@ -32,6 +36,7 @@ function PopupMenuControlSeries({
       stageOrder,
       urlSlug,
       currentStageOrder,
+      raceId,
     });
   };
 

@@ -86,6 +86,7 @@ type TStageClient = {
   eventStart: string;
   name: string;
   order: number;
+  raceMode?: 'combined' | 'separate';
 };
 
 /**
@@ -159,6 +160,8 @@ export type TSeriesOnePublicDto = Omit<
     name?: string;
     eventStart: string;
     started?: boolean;
+    hasResults?: boolean;
+    raceMode?: 'combined' | 'separate';
   }[];
   dateStart: string;
   dateEnd: string;

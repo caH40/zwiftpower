@@ -20,6 +20,7 @@ export const AddStageResultZSchema = z.object({
     .positive()
     .describe('Финишное время в миллисекундах'),
   stageOrder: z.number().int().positive().describe('Номер этапа'),
+  eventId: z.number().int().positive().optional().describe('ID заезда в этапе'),
   profileId: z.number().int().positive().describe('ZwiftId райдера'),
   seriesId: z.string().refine((val) => mongooseUtils.checkValidObjectId(val), {
     message: 'Некорректный seriesId',

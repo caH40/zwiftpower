@@ -106,14 +106,10 @@ export class TourGCManager extends AbstractBaseGCManager {
       let totalElevationInMeters = 0;
       let totalDistanceInMeters = 0;
       let totalCalories = 0;
-      let stagesCompleted = 0;
       const disqualification: Partial<TDisqualification> | null = {};
 
       // Номера этапов, которые райдер завершил (или по которым есть результат вне зачета ГК).
       const completedStageOrders: number[] = [];
-
-      // Номера этапов, результаты которых исключены из сумм ГК (например, после смены категории).
-      const excludedStageOrders = new Set<number>();
 
       // Расчет данных totalFinishPoints, totalTimeInMilliseconds и определение пропущенных обязательных этапов.
       for (const result of results) {
@@ -130,9 +126,7 @@ export class TourGCManager extends AbstractBaseGCManager {
         }
 
         // Результат исключён из ГК (например, предыдущий этап после смены категории с текущего).
-        if (result.excludedFromGC) {
-          excludedStageOrders.add(stageOrder);
-        } else {
+        if (!result.excludedFromGC) {
           // Суммируем очки за финиш.
           totalFinishPoints +=
             result.points?.personalPoints ?? result.points?.finishPoints ?? 0;
@@ -146,7 +140,6 @@ export class TourGCManager extends AbstractBaseGCManager {
 
         // Учитываем только завершённые этапы.
         if (!result.disqualification) {
-          stagesCompleted++;
           completedStageOrders.push(stageOrder);
         } else {
           disqualification.label = result.disqualification.label;
@@ -160,17 +153,6 @@ export class TourGCManager extends AbstractBaseGCManager {
         allStageOrders: stageOrders.allStageOrders,
         results,
       });
-
-      // Исключённые из ГК результаты не показываем в суммах этапов генеральной классификации.
-      for (const stage of riderParticipationStages) {
-        if (excludedStageOrders.has(stage.stageOrder)) {
-          stage.finishPoints = 0;
-          stage.durationInMilliseconds = 0;
-          stage.distanceInMeters = 0;
-          stage.elevationInMeters = 0;
-          stage.calories = 0;
-        }
-      }
 
       // Группы обязательных этапов, которые райдер не завершил ни одним этапом из группы.
       const missedGroups = this.requiredForGeneralRuleService.getUnfinishedRequiredStageGroups(
@@ -209,7 +191,7 @@ export class TourGCManager extends AbstractBaseGCManager {
         finalCategory,
         totalFinishPoints,
         totalTimeInMilliseconds,
-        stagesCompleted,
+        stagesCompleted: new Set(completedStageOrders).size,
         totalDistanceInMeters,
         disqualification: disqualification?.label
           ? (disqualification as TDisqualification)

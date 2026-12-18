@@ -66,6 +66,12 @@
   font-weight: 500;
   margin-bottom: 12px;
 }
+.raceInfo {
+  font-size: 13px;
+  font-weight: 500;
+  margin: -8px 0 10px;
+  color: var(--color-text-minor);
+}
 .box__field {
   margin-bottom: 12px;
 }

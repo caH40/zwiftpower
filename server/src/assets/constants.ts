@@ -150,6 +150,8 @@ export const DATE_FOR_ADD_TEAM_RESULTS = '2025-09-01';
 
 export const SERIES_TYPES = ['series', 'tour', 'catchUp', 'criterium', 'endurance'] as const;
 
+export const STAGE_RACE_MODES = ['combined', 'separate'] as const;
+
 export const SERIES_STATUS = ['upcoming', 'ongoing', 'completed'] as const;
 
 export const DOCUMENTATION_TYPES = ['development', 'public', 'organizer'] as const;

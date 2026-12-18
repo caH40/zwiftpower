@@ -13,6 +13,7 @@ export function useAddStageResult({
   seriesId,
   stageOrder,
   urlSlug,
+  eventId,
 }) {
   const dispatch = useDispatch();
 
@@ -64,6 +65,7 @@ export function useAddStageResult({
           avgWatts: Number(formData.avgWatts),
           seriesId,
           stageOrder: Number(stageOrder),
+          eventId,
           profileId: zwiftProfile.id,
           ...profileData,
         })
@@ -72,7 +74,7 @@ export function useAddStageResult({
       // Успешный результат.
       dispatch(resetZwiftProfile());
       dispatch(getAlert({ message: response.message, type: 'success', isOpened: true }));
-      dispatch(fetchGetStageResults({ urlSlug, stageOrder }));
+      dispatch(fetchGetStageResults({ urlSlug, stageOrder, raceId: eventId }));
       dispatch(closePopupFormContainer());
     } catch (error) {
       console.error(error); // eslint-disable-line

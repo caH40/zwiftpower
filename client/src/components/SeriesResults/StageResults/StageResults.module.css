@@ -1,3 +1,13 @@
+.racesNav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.racesLabel {
+  font-weight: 600;
+  white-space: nowrap;
+}
 .wrapper__wide {
   overflow-x: auto;
 }

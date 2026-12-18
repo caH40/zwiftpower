@@ -14,7 +14,11 @@ import { ProfileZwiftAPI } from './zwiftAPI/profileFromZwift.interface.js';
 import { bans } from '../assets/ban.js';
 import { TTeamRole, TTeamSpecialization } from './team.types.js';
 import { TServiceMessageType } from './service-message.types.js';
-import { DISQUALIFICATION_LABELS, SERIES_TYPES } from '../assets/constants.js';
+import {
+  DISQUALIFICATION_LABELS,
+  SERIES_TYPES,
+  STAGE_RACE_MODES,
+} from '../assets/constants.js';
 import { TRequiredForGeneralRuleType } from '../assets/requiredForGeneralRules.js';
 import {
   TCategoriesWithRange,
@@ -756,7 +760,10 @@ export type TSeriesStage = {
   includeResults: boolean; // Учитывать результаты этапа в серии.
   requiredForGeneral: boolean; // Обязателен для попадания в генеральную классификацию.
   disableTimeGapRule?: boolean; // Отключено правило общего времени для финишировавших райдеров, попавших в разрешенный временной разрыв.
+  raceMode?: TStageRaceMode; // Режим расчёта заездов этапа: combined — общая таблица, separate — отдельные протоколы.
 };
+
+export type TStageRaceMode = (typeof STAGE_RACE_MODES)[number];
 
 /**
  * Таблица начисления очков для гонки или серии гонок.

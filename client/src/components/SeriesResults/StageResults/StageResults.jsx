@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { fetchGetStageResults } from '../../../redux/features/api/series/fetchSeries';
 import { getCategoriesSortedDry } from '../../UI/Filters/FilterCategory/categoriesSort';
@@ -12,8 +12,10 @@ import Button from '../../UI/Button/Button';
 import { useUserRole } from '../../../hook/useUserRole';
 import { openPopupFormContainer } from '../../../redux/features/popupFormContainerSlice';
 import Pagination from '../../UI/Pagination/Pagination';
+import NavBarButtons from '../../UI/NavBarButtons/NavBarButtons';
 import { setFilterCategory } from '../../../redux/features/filterCategorySlice';
 import { getStageLabels } from '../../../utils/stage-label';
+import { getTimerLocal } from '../../../utils/date-local';
 
 import styles from './StageResults.module.css';
 
@@ -23,12 +25,44 @@ import styles from './StageResults.module.css';
 export default function StageResults() {
   const { urlSlug, stageOrder, category } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAdmin } = useUserRole();
   const { stageResults, seriesPublicOne } = useSelector((state) => state.seriesPublic);
   const { organizer } = useSelector((state) => state.checkAuth.value.user);
   const filterCategory = useSelector((state) => state.filterCategory.value);
   const currentCategory = filterCategory.isActive ? filterCategory.name : null;
   const stageCategory = category ? decodeURIComponent(category) : 'All';
+  const [searchParams] = useSearchParams();
+
+  // Независимые заезды одного этапа (события с одинаковым order).
+  const raceStages = useMemo(() => {
+    if (!seriesPublicOne) {
+      return [];
+    }
+
+    return [...seriesPublicOne.stages]
+      .filter((stage) => stage.order === +stageOrder)
+      .sort((a, b) => new Date(a.eventStart) - new Date(b.eventStart));
+  }, [seriesPublicOne, stageOrder]);
+
+  const selectedRace =
+    raceStages.find((race) => String(race.id) === searchParams.get('race')) ??
+    raceStages.find((race) => race.hasResults) ??
+    raceStages[0] ??
+    null;
+  const hasResultEventIds = stageResults?.results?.some(
+    (result) =>
+      +result.order === +stageOrder &&
+      result.eventId !== undefined &&
+      result.eventId !== null
+  );
+  const isSeparateRaces =
+    raceStages.length > 1 &&
+    raceStages.every((race) => (race.raceMode ?? 'combined') === 'separate');
+  const resultEventIdForForms =
+    isSeparateRaces || (raceStages.length === 1 && hasResultEventIds)
+      ? selectedRace?.id
+      : undefined;
 
   // Группы категорий этапа для кнопок фильтра.
   const categories = getCategoriesSortedDry({
@@ -56,18 +90,6 @@ export default function StageResults() {
   const isSeriesCreator =
     seriesPublicOne?.organizer?._id && seriesPublicOne?.organizer?._id === organizer;
 
-  // Может быть несколько этапов с одинаковым номером (order), но разными eventStart.
-  // Необходимо выбирать наименьший eventStart и stageName в этапах с одним номером (order).
-  const stageData = useMemo(() => {
-    if (!seriesPublicOne) {
-      return null;
-    }
-
-    return [...seriesPublicOne.stages]
-      .sort((a, b) => new Date(a.eventStart) - new Date(b.eventStart))
-      .find((stage) => stage.order === +stageOrder);
-  }, [seriesPublicOne, stageOrder]);
-
   const stageLabels = useMemo(
     () => getStageLabels(seriesPublicOne?.stages),
     [seriesPublicOne]
@@ -75,11 +97,31 @@ export default function StageResults() {
 
   const dispatch = useDispatch();
 
+  const getSearchParamsWithRace = useCallback(() => {
+    const nextSearchParams = new URLSearchParams(searchParams);
+
+    if (isSeparateRaces && selectedRace) {
+      nextSearchParams.set('race', String(selectedRace.id));
+    }
+
+    return nextSearchParams;
+  }, [isSeparateRaces, selectedRace, searchParams]);
+
   useEffect(() => {
-    dispatch(fetchGetStageResults({ urlSlug, stageOrder }));
+    if (!seriesPublicOne) {
+      return undefined;
+    }
+
+    dispatch(
+      fetchGetStageResults({
+        urlSlug,
+        stageOrder,
+        raceId: isSeparateRaces ? selectedRace?.id : undefined,
+      })
+    );
 
     return () => dispatch(resetStageResults());
-  }, [urlSlug, stageOrder, dispatch]);
+  }, [urlSlug, stageOrder, selectedRace?.id, isSeparateRaces, seriesPublicOne, dispatch]);
 
   useEffect(() => {
     dispatch(setFilterCategory({ name: stageCategory, isActive: true }));
@@ -88,16 +130,48 @@ export default function StageResults() {
   // По умолчанию открываем первую группу по списку вместо All.
   useEffect(() => {
     if (!category && firstCategory) {
+      const searchQuery = getSearchParamsWithRace().toString();
       navigate(
-        `/series/${urlSlug}/results/stage/${stageOrder}/${encodeURIComponent(firstCategory)}`,
+        `/series/${urlSlug}/results/stage/${stageOrder}/${encodeURIComponent(firstCategory)}${
+          searchQuery ? `?${searchQuery}` : ''
+        }`,
         { replace: true }
       );
     }
-  }, [category, firstCategory, navigate, urlSlug, stageOrder]);
+  }, [
+    category,
+    firstCategory,
+    navigate,
+    urlSlug,
+    stageOrder,
+    searchParams,
+    getSearchParamsWithRace,
+  ]);
+
+  // Для этапа из нескольких заездов закрепляем выбранный заезд в URL.
+  useEffect(() => {
+    if (
+      isSeparateRaces &&
+      selectedRace &&
+      searchParams.get('race') !== String(selectedRace.id)
+    ) {
+      navigate(
+        { pathname: location.pathname, search: `?${getSearchParamsWithRace().toString()}` },
+        { replace: true }
+      );
+    }
+  }, [
+    isSeparateRaces,
+    selectedRace,
+    searchParams,
+    navigate,
+    location.pathname,
+    getSearchParamsWithRace,
+  ]);
 
   useEffect(() => {
     setPage(1);
-  }, [filterCategory.name, urlSlug, stageOrder]);
+  }, [filterCategory.name, urlSlug, stageOrder, selectedRace?.id]);
 
   useEffect(() => {
     if (page > quantityPages) {
@@ -110,9 +184,25 @@ export default function StageResults() {
       ? ['Место', 'Отставание от райдера впереди', 'Отставание от лидера']
       : [];
 
+  const raceMenuItems = raceStages.map((race, index) => ({
+    id: race.id,
+    name: `Заезд ${index + 1} · ${getTimerLocal(race.eventStart, 'HM')}`,
+  }));
+
+  const handleSelectRace = (raceId) => {
+    const nextSearchParams = new URLSearchParams(searchParams);
+    nextSearchParams.set('race', String(raceId));
+
+    navigate(
+      `/series/${urlSlug}/results/stage/${stageOrder}${
+        category ? `/${category}` : ''
+      }?${nextSearchParams.toString()}`
+    );
+  };
+
   return (
     <section className={styles.wrapper}>
-      {stageResults?.results && stageData && (
+      {stageResults?.results && selectedRace && (
         <>
           <nav className={styles.block__nav}>
             {/* Фильтры данных в таблице */}
@@ -126,17 +216,29 @@ export default function StageResults() {
               getCategoryUrl={(categoryValue) =>
                 `/series/${urlSlug}/results/stage/${stageOrder}/${encodeURIComponent(
                   categoryValue
-                )}`
+                )}${isSeparateRaces ? `?race=${selectedRace.id}` : ''}`
               }
             />
           </nav>
+
+          {isSeparateRaces && (
+            <div className={styles.racesNav}>
+              <span className={styles.racesLabel}>Заезды этапа:</span>
+              <NavBarButtons
+                items={raceMenuItems}
+                activeId={selectedRace.id}
+                onSelect={handleSelectRace}
+                ariaLabel="Заезды этапа"
+              />
+            </div>
+          )}
 
           <section className={styles.wrapper__wide}>
             <TableStageResults
               results={stageResults.results}
               stageOrder={stageOrder}
-              stageName={stageLabels[+stageOrder] || stageData.name || ''}
-              stageStart={stageData.eventStart}
+              stageName={stageLabels[+stageOrder] || selectedRace.name || ''}
+              stageStart={selectedRace.eventStart}
               isSeriesCreator={isSeriesCreator}
               isAdmin={isAdmin}
               urlSlug={urlSlug}
@@ -166,6 +268,7 @@ export default function StageResults() {
                           seriesId: seriesPublicOne?._id,
                           urlSlug,
                           stageOrder,
+                          eventId: resultEventIdForForms,
                         },
                       })
                     )

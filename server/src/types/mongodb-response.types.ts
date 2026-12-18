@@ -74,6 +74,7 @@ type TStage = {
   includeResults: boolean; // Учитывать результаты этапа в серии.
   disableTimeGapRule?: boolean;
   requiredForGeneral: boolean;
+  raceMode?: 'combined' | 'separate';
 };
 
 /**
@@ -96,6 +97,7 @@ export type TSeriesAllPublicResponseDB = Omit<TSeries, 'stages' | 'organizer'> &
       name: string;
     };
     order: number;
+    raceMode?: 'combined' | 'separate';
   }[];
 };
 
@@ -167,6 +169,7 @@ export type TFinishProtocolConfigResponseDB = Omit<TFinishProtocolConfig, 'organ
 export type TStagesResultsForGC = Pick<
   TStageResult,
   | 'order'
+  | 'eventId'
   | 'profileId'
   | 'profileData'
   | 'activityData'

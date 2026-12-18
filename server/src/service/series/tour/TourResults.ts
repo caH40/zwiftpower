@@ -22,10 +22,14 @@ export class TourResults extends HandlerSeries {
   /**
    * Результаты этапа серии заездов.
    */
-  public getStageResults = async (stageOrder: number): Promise<StageResultsDto> => {
+  public getStageResults = async (
+    stageOrder: number,
+    eventId?: number
+  ): Promise<StageResultsDto> => {
     const resultsDB = await this.stageResultRepository.getAllStageResultsByEventIdFull(
       this.seriesId,
-      stageOrder
+      stageOrder,
+      eventId
     );
 
     const seriesDB = await NSeriesModel.findOne(

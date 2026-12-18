@@ -15,7 +15,13 @@ export function useSeriesOneFunctions() {
   const dispatch = useDispatch();
 
   // Функция обновления результатов этапа (order) серии заездов (seriesId).
-  const updateStageResults = async ({ seriesId, stageOrder, currentStageOrder, urlSlug }) => {
+  const updateStageResults = async ({
+    seriesId,
+    stageOrder,
+    currentStageOrder,
+    urlSlug,
+    raceId,
+  }) => {
     try {
       const isConfirm = window.confirm(
         `При обновлении результатов этапа №${stageOrder} сбросятся все изменения, внесённые в финишный протокол модераторами Серии. Вы действительно хотите обновить результаты этапа?`
@@ -36,7 +42,7 @@ export function useSeriesOneFunctions() {
 
       // После ответа fetchPutStageResults выполняется обновление результатов этапа открытой страницы.
       if (+currentStageOrder === +stageOrder) {
-        dispatch(fetchGetStageResults({ urlSlug, stageOrder }));
+        dispatch(fetchGetStageResults({ urlSlug, stageOrder, raceId }));
       }
       dispatch(fetchGeneralClassification({ urlSlug }));
     } catch (error) {

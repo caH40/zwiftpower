@@ -45,20 +45,37 @@ export function createStagesForRider({
   results: TStagesResultsForGC[];
 }): (TGCRiderStage | TEmptyGCRiderStage)[] {
   return allStageOrders.map((stageOrder) => {
-    const stage = results.find((s) => s.order === stageOrder);
+    const stageResults = results
+      .filter((s) => s.order === stageOrder)
+      .sort((a, b) => (a.eventId ?? 0) - (b.eventId ?? 0));
 
-    if (stage) {
+    if (stageResults.length) {
+      const stage = stageResults[0];
+      const includedResults = stageResults.filter((result) => !result.excludedFromGC);
+      const sum = (getValue: (result: TStagesResultsForGC) => number) =>
+        includedResults.reduce((acc, result) => acc + getValue(result), 0);
+
       return {
         category: stage.category,
         profileData: stage.profileData,
         stageOrder: stage.order,
-        durationInMilliseconds: stage.activityData.durationInMilliseconds,
-        finishPoints: stage.points?.personalPoints ?? stage.points?.finishPoints ?? 0,
+        durationInMilliseconds: sum((result) => result.activityData.durationInMilliseconds || 0),
+        finishPoints: sum(
+          (result) => result.points?.personalPoints ?? result.points?.finishPoints ?? 0
+        ),
         modifiedCategory: stage.modifiedCategory,
-        distanceInMeters: stage.activityData.segmentDistanceInMeters || 0,
-        elevationInMeters: stage.activityData.elevationInMeters || 0,
-        calories: stage.activityData.calories || 0,
+        distanceInMeters: sum((result) => result.activityData.segmentDistanceInMeters || 0),
+        elevationInMeters: sum((result) => result.activityData.elevationInMeters || 0),
+        calories: sum((result) => result.activityData.calories || 0),
         raceRank: stage.rank,
+        races: stageResults.map((result) => ({
+          eventId: result.eventId ?? null,
+          category: result.category,
+          durationInMilliseconds: result.activityData.durationInMilliseconds || 0,
+          finishPoints: result.points?.personalPoints ?? result.points?.finishPoints ?? 0,
+          raceRank: result.rank,
+          excludedFromGC: result.excludedFromGC ?? false,
+        })),
       };
     } else {
       // Создание пустых элементов в массиве этапов вместо тех, которые райдер не проехал или не финишировал (был дисквалифицирован).
@@ -72,6 +89,7 @@ export function createStagesForRider({
         elevationInMeters: 0,
         calories: 0,
         raceRank: null,
+        races: [],
       };
     }
   });

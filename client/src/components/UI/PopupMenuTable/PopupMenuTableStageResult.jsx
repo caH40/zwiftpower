@@ -25,12 +25,18 @@ function PopupMenuTableStageResult({
   stageResultId,
   urlSlug,
   stageOrder,
+  eventId,
   addedByModerator,
 }) {
   const [isLoading, setIsLoading] = useState(false);
   const dispatch = useDispatch();
 
-  const deleteStageResult = useDeleteAddStageResult({ urlSlug, stageOrder, setIsLoading });
+  const deleteStageResult = useDeleteAddStageResult({
+    urlSlug,
+    stageOrder,
+    eventId,
+    setIsLoading,
+  });
 
   return (
     <>
@@ -52,6 +58,7 @@ function PopupMenuTableStageResult({
                       stageResultId,
                       urlSlug,
                       stageOrder,
+                      eventId,
                     },
                   })
                 )
@@ -72,6 +79,7 @@ function PopupMenuTableStageResult({
                       urlSlug,
                       profile,
                       stageOrder,
+                      eventId,
                       disqualification,
                     },
                   })
@@ -94,6 +102,7 @@ function PopupMenuTableStageResult({
                       stageResultId,
                       urlSlug,
                       stageOrder,
+                      eventId,
                       timePenalty,
                     },
                   })

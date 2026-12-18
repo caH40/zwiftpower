@@ -31,6 +31,22 @@
 .stage:not(:first-child):hover {
   background-color: var(--color-yellow-5-transparent);
 }
+.stage__add {
+  grid-template-columns: 120px 1fr auto;
+}
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.select {
+  max-width: 180px;
+  padding: 4px 6px;
+  border: 1px solid var(--color-border-minor);
+  border-radius: 4px;
+  background-color: var(--color-bg);
+  font-size: 14px;
+}
 
 /* ====================================================================== */
 @media (max-width: 768px) {
@@ -39,5 +55,8 @@
   }
   .stage {
     grid-template-columns: 65px 1fr 35px auto;
+  }
+  .stage__add {
+    grid-template-columns: 65px 1fr auto;
   }
 }

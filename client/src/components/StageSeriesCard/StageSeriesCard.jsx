@@ -36,6 +36,9 @@ export default function StageSeriesCard({
   disableTimeGapRule,
   requiredForGeneral,
   requiredForGeneralRule,
+  raceNumber,
+  raceCount,
+  raceMode,
 }) {
   // Размер иконки совпадения номера этапа: на узких экранах меньше, чтобы не наезжать на чекбоксы.
   const { width } = useResize();
@@ -51,6 +54,7 @@ export default function StageSeriesCard({
     seriesId,
     disableTimeGapRule,
     requiredForGeneral,
+    raceMode,
   };
 
   return (
@@ -67,6 +71,12 @@ export default function StageSeriesCard({
         <div className={styles.titles}>
           <h3 className={styles.title}>{name}</h3>
           <h3 className={styles.subtitle}>{getTimerLocal(eventStart, 'DDMMYYHm')}</h3>
+          {raceCount > 1 && (
+            <div className={styles.raceInfo}>
+              Заезд {raceNumber} из {raceCount}
+              {raceMode === 'combined' ? ' · общая таблица' : ' · отдельные протоколы'}
+            </div>
+          )}
         </div>
       </div>
 
@@ -99,7 +109,7 @@ export default function StageSeriesCard({
         <div className={styles.box__iconConnection}>
           {connected && (
             <IconConnection
-              tooltip={'Номер этапа совпадает с номером другого этапа'}
+              tooltip={'Ещё один заезд этого этапа'}
               squareSize={connectionIconSize}
             />
           )}

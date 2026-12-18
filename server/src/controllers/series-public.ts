@@ -105,6 +105,11 @@ export class SeriesPublicController {
   public getResults = async (req: Request, res: Response) => {
     try {
       const { urlSlug, stageOrder } = req.params;
+      const raceQuery = req.query.race;
+      const eventId =
+        typeof raceQuery === 'string' && /^\d+$/.test(raceQuery)
+          ? Number(raceQuery)
+          : undefined;
 
       if (!urlSlug || urlSlug === 'undefined' || !stageOrder || stageOrder === 'undefined') {
         throw new Error('Не получены валидные данные по urlSlug или stageOrder');
@@ -114,6 +119,7 @@ export class SeriesPublicController {
       const response = await this.publicSeriesGCService.getStageResults({
         urlSlug,
         stageOrder: +stageOrder,
+        eventId,
       });
 
       // Возврат успешного ответа.

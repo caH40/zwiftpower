@@ -225,10 +225,11 @@ export const fetchPutStageResults = createAsyncThunk(
  */
 export const fetchGetStageResults = createAsyncThunk(
   'nSeriesOneResults/get',
-  async ({ urlSlug, stageOrder }, thunkAPI) => {
+  async ({ urlSlug, stageOrder, raceId }, thunkAPI) => {
     try {
+      const query = raceId !== undefined ? `?race=${encodeURIComponent(raceId)}` : '';
       const response = await myAxios({
-        url: `${serverExpress}/api/series/stage/results/${urlSlug}/${stageOrder}`,
+        url: `${serverExpress}/api/series/stage/results/${urlSlug}/${stageOrder}${query}`,
         method: 'get',
       });
 
