@@ -1,0 +1,15 @@
+.wrapper {
+  width: min(480px, 100%);
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.description {
+  margin: 0 0 12px;
+  color: var(--color-text-minor);
+  font-size: 13px;
+}

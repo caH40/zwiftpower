@@ -1,12 +1,23 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import classnames from 'classnames/bind';
 
 import { myAxios } from '../../../../api/axios';
 import { getAlert } from '../../../../redux/features/alertMessageSlice';
+import { openPopupFormContainer } from '../../../../redux/features/popupFormContainerSlice';
 import useTitle from '../../../../hook/useTitle';
 import { getTimerLocal } from '../../../../utils/date-local';
+import ColumnName from '../../../../components/Tables/Th/ColumnName';
+import IconAdd from '../../../../components/icons/IconAdd';
+import IconDelete from '../../../../components/icons/IconDelete';
+import IconEdit from '../../../../components/icons/IconEdit';
+import IconShowResults from '../../../../components/icons/IconShowResults';
+import IconCupRank from '../../../../components/icons/IconCupRank';
+import tableStyles from '../../../../components/Tables/Table.module.css';
 
 import styles from './OrganizerPointsTables.module.css';
+
+const cx = classnames.bind(tableStyles);
 
 // Базовое распределение очков для новой таблицы.
 const DEFAULT_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
@@ -40,7 +51,6 @@ export default function OrganizerPointsTables() {
   const [fallbackPoints, setFallbackPoints] = useState('');
   const [rules, setRules] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
-  const [expandedId, setExpandedId] = useState(null);
 
   const loadTables = useCallback(async () => {
     setStatus('loading');
@@ -183,6 +193,15 @@ export default function OrganizerPointsTables() {
     }
   };
 
+  const openPreview = (table) => {
+    dispatch(
+      openPopupFormContainer({
+        formType: 'pointsTablePreview',
+        formProps: { table },
+      })
+    );
+  };
+
   return (
     <section className={styles.wrapper}>
       <header className={styles.header}>
@@ -193,6 +212,7 @@ export default function OrganizerPointsTables() {
           </p>
         </div>
         <button className={styles.button} type="button" onClick={openCreate}>
+          <IconAdd squareSize={18} />
           Создать таблицу
         </button>
       </header>
@@ -315,83 +335,53 @@ export default function OrganizerPointsTables() {
 
       {status === 'resolved' && tables.length > 0 && (
         <div className={styles.tableBox}>
-          <table className={styles.table}>
+          <table className={cx('table')}>
             <thead>
               <tr>
-                <th>Название</th>
-                <th>Описание</th>
-                <th>Мест</th>
-                <th>Изменена</th>
-                <th />
+                <th>
+                  <ColumnName columnName="Название" />
+                </th>
+                <th>
+                  <ColumnName columnName="Описание" />
+                </th>
+                <th>
+                  <IconCupRank tooltip="Количество мест" />
+                </th>
+                <th>
+                  <ColumnName columnName="Дата" tooltip="Изменена" />
+                </th>
+                <th>
+                  <ColumnName columnName="Управление" />
+                </th>
               </tr>
             </thead>
             <tbody>
               {tables.map((table) => (
-                <Fragment key={table._id}>
-                  <tr>
+                <tr className={cx('hover')} key={table._id}>
                     <td>{table.name}</td>
                     <td>{table.description || '—'}</td>
                     <td>{table.rules.length}</td>
                     <td>{getTimerLocal(table.updatedAt, 'DDMMYYHm')}</td>
-                    <td className={styles.actions}>
-                      <button
-                        className={styles.buttonSecondary}
-                        type="button"
-                        onClick={() =>
-                          setExpandedId((previous) =>
-                            previous === table._id ? null : table._id
-                          )
-                        }
-                      >
-                        {expandedId === table._id ? 'Скрыть' : 'Показать'}
-                      </button>
-                      <button
-                        className={styles.buttonSecondary}
-                        type="button"
-                        onClick={() => openEdit(table)}
-                      >
-                        Редактировать
-                      </button>
-                      <button
-                        className={styles.buttonRemove}
-                        type="button"
-                        onClick={() => deleteTable(table)}
-                      >
-                        Удалить
-                      </button>
+                    <td>
+                      <div className={styles.actions}>
+                        <IconShowResults
+                          tooltip="Просмотр таблицы очков"
+                          getClick={() => openPreview(table)}
+                          squareSize={20}
+                        />
+                        <IconEdit
+                          tooltip="Редактировать таблицу"
+                          getClick={() => openEdit(table)}
+                          squareSize={20}
+                        />
+                        <IconDelete
+                          tooltip="Удалить таблицу"
+                          getClick={() => deleteTable(table)}
+                          squareSize={20}
+                        />
+                      </div>
                     </td>
-                  </tr>
-
-                  {expandedId === table._id && (
-                    <tr>
-                      <td className={styles.previewCell} colSpan={5}>
-                        <table className={styles.previewTable}>
-                          <thead>
-                            <tr>
-                              <th>Место</th>
-                              <th>Количество очков</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {table.rules.map((rule) => (
-                              <tr key={rule.place}>
-                                <td>{rule.place}</td>
-                                <td>{rule.points}</td>
-                              </tr>
-                            ))}
-                            {table.fallbackPoints !== null &&
-                              table.fallbackPoints !== undefined && (
-                                <tr>
-                                  <td>Остальные</td>
-                                  <td>{table.fallbackPoints}</td>
-                                </tr>
-                              )}
-                          </tbody>
-                        </table>
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
+                </tr>
               ))}
             </tbody>
           </table>

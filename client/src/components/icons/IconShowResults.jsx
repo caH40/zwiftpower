@@ -4,10 +4,22 @@ import MyTooltip from '../../HOC/MyTooltip';
 
 import styles from './icon.module.css';
 
-function IconShowResults({ squareSize = 24 }) {
+function IconShowResults({
+  squareSize = 24,
+  tooltip = 'На финише показывать таблицу результатов',
+  getClick,
+}) {
   return (
-    <MyTooltip tooltip={'На финише показывать таблицу результатов'}>
-      <div className={styles.box__rules} style={{ width: squareSize, height: squareSize }}>
+    <MyTooltip tooltip={tooltip}>
+      <div
+        className={styles.box__rules}
+        onClick={getClick}
+        style={{
+          width: squareSize,
+          height: squareSize,
+          cursor: getClick ? 'pointer' : undefined,
+        }}
+      >
         <svg
           width="22"
           height="24"
