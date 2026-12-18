@@ -49,6 +49,23 @@ export class SeriesOrganizerService {
     this.entityName = 'series';
   }
 
+  /**
+   * Отфильтровывает ссылки stages на отсутствующие в БД события Zwift.
+   */
+  private getExistingStages = async (stages: TSeriesStage[]): Promise<TSeriesStage[]> => {
+    if (!stages.length) {
+      return stages;
+    }
+
+    const events = await ZwiftEvent.find(
+      { _id: { $in: stages.map((stage) => stage.event) } },
+      { _id: true }
+    ).lean<{ _id: Types.ObjectId }[]>();
+    const eventIds = new Set(events.map((event) => String(event._id)));
+
+    return stages.filter((stage) => eventIds.has(String(stage.event)));
+  };
+
   // Получение всех серий заездов.
   public async getAll(
     organizerId: Types.ObjectId
@@ -348,8 +365,10 @@ export class SeriesOrganizerService {
       throw new Error(`Не найдена изменяемая Серия с _id: "${seriesId}"`);
     }
 
+    const stages = await this.getExistingStages(seriesDB.stages);
+
     if (action === 'add') {
-      await this.addStage({ stage, stages: seriesDB.stages, seriesId });
+      await this.addStage({ stage, stages, seriesId });
     } else if (action === 'delete') {
       // Удаление Этапа из массива stages.
       await this.deleteStage({ stageId: stage.event, seriesId });
@@ -388,13 +407,14 @@ export class SeriesOrganizerService {
       throw new Error(`Не найдена изменяемая Серия с _id: "${seriesId}"`);
     }
 
-    const oldStage = seriesDB.stages.find((s) => String(s.event) === String(stage.event));
+    const stages = await this.getExistingStages(seriesDB.stages);
+    const oldStage = stages.find((s) => String(s.event) === String(stage.event));
     const isOrderChanged = oldStage !== undefined && stage.order !== oldStage.order;
 
     // При добавлении заезда к существующему этапу настройки этапа заменяются
     // настройками этапа, к которому он добавляется.
     const targetStage = isOrderChanged
-      ? seriesDB.stages.find(
+      ? stages.find(
           (s) => s.order === stage.order && String(s.event) !== String(stage.event)
         )
       : undefined;
@@ -411,7 +431,7 @@ export class SeriesOrganizerService {
 
     // Заезды с одинаковым номером этапа (кроме 0 — без номера) образуют группу с общими
     // настройками: изменение настроек одного заезда применяется ко всем заездам группы.
-    const stagesToSave = seriesDB.stages.map((elm) => {
+    const stagesToSave = stages.map((elm) => {
       if (String(elm.event) === String(stage.event)) {
         return stageToSave;
       }

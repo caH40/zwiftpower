@@ -79,9 +79,9 @@ export class SeriesStageProtocolManager extends HandlerSeries {
     } = await this.getSeriesData();
 
     // Один этап может состоять из нескольких независимых заездов (событий).
-    const stageEntries = stagesFromSeries.filter((stage) => stage.order === stageOrder);
+    const requestedStageEntries = stagesFromSeries.filter((stage) => stage.order === stageOrder);
 
-    if (stageEntries.length === 0) {
+    if (requestedStageEntries.length === 0) {
       throw new Error(`Этап с порядковым номером ${stageOrder} не найден в серии.`);
     }
 
@@ -90,10 +90,32 @@ export class SeriesStageProtocolManager extends HandlerSeries {
       : null;
 
     const zwiftEvents = await ZwiftEvent.find(
-      { _id: { $in: stageEntries.map((stage) => stage.event) } },
+      { _id: { $in: requestedStageEntries.map((stage) => stage.event) } },
       { _id: true, id: true }
     ).lean<{ _id: Types.ObjectId; id: number }[]>();
     const eventIdByRef = new Map(zwiftEvents.map((event) => [String(event._id), event.id]));
+    const existingEventRefs = new Set(eventIdByRef.keys());
+    const stageEntries = requestedStageEntries.filter((stage) =>
+      existingEventRefs.has(String(stage.event))
+    );
+    const missingStageEntries = requestedStageEntries.filter(
+      (stage) => !existingEventRefs.has(String(stage.event))
+    );
+
+    // Удаляем из серии устаревшие ссылки на отсутствующие события, чтобы они не блокировали
+    // пересчёт остальных заездов этапа.
+    if (missingStageEntries.length) {
+      await NSeriesModel.updateOne(
+        { _id: this.seriesId },
+        { $pull: { stages: { event: { $in: missingStageEntries.map((stage) => stage.event) } } } }
+      );
+    }
+
+    if (!stageEntries.length) {
+      throw new Error(
+        `Не найден ни один ZwiftEvent для этапа №${stageOrder} серии ${this.seriesId}`
+      );
+    }
 
     const allResultsWithPersonalPoints: TStageResult[] = [];
     const resultsCountByEventId = new Map<number, number>(
