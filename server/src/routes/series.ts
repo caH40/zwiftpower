@@ -3,7 +3,7 @@ import { SeriesPublicController } from '../controllers/series-public.js';
 import { authModeratorClub } from '../middleware/authRole.js';
 import { SeriesOrganizerController } from '../controllers/SeriesOrganizer.js';
 import { SeriesStageProtocolManagerController } from '../controllers/SeriesStageProtocolManager.js';
-import { checkAuth } from '../middleware/auth.js';
+import { checkAuth, getAuthData } from '../middleware/auth.js';
 
 const seriesPublicController = new SeriesPublicController();
 const seriesOrganizerController = new SeriesOrganizerController();
@@ -19,7 +19,11 @@ routerSeries.get(
   seriesPublicController.getGeneralClassification
 );
 routerSeries.get('/stage/results/:urlSlug/:stageOrder', seriesPublicController.getResults);
-routerSeries.put('/stage/results', protocolManagersController.updateResultsFromZwift);
+routerSeries.put(
+  '/stage/results',
+  getAuthData,
+  protocolManagersController.updateResultsFromZwift
+);
 routerSeries.get('/organizers/:organizerSlug?', seriesPublicController.getAll);
 routerSeries.get(
   '/actual/:organizerId',

@@ -8,6 +8,7 @@ import {
   getLogError,
   deleteLogError,
   deleteLogAdmin,
+  getLogAdmin,
   postClientErrorLog,
 } from '../controllers/logs.js';
 import { getRiders } from '../controllers/riders.js';
@@ -17,6 +18,7 @@ import { getUsersForModerator } from '../controllers/admin.js';
 export const router = Router();
 
 router.get('/logs/admins', authAdmin, getLogsAdmins);
+router.get('/logs/admin', authAdmin, getLogAdmin);
 router.get('/logs/errors', authAdmin, getLogsErrors);
 router.delete('/logs/errors', authAdmin, deleteLogError);
 router.delete('/logs/admins', authAdmin, deleteLogAdmin);

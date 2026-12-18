@@ -35,6 +35,17 @@ export async function getLogsAdminsService({
     message: 'Логи о действиях админов (модераторов)',
   };
 }
+
+/**
+ * Сервис получения одного лога действия по _id.
+ */
+export async function getLogAdminService(
+  id: string
+): Promise<LogsAdminUsername | null> {
+  return LogsAdmin.findById(id)
+    .populate({ path: 'userId', select: 'username' })
+    .lean<LogsAdminUsername | null>();
+}
 /**
  * Сервис удаления лого ошибок
  */

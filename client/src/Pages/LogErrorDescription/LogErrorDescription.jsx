@@ -39,7 +39,7 @@ function LogErrorDescription() {
   return (
     <>
       {log && (
-        <section>
+        <section className={styles.wrapper}>
           <dl className={styles.list}>
             <dt>Дата и время</dt>
             <dd className={styles.group}>{getTimerLocal(log.timestamp, 'DDMMYYHms')}</dd>

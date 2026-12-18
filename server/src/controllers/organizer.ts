@@ -31,6 +31,7 @@ import {
   getRequestedOrganizerId,
   resolveOrganizerId,
 } from '../service/organizer/access.js';
+import { getLogActor, loggingOrganizerAction } from '../logger/logger-admin-entities.js';
 
 /**
  * Контроллер данных Организатора при запросе модератором.
@@ -98,6 +99,13 @@ export async function putOrganizerBotZwift(req: Request, res: Response) {
       importance,
     });
 
+    await loggingOrganizerAction({
+      organizerId: String(organizerId),
+      actor: getLogActor(req),
+      description: 'putOrganizerBot',
+      details: { importance, username },
+    });
+
     // Возврат успешного ответа
     return res.status(200).json(response);
   } catch (error) {
@@ -150,6 +158,13 @@ export async function deleteOrganizerBotZwift(req: Request, res: Response) {
 
     // Вызов сервиса для удаления токена и данных бота.
     const response = await deleteOrganizerBotZwiftService({ tokenId });
+
+    await loggingOrganizerAction({
+      organizerId: response.organizerId,
+      actor: getLogActor(req),
+      description: 'deleteOrganizerBot',
+      details: { tokenId, username: response.username, importance: response.importance },
+    });
 
     // Возврат успешного ответа.
     return res.status(200).json(response);
@@ -236,9 +251,10 @@ export async function deleteClubsZwift(req: Request, res: Response) {
     // Проверка, что пользователь является Организатором и добавлял удаляемый клуб.
     const clubDB = await Club.findOne(
       { id: clubId, organizer: organizerId },
-      { _id: true }
+      { _id: true, name: true }
     ).lean<{
       _id: ObjectId;
+      name?: string;
     }>();
 
     if (!clubDB) {
@@ -247,6 +263,13 @@ export async function deleteClubsZwift(req: Request, res: Response) {
 
     // Вызов сервиса.
     const response = await deleteClubsZwiftService({ clubId });
+
+    await loggingOrganizerAction({
+      organizerId: String(organizerId),
+      actor: getLogActor(req),
+      description: 'deleteOrganizerClub',
+      details: { clubId, clubName: clubDB.name },
+    });
 
     // Возврат успешного ответа.
     return res.status(200).json(response);
@@ -321,6 +344,13 @@ export async function postClubsZwift(req: Request, res: Response) {
     // Вызов сервиса.
     const response = await postClubsZwiftService({ club, organizerId });
 
+    await loggingOrganizerAction({
+      organizerId: String(organizerId),
+      actor: getLogActor(req),
+      description: 'addOrganizerClub',
+      details: { clubId: club.id, clubName: club.name },
+    });
+
     // Возврат успешного ответа.
     return res.status(200).json(response);
   } catch (error) {
@@ -351,6 +381,18 @@ export async function addClubModerator(req: Request, res: Response) {
     // Вызов сервиса.
     const response = await addClubModeratorService({ clubId, userId });
 
+    await loggingOrganizerAction({
+      organizerId: response.organizerId,
+      actor: getLogActor(req),
+      description: 'addOrganizerClubModerator',
+      details: {
+        clubId: response.clubId,
+        clubName: response.clubName,
+        targetUserId: response.targetUserId,
+        targetUsername: response.targetUsername,
+      },
+    });
+
     // Возврат успешного ответа.
     return res.status(200).json(response);
   } catch (error) {
@@ -380,6 +422,18 @@ export async function deleteClubModerator(req: Request, res: Response) {
 
     // Вызов сервиса.
     const response = await deleteClubModeratorService({ clubId, userId });
+
+    await loggingOrganizerAction({
+      organizerId: response.organizerId,
+      actor: getLogActor(req),
+      description: 'deleteOrganizerClubModerator',
+      details: {
+        clubId: response.clubId,
+        clubName: response.clubName,
+        targetUserId: response.targetUserId,
+        targetUsername: response.targetUsername,
+      },
+    });
 
     // Возврат успешного ответа.
     return res.status(200).json(response);
@@ -455,6 +509,26 @@ export async function putOrganizerMain(req: Request, res: Response) {
       posterFile,
     });
 
+    await loggingOrganizerAction({
+      organizerId: String(organizerId),
+      actor: getLogActor(req),
+      description: 'putOrganizerMain',
+      details: {
+        name: deserializedOrganizerData.name,
+        shortName: deserializedOrganizerData.shortName,
+        isPublished: deserializedOrganizerData.isPublished,
+        mission: deserializedOrganizerData.mission,
+        description: deserializedOrganizerData.description,
+        clubMain: deserializedOrganizerData.clubMain,
+        telegram: deserializedOrganizerData.telegram,
+        website: deserializedOrganizerData.website,
+        country: deserializedOrganizerData.country,
+        socialLinks: deserializedOrganizerData.socialLinks,
+        hasLogoFile: Boolean(logoFile),
+        hasPosterFile: Boolean(posterFile),
+      },
+    });
+
     // Возврат успешного ответа.
     return res.status(200).json(response);
   } catch (error) {
@@ -502,8 +576,16 @@ export async function postOrganizerCreate(req: Request, res: Response) {
     // Вызов сервиса добавления Организатора (с проверками уникальности названий).
     const response = await postOrganizersService(name, shortName, userId);
 
+    await loggingOrganizerAction({
+      organizerId: response.organizerId,
+      organizerName: response.name,
+      actor: getLogActor(req),
+      description: 'postOrganizer',
+      details: { creatorId: userId, shortName },
+    });
+
     // Возврат успешного ответа.
-    return res.status(201).json(response);
+    return res.status(201).json({ message: response.message });
   } catch (error) {
     // Обработка ошибок.
     handleAndLogError(error);

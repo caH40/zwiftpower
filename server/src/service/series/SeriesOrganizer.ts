@@ -133,7 +133,7 @@ export class SeriesOrganizerService {
     seriesId,
   }: {
     seriesId: string;
-  }): Promise<TResponseService<null>> => {
+  }): Promise<TResponseService<{ name: string; stagesCount: number }>> => {
     // Поиск и удаление серии с получением только name
     const seriesDB = await NSeriesModel.findOneAndDelete(
       { _id: seriesId },
@@ -165,7 +165,7 @@ export class SeriesOrganizerService {
     await seriesGCManager.delete();
 
     return {
-      data: null,
+      data: { name: seriesDB.name, stagesCount: seriesDB.stages.length },
       message: `Удалена серия с названием "${
         seriesDB.name
       }". Отвязаны эвенты от удаленной серии в количестве: ${
@@ -195,7 +195,7 @@ export class SeriesOrganizerService {
     finishTimeLimitOnStage,
     timeGapThresholdSeconds,
     racePointsTable,
-  }: SeriesDataFromClientForCreateFull): Promise<TResponseService<null>> {
+  }: SeriesDataFromClientForCreateFull): Promise<TResponseService<{ seriesId: string }>> {
     const { shortName } = await this.checkOrganizer(organizerId);
     await this.checkRacePointsTable(racePointsTable, organizerId);
     this.requiredForGeneralRuleService.validate(requiredForGeneralRule, organizerId);
@@ -248,9 +248,12 @@ export class SeriesOrganizerService {
     };
 
     // Сохранение Серии в БД.
-    await NSeriesModel.create(query);
+    const createdSeries = await NSeriesModel.create(query);
 
-    return { data: null, message: `Успешна создана Серия с названием "${name}"!` };
+    return {
+      data: { seriesId: String(createdSeries._id) },
+      message: `Успешна создана Серия с названием "${name}"!`,
+    };
   }
 
   /**

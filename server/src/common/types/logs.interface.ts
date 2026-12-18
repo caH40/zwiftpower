@@ -1,4 +1,4 @@
-import { LogsErrorSchema } from '../../types/model.interface.js';
+import { LogsAdminSchema, LogsErrorSchema } from '../../types/model.interface.js';
 
 /**
  * Группа важности ошибки: критическая, мажорная, минорная.
@@ -32,16 +32,7 @@ export type TSeverityCounts = Record<TSeverity, number> & { total: number };
  * Логи по действиям админов(модераторов)
  */
 export interface LogsFetch {
-  logs: {
-    userId: { username: string };
-    date: number;
-    description: string;
-    event: {
-      id: number;
-      name: string;
-      start: number;
-    };
-  }[];
+  logs: (Omit<LogsAdminSchema, 'userId'> & { userId: { username: string } | null })[];
   quantityPages: number;
   page: number;
   message: string;

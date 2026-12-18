@@ -12,6 +12,8 @@ declare module 'express-serve-static-core' {
       id: string;
       zwiftId: string;
       role: string;
+      organizer?: string;
+      moderator?: { clubs?: string[] };
     };
   }
 }

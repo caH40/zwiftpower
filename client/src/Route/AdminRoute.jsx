@@ -4,6 +4,9 @@ import { lazy } from 'react';
 const AdminOrganizer = lazy(() => import('../Pages/AdminOrganizer/AdminOrganizer'));
 const Admin = lazy(() => import('../Pages/Admin/Admin'));
 const LogsAdmin = lazy(() => import('../Pages/LogsAdmin/LogsAdmin'));
+const LogAdminDescription = lazy(() =>
+  import('../Pages/LogAdminDescription/LogAdminDescription')
+);
 const LogsErrors = lazy(() => import('../Pages/LogsErrors/LogsErrors'));
 const LogErrorDescription = lazy(() =>
   import('../Pages/LogErrorDescription/LogErrorDescription')
@@ -70,6 +73,7 @@ export function AdminRoute(isAdmin) {
           </Route>
 
           <Route path="logs/admin" element={<LogsAdmin />} />
+          <Route path="logs/admin/:id" element={<LogAdminDescription />} />
           <Route path="logs/errors" element={<LogsErrors />} />
           <Route path="organizer" element={<AdminOrganizer />} />
           <Route path="logs/errors/:id" element={<LogErrorDescription />} />

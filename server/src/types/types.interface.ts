@@ -145,11 +145,16 @@ export interface Profile {
 }
 
 export interface LoggingAdminArg {
-  eventId: number;
-  eventName: string;
-  eventStart: string;
   userId: string;
   description: string;
+  role?: string;
+  entityType?: 'event' | 'organizer' | 'series';
+  entityId?: string;
+  entityName?: string;
+  details?: Record<string, unknown>;
+  eventId?: number;
+  eventName?: string;
+  eventStart?: string | number;
 }
 /**
  * Замена в свойстве eventSubgroups ссылки ObjectId на параметры подгрупп
@@ -176,7 +181,7 @@ export type EventWithSubgroupAndSeries = Omit<EventWithSubgroup, 'organizerId' |
  * Логи по запросам админов(модераторов)
  */
 export interface LogsAdminUsername extends Omit<LogsAdminSchema, 'userId'> {
-  userId: { username: string };
+  userId: { username: string } | null;
 }
 
 export type TGeneralClassificationEdited = Omit<TSeriesClassification, 'profileData'> & {

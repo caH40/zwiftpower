@@ -73,7 +73,9 @@ export async function deleteOrganizerBotZwiftService({
   tokenId,
 }: {
   tokenId: string;
-}): Promise<TResponseService<null>> {
+}): Promise<
+  TResponseService<null> & { organizerId: string; username?: string; importance?: string }
+> {
   // Поиск и удаление токена организатора.
   const zwiftTokensDB = await ZwiftToken.findOneAndDelete({ _id: tokenId }).lean();
 
@@ -81,5 +83,11 @@ export async function deleteOrganizerBotZwiftService({
     throw new Error(`Не найден токен с _id:${tokenId}`);
   }
 
-  return { data: null, message: 'Удалён токен и бота-модератора!' };
+  return {
+    data: null,
+    message: 'Удалён токен и бота-модератора!',
+    organizerId: String(zwiftTokensDB.organizer),
+    username: zwiftTokensDB.username,
+    importance: zwiftTokensDB.importance,
+  };
 }

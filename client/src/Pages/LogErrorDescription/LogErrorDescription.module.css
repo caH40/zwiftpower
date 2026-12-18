@@ -1,3 +1,7 @@
+.wrapper {
+  min-height: calc(100vh - 60px);
+  margin-bottom: 15px;
+}
 .group {
   background-color: var(--color-bg-minor);
   border: 1px solid var(--color-border-minor);

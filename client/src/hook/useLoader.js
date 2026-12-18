@@ -33,6 +33,7 @@ const useLoader = () => {
   const { status: statusLogsAdmins } = useSelector((state) => state.logsAdmins);
   const { status: statusLogsErrors } = useSelector((state) => state.logsErrors);
   const { status: statusLogError } = useSelector((state) => state.logError);
+  const { status: statusLogAdmin } = useSelector((state) => state.logAdmin);
   const { status: statusLogErrorDelete } = useSelector((state) => state.logErrorDelete);
   //  получение данных Эвента с ZwiftAPI
   const { status: statusEventParams } = useSelector((state) => state.eventParams);
@@ -69,6 +70,7 @@ const useLoader = () => {
     statusLogsAdmins === 'loading' ||
     statusLogsErrors === 'loading' ||
     statusLogError === 'loading' ||
+    statusLogAdmin === 'loading' ||
     statusLogErrorDelete === 'loading' ||
     statusEventParams === 'loading' ||
     statusZwiftClub === 'loading' ||

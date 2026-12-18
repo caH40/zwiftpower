@@ -11,7 +11,10 @@ import { handleAndLogError } from '../errors/error.js';
 import { GetLogsAdmins } from '../types/http.interface.js';
 import { LogsErrorFetch } from '../common/types/logs.interface.js';
 import { LogsErrorSchema } from '../types/model.interface.js';
-import { deleteLogAdminService } from '../service/logs_service/admins.js';
+import {
+  deleteLogAdminService,
+  getLogAdminService,
+} from '../service/logs_service/admins.js';
 import { ClientErrorZSchema } from '../utils/deserialization/client-error.js';
 import { saveClientErrorService } from '../service/logs_service/client-errors.js';
 
@@ -99,6 +102,28 @@ export async function deleteLogAdmin(req: Request, res: Response) {
     const ids = req.body;
     const response = await deleteLogAdminService(ids);
     return res.status(200).json(response);
+  } catch (error) {
+    handleAndLogError(error);
+    if (error instanceof Error) {
+      res.status(401).json({ message: error.message });
+    }
+  }
+}
+
+/**
+ * Запрос лога конкретного действия по _id.
+ */
+export async function getLogAdmin(req: Request, res: Response) {
+  try {
+    const { id } = req.query;
+
+    if (typeof id !== 'string') {
+      throw new Error('Необходим id запрашиваемого лога');
+    }
+
+    const log = await getLogAdminService(id);
+
+    return res.status(200).json(log);
   } catch (error) {
     handleAndLogError(error);
     if (error instanceof Error) {

@@ -32,6 +32,7 @@ import {
   updateFairRideBanService,
 } from '../service/riders/rider-ban.js';
 import { ZwiftIdZSchema } from '../utils/deserialization/zwiftid.js';
+import { getLogActor, loggingOrganizerAction } from '../logger/logger-admin-entities.js';
 
 /**
  * Получение всех зарегистрированных Users
@@ -257,9 +258,17 @@ export const getOrganizers = async (req: Request, res: Response) => {
 export const postOrganizers = async (req: Request, res: Response) => {
   try {
     const { name, label, creatorId } = req.body;
-    const organizers: { message: string } = await postOrganizersService(name, label, creatorId);
+    const organizer = await postOrganizersService(name, label, creatorId);
 
-    res.status(201).json(organizers);
+    await loggingOrganizerAction({
+      organizerId: organizer.organizerId,
+      organizerName: organizer.name,
+      actor: getLogActor(req),
+      description: 'postOrganizer',
+      details: { creatorId, shortName: label },
+    });
+
+    res.status(201).json({ message: organizer.message });
   } catch (error) {
     handleAndLogError(error);
     if (error instanceof AxiosError) {
@@ -279,9 +288,16 @@ export const postOrganizers = async (req: Request, res: Response) => {
 export const deleteOrganizers = async (req: Request, res: Response) => {
   try {
     const { organizerId } = req.body;
-    const organizers: { message: string } = await deleteOrganizersService(organizerId);
+    const organizer = await deleteOrganizersService(organizerId);
 
-    res.status(200).json(organizers);
+    await loggingOrganizerAction({
+      organizerId: organizer.organizerId,
+      organizerName: organizer.name,
+      actor: getLogActor(req),
+      description: 'deleteOrganizer',
+    });
+
+    res.status(200).json({ message: organizer.message });
   } catch (error) {
     handleAndLogError(error);
     if (error instanceof AxiosError) {

@@ -15,6 +15,52 @@ import {
   SeriesStagesFromClientForPatch,
 } from '../types/http.interface.js';
 import { NSeriesModel } from '../Model/NSeries.js';
+import { ZwiftEvent } from '../Model/ZwiftEvent.js';
+import { getLogActor, loggingSeriesAction } from '../logger/logger-admin-entities.js';
+
+const SERIES_LOG_FIELDS = [
+  'name',
+  'type',
+  'dateStart',
+  'dateEnd',
+  'hasGeneral',
+  'hasTeams',
+  'isFinished',
+  'useStageResults',
+  'riderCategoryRule',
+  'requiredForGeneralRule',
+  'finishTimeLimitOnStage',
+  'timeGapThresholdSeconds',
+  'racePointsTable',
+  'description',
+  'mission',
+  'rules',
+  'prizes',
+  'categoriesWithRange',
+  'racingScoreRange',
+  'scoringAlgorithmsId',
+] as const;
+
+/**
+ * Формирует снимок настроек серии для записи в лог.
+ */
+function getSeriesLogDetails(
+  data: SeriesDataFromClientForCreate,
+  files: { logoFile?: unknown; posterFile?: unknown }
+): Record<string, unknown> {
+  const details: Record<string, unknown> = {};
+
+  for (const field of SERIES_LOG_FIELDS) {
+    if (data[field] !== undefined) {
+      details[field] = data[field];
+    }
+  }
+
+  details.hasLogoFile = Boolean(files.logoFile);
+  details.hasPosterFile = Boolean(files.posterFile);
+
+  return details;
+}
 
 /**
  * Контроллер работы с сущностью "Серия заездов".
@@ -106,8 +152,16 @@ export class SeriesOrganizerController {
         posterFile,
       });
 
+      await loggingSeriesAction({
+        seriesId: response.data.seriesId,
+        seriesName: deserializedSeriesData.name,
+        actor: getLogActor(req),
+        description: 'postSeries',
+        details: getSeriesLogDetails(deserializedSeriesData, { logoFile, posterFile }),
+      });
+
       // Возврат успешного ответа
-      res.status(201).json(response);
+      res.status(201).json({ data: null, message: response.message });
     } catch (error) {
       handleErrorInController(res, error);
     }
@@ -148,6 +202,13 @@ export class SeriesOrganizerController {
         posterFile,
       });
 
+      await loggingSeriesAction({
+        seriesId: deserializedSeriesData.seriesId ?? '',
+        actor: getLogActor(req),
+        description: 'putSeries',
+        details: getSeriesLogDetails(deserializedSeriesData, { logoFile, posterFile }),
+      });
+
       // Возврат успешного ответа
       res.status(201).json(response);
     } catch (error) {
@@ -178,8 +239,16 @@ export class SeriesOrganizerController {
       // Вызов сервиса.
       const response = await this.seriesService.delete({ seriesId });
 
+      await loggingSeriesAction({
+        seriesId,
+        seriesName: response.data.name,
+        actor: getLogActor(req),
+        description: 'deleteSeries',
+        details: { stagesCount: response.data.stagesCount },
+      });
+
       // Возврат успешного ответа.
-      return res.status(200).json(response);
+      return res.status(200).json({ data: null, message: response.message });
     } catch (error) {
       handleErrorInController(res, error);
     }
@@ -209,6 +278,28 @@ export class SeriesOrganizerController {
 
       // Вызов сервиса.
       const response = await this.seriesService.patchStages({ seriesId, stage, action });
+
+      const zwiftEvent = await ZwiftEvent.findById(stage.event, { id: true }).lean<{
+        id: number;
+      }>();
+
+      await loggingSeriesAction({
+        seriesId,
+        actor: getLogActor(req),
+        description: action === 'add' ? 'addSeriesStage' : 'deleteSeriesStage',
+        details: {
+          action,
+          stageOrder: stage.order,
+          stageEventId: zwiftEvent?.id,
+          eventRef: String(stage.event),
+          stageLabel: stage.label,
+          includeResults: stage.includeResults,
+          requiredForGeneral: stage.requiredForGeneral,
+          disableTimeGapRule: stage.disableTimeGapRule,
+          raceMode: stage.raceMode,
+          hasResults: stage.hasResults,
+        },
+      });
 
       // Возврат успешного ответа.
       return res.status(200).json(response);
@@ -241,6 +332,27 @@ export class SeriesOrganizerController {
 
       // Вызов сервиса.
       const response = await this.seriesService.patchStage({ seriesId, stage });
+
+      const zwiftEvent = await ZwiftEvent.findById(stage.event, { id: true }).lean<{
+        id: number;
+      }>();
+
+      await loggingSeriesAction({
+        seriesId,
+        actor: getLogActor(req),
+        description: 'putSeriesStage',
+        details: {
+          stageOrder: stage.order,
+          stageEventId: zwiftEvent?.id,
+          eventRef: String(stage.event),
+          stageLabel: stage.label,
+          includeResults: stage.includeResults,
+          requiredForGeneral: stage.requiredForGeneral,
+          disableTimeGapRule: stage.disableTimeGapRule,
+          raceMode: stage.raceMode,
+          hasResults: stage.hasResults,
+        },
+      });
 
       // Возврат успешного ответа.
       return res.status(200).json(response);

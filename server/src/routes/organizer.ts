@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import { authModeratorClub, authOrganizer } from '../middleware/authRole.js';
-import { checkAuth } from '../middleware/auth.js';
+import { checkAuth, getAuthData } from '../middleware/auth.js';
 import {
   addClubModerator,
   deleteClubModerator,
@@ -103,6 +103,7 @@ routerOrganizer.delete(
 // Маршруты для генеральных классификаций туров.
 routerOrganizer.post(
   '/series/results/general-classification',
+  getAuthData,
   seriesResultsController.updateGC
 );
 

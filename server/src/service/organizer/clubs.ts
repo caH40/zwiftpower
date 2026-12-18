@@ -191,6 +191,11 @@ export const addClubModeratorService = async ({
 
   return {
     message: `Пользователь "${userDB.username}" добавлен модератором для клуба "${clubDB.name}"`,
+    organizerId: String(clubDB.organizer),
+    clubId: String(clubDB.id),
+    clubName: clubDB.name,
+    targetUserId: String(userId),
+    targetUsername: userDB.username,
   };
 };
 
@@ -223,5 +228,10 @@ export const deleteClubModeratorService = async ({
 
   return {
     message: `Пользователь "${userDB.username}" удалён из модераторов для клуба "${clubDB.name}"`,
+    organizerId: String(clubDB.organizer),
+    clubId: String(clubDB.id),
+    clubName: clubDB.name,
+    targetUserId: String(userId),
+    targetUsername: userDB.username,
   };
 };

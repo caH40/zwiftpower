@@ -3,6 +3,27 @@ import { Request, Response } from 'express';
 import { validateAccessToken } from '../service/authentication/token.js';
 import { handleAndLogError } from '../errors/error.js';
 
+type TAccessTokenData = {
+  id: string;
+  zwiftId?: string | number;
+  role?: string;
+  organizer?: string;
+  moderator?: { clubs?: string[] };
+};
+
+/**
+ * Сохраняет данные авторизованного пользователя в запрос (нужны для логирования).
+ */
+function setRequestUser(req: Request, token: TAccessTokenData): void {
+  req.user = {
+    id: token.id,
+    zwiftId: token.zwiftId as string,
+    role: token.role ?? '',
+    organizer: token.organizer,
+    moderator: token.moderator,
+  };
+}
+
 /**
  * Проверка, что является модератором клуба(ов) или админом сайта.
  */
@@ -29,6 +50,7 @@ export async function authModeratorClub(req: Request, res: Response, next: () =>
     }
 
     req.params.userId = isValidAccessToken.id;
+    setRequestUser(req, isValidAccessToken as TAccessTokenData);
 
     return next();
   } catch (error) {
@@ -59,6 +81,7 @@ export async function authOrganizer(req: Request, res: Response, next: () => voi
         .json({ message: 'Отказано в доступе Доступ для admin, organizer.' });
 
     req.params.userId = isValidAccessToken.id;
+    setRequestUser(req, isValidAccessToken as TAccessTokenData);
 
     return next();
   } catch (error) {
@@ -83,6 +106,7 @@ export async function authModerator(req: Request, res: Response, next: () => voi
         .json({ message: 'Отказано в доступе. Доступ для admin, moderator.' });
 
     req.params.userId = isValidAccessToken.id;
+    setRequestUser(req, isValidAccessToken as TAccessTokenData);
 
     return next();
   } catch (error) {
@@ -106,6 +130,7 @@ export async function authAdmin(req: Request, res: Response, next: () => void) {
       return res.status(403).json({ message: 'Отказано в доступе! Доступ для admin.' });
 
     req.params.userId = isValidAccessToken.id;
+    setRequestUser(req, isValidAccessToken as TAccessTokenData);
 
     return next();
   } catch (error) {

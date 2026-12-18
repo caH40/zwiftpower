@@ -23,7 +23,7 @@ function LogsAdmin() {
   const initialDocsOnPage = localStorage.getItem('recordsOnPageLogs') || 20;
   const [docsOnPage, setDocsOnPage] = useState(initialDocsOnPage);
 
-  useTitle('Логи действий с Эвентами');
+  useTitle('Логи действий с событиями, организаторами и сериями');
 
   const {
     logs,

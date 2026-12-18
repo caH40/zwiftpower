@@ -42,7 +42,7 @@ export const postOrganizersService = async (
   name: string,
   shortName: string,
   creatorId: string
-): Promise<{ message: string }> => {
+): Promise<{ message: string; organizerId: string; name: string }> => {
   // Проверка длины короткого названия (используется в таблицах сайта).
   if (shortName.trim().length > SHORT_NAME_MAX_LENGTH) {
     throw new Error(
@@ -84,7 +84,11 @@ export const postOrganizersService = async (
     urlSlug,
   });
 
-  return { message: `Организатор ${response.name} добавлен в БД сайта` };
+  return {
+    message: `Организатор ${response.name} добавлен в БД сайта`,
+    organizerId: String(response._id),
+    name: response.name,
+  };
 };
 
 /**
@@ -92,12 +96,16 @@ export const postOrganizersService = async (
  */
 export const deleteOrganizersService = async (
   organizerId: string
-): Promise<{ message: string }> => {
+): Promise<{ message: string; organizerId: string; name: string }> => {
   const organizerDB = await Organizer.findOneAndDelete({ _id: organizerId }).lean<TOrganizer>();
 
   if (!organizerDB) {
     throw new Error(`Организатор ${organizerDB} не найден в БД`);
   }
 
-  return { message: `Организатор ${organizerDB.name} удалён из БД сайта` };
+  return {
+    message: `Организатор ${organizerDB.name} удалён из БД сайта`,
+    organizerId: String(organizerDB._id),
+    name: organizerDB.name,
+  };
 };

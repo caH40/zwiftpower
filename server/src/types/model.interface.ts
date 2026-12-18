@@ -204,7 +204,14 @@ export interface LogsAdminSchema {
   userId: Types.ObjectId;
   date: number;
   description: string;
-  event: {
+  role?: string;
+  entityType?: 'event' | 'organizer' | 'series';
+  entity?: {
+    id: string;
+    name: string;
+  };
+  details?: Record<string, unknown>;
+  event?: {
     id: number;
     name: string;
     start: number;

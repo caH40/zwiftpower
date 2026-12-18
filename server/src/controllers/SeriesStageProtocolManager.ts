@@ -23,6 +23,43 @@ import {
   SetDisqualificationZSchema,
 } from '../utils/deserialization/series/disqualification.js';
 import { SeriesDisqualification } from '../service/series/edit-result/SeriesDisqualification.js';
+import { StageResultModel } from '../Model/StageResult.js';
+import { getLogActor, loggingSeriesAction } from '../logger/logger-admin-entities.js';
+
+async function getStageResultLogInfo(stageResultId: string) {
+  return StageResultModel.findById(stageResultId, {
+    series: true,
+    order: true,
+    eventId: true,
+    profileId: true,
+    category: true,
+    profileData: true,
+    timePenalty: true,
+    disqualification: true,
+  }).lean<{
+    series?: unknown;
+    order?: number;
+    eventId?: number;
+    profileId?: number;
+    category?: string | null;
+    profileData?: { firstName?: string; lastName?: string };
+    timePenalty?: unknown;
+    disqualification?: unknown;
+  }>();
+}
+
+function getStageResultRiderName(
+  info?: { profileData?: { firstName?: string; lastName?: string } } | null
+): string | undefined {
+  if (!info?.profileData) {
+    return undefined;
+  }
+
+  return (
+    [info.profileData.firstName, info.profileData.lastName].filter(Boolean).join(' ').trim() ||
+    undefined
+  );
+}
 
 /**
  * Класс управления результатами серий.
@@ -49,6 +86,13 @@ export class SeriesStageProtocolManagerController {
       // Вызов сервиса.
       const response = await protocolManager.updateStageProtocolAndGC(stageOrder);
 
+      await loggingSeriesAction({
+        seriesId,
+        actor: getLogActor(req),
+        description: 'updateSeriesStageResults',
+        details: { stageOrder },
+      });
+
       // Возврат успешного ответа.
       return res.status(200).json(response);
     } catch (error) {
@@ -66,6 +110,12 @@ export class SeriesStageProtocolManagerController {
 
       const gCManager = new SeriesGCManager(seriesId);
       const response = await gCManager.recalculateGCWithAllStages();
+
+      await loggingSeriesAction({
+        seriesId,
+        actor: getLogActor(req),
+        description: 'updateSeriesGC',
+      });
 
       // Возврат успешного ответа.
       return res.status(200).json(response);
@@ -98,11 +148,28 @@ export class SeriesStageProtocolManagerController {
 
       // Вызов сервиса.
       const categoryService = new SeriesCategoryService(seriesId);
+      const stageResultInfo = await getStageResultLogInfo(stageResultId);
       const response = await categoryService.modifyCategory({
         moderator: moderator.toString(),
         stageResultId,
         value,
         reason,
+      });
+
+      await loggingSeriesAction({
+        seriesId,
+        actor: getLogActor(req),
+        description: 'modifySeriesResultCategory',
+        details: {
+          stageOrder: stageResultInfo?.order,
+          stageEventId: stageResultInfo?.eventId,
+          stageResultId,
+          profileId: stageResultInfo?.profileId,
+          riderName: getStageResultRiderName(stageResultInfo),
+          oldCategory: stageResultInfo?.category ?? null,
+          value,
+          reason,
+        },
       });
 
       // Возврат успешного ответа.
@@ -137,10 +204,29 @@ export class SeriesStageProtocolManagerController {
 
       // Вызов сервиса.
       const timePenaltyService = new SeriesTimePenalty();
+      const stageResultInfo = await getStageResultLogInfo(stageResultId);
       const response = await timePenaltyService.modify({
         seriesId,
         stageResultId,
         timePenalty,
+      });
+
+      await loggingSeriesAction({
+        seriesId,
+        actor: getLogActor(req),
+        description: 'modifySeriesResultTimePenalty',
+        details: {
+          stageOrder: stageResultInfo?.order,
+          stageEventId: stageResultInfo?.eventId,
+          stageResultId,
+          profileId: stageResultInfo?.profileId,
+          riderName: getStageResultRiderName(stageResultInfo),
+          oldTimePenalty: stageResultInfo?.timePenalty ?? null,
+          timePenalty: timePenalty.map((penalty) => ({
+            timeInMilliseconds: penalty.timeInMilliseconds,
+            reason: penalty.reason,
+          })),
+        },
       });
 
       // Возврат успешного ответа.
@@ -177,6 +263,20 @@ export class SeriesStageProtocolManagerController {
       const seriesAddStageResult = new SeriesAddStageResult();
       const response = await seriesAddStageResult.add({ moderatorId, ...newResult });
 
+      await loggingSeriesAction({
+        seriesId: result.data.seriesId,
+        actor: getLogActor(req),
+        description: 'addSeriesResult',
+        details: {
+          stageOrder: newResult.stageOrder,
+          stageEventId: newResult.eventId,
+          profileId: newResult.profileId,
+          riderName: [newResult.firstName, newResult.lastName].filter(Boolean).join(' ').trim(),
+          category: newResult.category,
+          durationInMilliseconds: newResult.durationInMilliseconds,
+        },
+      });
+
       // Возврат успешного ответа.
       return res.status(200).json(response);
     } catch (error) {
@@ -206,8 +306,23 @@ export class SeriesStageProtocolManagerController {
     await seriesController.checkOrganizer(result.data.userId, getRequestedOrganizerId(req));
 
       // Вызов сервиса.
+      const stageResultInfo = await getStageResultLogInfo(result.data.resultId);
       const seriesAddStageResult = new SeriesDeleteStageResult();
       const response = await seriesAddStageResult.delete(result.data.resultId);
+
+      await loggingSeriesAction({
+        seriesId: String(stageResultInfo?.series ?? ''),
+        actor: getLogActor(req),
+        description: 'deleteSeriesResult',
+        details: {
+          stageOrder: stageResultInfo?.order,
+          stageEventId: stageResultInfo?.eventId,
+          stageResultId: result.data.resultId,
+          profileId: stageResultInfo?.profileId,
+          riderName: getStageResultRiderName(stageResultInfo),
+          category: stageResultInfo?.category ?? null,
+        },
+      });
 
       // Возврат успешного ответа.
       return res.status(200).json(response);
@@ -239,7 +354,24 @@ export class SeriesStageProtocolManagerController {
 
       // Вызов сервиса.
       const seriesDisqualification = new SeriesDisqualification();
+      const stageResultInfo = await getStageResultLogInfo(result.data.resultId);
       const response = await seriesDisqualification.set(result.data);
+
+      await loggingSeriesAction({
+        seriesId: String(stageResultInfo?.series ?? ''),
+        actor: getLogActor(req),
+        description: 'setSeriesDisqualification',
+        details: {
+          stageOrder: stageResultInfo?.order,
+          stageEventId: stageResultInfo?.eventId,
+          stageResultId: result.data.resultId,
+          profileId: stageResultInfo?.profileId,
+          riderName: getStageResultRiderName(stageResultInfo),
+          oldDisqualification: stageResultInfo?.disqualification ?? null,
+          label: result.data.disqualification?.label,
+          reason: result.data.disqualification?.reason,
+        },
+      });
 
       // Возврат успешного ответа.
       return res.status(200).json(response);
@@ -271,7 +403,22 @@ export class SeriesStageProtocolManagerController {
 
       // Вызов сервиса.
       const seriesDisqualification = new SeriesDisqualification();
+      const stageResultInfo = await getStageResultLogInfo(result.data.resultId);
       const response = await seriesDisqualification.remove(result.data.resultId);
+
+      await loggingSeriesAction({
+        seriesId: String(stageResultInfo?.series ?? ''),
+        actor: getLogActor(req),
+        description: 'removeSeriesDisqualification',
+        details: {
+          stageOrder: stageResultInfo?.order,
+          stageEventId: stageResultInfo?.eventId,
+          stageResultId: result.data.resultId,
+          profileId: stageResultInfo?.profileId,
+          riderName: getStageResultRiderName(stageResultInfo),
+          oldDisqualification: stageResultInfo?.disqualification ?? null,
+        },
+      });
 
       // Возврат успешного ответа.
       return res.status(200).json(response);

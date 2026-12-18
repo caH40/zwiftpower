@@ -36,6 +36,8 @@ export async function checkAuth(req: Request, res: Response, next: () => void) {
       id: isValidAccessToken.id,
       zwiftId: isValidAccessToken.zwiftId,
       role: isValidAccessToken.role,
+      organizer: isValidAccessToken.organizer,
+      moderator: isValidAccessToken.moderator,
     };
 
     return next();
@@ -75,6 +77,8 @@ export async function getAuthData(req: Request, res: Response, next: () => void)
       id: isValidAccessToken.id,
       zwiftId: isValidAccessToken.zwiftId,
       role: isValidAccessToken.role,
+      organizer: isValidAccessToken.organizer,
+      moderator: isValidAccessToken.moderator,
     };
 
     return next();
