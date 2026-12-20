@@ -12,6 +12,7 @@ type TRouteSegmentOccurrence = {
 /** Маршрут из локального справочника (используемые поля). */
 type TRoute = {
   id: number;
+  leadInDistance?: number | null;
   segmentsOnRoute?: TRouteSegmentOccurrence[];
 };
 
@@ -144,4 +145,79 @@ export function getSegmentPassCounts(
   }
 
   return counts;
+}
+
+/**
+ * Порядок сегментов на маршрутах (как участники проезжают их от старта).
+ * Возвращает id сегментов в порядке первого появления на маршрутах.
+ *
+ * @param {number[]} routeIds - Id маршрутов Zwift.
+ * @param {TSegment[]} segments - Сегменты (из справочника), которые есть на маршрутах.
+ * @returns {string[]} Id сегментов в порядке проезда.
+ */
+export function getSegmentsOrderOnRoutes(routeIds: number[], segments: TSegment[]): string[] {
+  const ordered: string[] = [];
+  const seen = new Set<string>();
+
+  for (const routeId of routeIds) {
+    const route = (routes as TRoute[]).find((item) => item.id === routeId);
+    // Вхождения сегментов в маршрут отсортированы по километру от старта (from).
+    const occurrences = [...(route?.segmentsOnRoute ?? [])].sort(
+      (a, b) => (a.from ?? Number.MAX_SAFE_INTEGER) - (b.from ?? Number.MAX_SAFE_INTEGER)
+    );
+
+    for (const occurrence of occurrences) {
+      const segment = findSegment(segments, occurrence);
+
+      if (!segment || seen.has(segment.id)) {
+        continue;
+      }
+
+      seen.add(segment.id);
+      ordered.push(segment.id);
+    }
+  }
+
+  return ordered;
+}
+
+/**
+ * Километры старта сегмента на маршрутах с учётом лидина (подводки к маршруту):
+ * по одному значению на каждое вхождение (проезд) — [км проезда 1, км проезда 2, ...].
+ * `occurrence.from` в справочнике маршрутов указан от старта самого маршрута,
+ * поэтому к нему прибавляется leadInDistance маршрута.
+ *
+ * @param {number[]} routeIds - Id маршрутов Zwift.
+ * @param {TSegment[]} segments - Сегменты (из справочника), которые есть на маршрутах.
+ * @returns {Map<string, number[]>} Id сегмента → километры старта по проездам.
+ */
+export function getSegmentsStartsOnRoutes(
+  routeIds: number[],
+  segments: TSegment[]
+): Map<string, number[]> {
+  const result = new Map<string, Set<number>>();
+
+  for (const routeId of routeIds) {
+    const route = (routes as TRoute[]).find((item) => item.id === routeId);
+    const leadIn = Number(route?.leadInDistance) || 0;
+    const occurrences = [...(route?.segmentsOnRoute ?? [])].sort(
+      (a, b) => (a.from ?? Number.MAX_SAFE_INTEGER) - (b.from ?? Number.MAX_SAFE_INTEGER)
+    );
+
+    for (const occurrence of occurrences) {
+      const segment = findSegment(segments, occurrence);
+
+      if (!segment || occurrence.from == null) {
+        continue;
+      }
+
+      const starts = result.get(segment.id) ?? new Set<number>();
+      starts.add(Number((leadIn + occurrence.from).toFixed(3)));
+      result.set(segment.id, starts);
+    }
+  }
+
+  return new Map(
+    [...result.entries()].map(([id, starts]) => [id, [...starts].sort((a, b) => a - b)])
+  );
 }

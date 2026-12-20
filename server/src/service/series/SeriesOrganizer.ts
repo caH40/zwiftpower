@@ -30,6 +30,7 @@ import {
   TParamsSeriesServiceAddStage,
 } from '../../types/types.interface.js';
 import { SeriesStageProtocolManager } from './SeriesStageProtocolManager.js';
+import { SeriesSegmentScoringService } from './segment-scoring/SeriesSegmentScoringService.js';
 import { GCProviderFactory } from './GCProviderFactory.js';
 import {
   RequiredForGeneralRuleService,
@@ -382,6 +383,9 @@ export class SeriesOrganizerService {
       throw new Error('action имеет значение отличное от add или delete!');
     }
 
+    // Пересчёт сегментных зачётов после изменения состава этапов серии.
+    await new SeriesSegmentScoringService().recalculateSeries({ seriesId });
+
     // Возвращаем успешный ответ.
     return {
       data: null,
@@ -473,6 +477,9 @@ export class SeriesOrganizerService {
     const gcProvider = new GCProviderFactory(seriesId);
     const gcHandler = gcProvider.getHandler(seriesDB.type);
     await gcHandler.update();
+
+    // Пересчёт сегментных зачётов: этап/маршруты могли измениться.
+    await seriesStageProtocolManager.recalculateSegmentScoring();
 
     // Возвращаем успешный ответ.
     return {

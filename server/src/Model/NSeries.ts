@@ -39,6 +39,11 @@ const NSeriesSchema = new Schema<ISeriesDocument>({
     ref: 'RacePointsTable',
     default: null,
   },
+  segmentPointsTable: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'SegmentPointsTable',
+    default: null,
+  },
   posterFileInfo: { type: FileMetadataSchema },
   prizes: { type: String },
   rules: { type: String },

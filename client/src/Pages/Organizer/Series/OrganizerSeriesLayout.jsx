@@ -17,6 +17,11 @@ const items = [
     title: 'Таблицы начисления очков',
     icon: IconCupRank,
   },
+  {
+    to: '/organizer/series/segment-points',
+    title: 'Таблицы очков сегментов',
+    icon: IconCupRank,
+  },
 ];
 
 /**

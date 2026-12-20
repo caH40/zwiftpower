@@ -11,6 +11,7 @@ import { fetchGetOneSeriesOrganizer } from '../../../../redux/features/api/serie
 import MenuOrganizerSeries from '../../../../components/UI/Filters/MenuOrganizerSeries/MenuOrganizerSeries';
 import { resetCurrentMenuItem } from '../../../../redux/features/menuOrganizerSeriesSlice';
 import StagesSeriesEdit from '../../../../components/StagesSeriesEdit/StagesSeriesEdit';
+import SeriesSegmentScoring from '../../../../components/SeriesSegmentScoring/SeriesSegmentScoring';
 import UnderConstruction from '../../../../components/UnderConstruction/UnderConstruction';
 
 import styles from './OrganizerSeriesCurrentEdit.module.css';
@@ -52,6 +53,13 @@ export default function OrganizerSeriesCurrentEdit() {
         stages={seriesOne.stages}
         seriesId={seriesOne._id}
         requiredForGeneralRule={seriesOne.requiredForGeneralRule}
+      />
+    ),
+    'Сегментные зачёты': (
+      <SeriesSegmentScoring
+        seriesId={seriesOne._id}
+        stages={seriesOne.stages}
+        setTrigger={setTrigger}
       />
     ),
   };

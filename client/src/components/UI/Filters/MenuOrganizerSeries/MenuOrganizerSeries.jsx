@@ -7,7 +7,7 @@ import { getButtonPositionClassName } from '../../../../utils/buttonClasses';
 import styles from './MenuOrganizerSeries.module.css';
 
 // Кнопки меню.
-const menuItems = ['Главная', 'Этапы'];
+const menuItems = ['Главная', 'Этапы', 'Сегментные зачёты'];
 
 /**
  * Выбор отображаемого меню при создании/редактировании серии заездов Организатором.

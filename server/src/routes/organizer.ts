@@ -24,12 +24,16 @@ import { getEventsForSeries } from '../controllers/race.js';
 
 import { SeriesStageProtocolManagerController } from '../controllers/SeriesStageProtocolManager.js';
 import { PointsTableController } from '../controllers/PointsTable.js';
+import { SegmentPointsTableController } from '../controllers/SegmentPointsTable.js';
+import { SegmentScoringController } from '../controllers/SegmentScoring.js';
 
 export const routerOrganizer = Router();
 
 const seriesController = new SeriesOrganizerController();
 const seriesResultsController = new SeriesStageProtocolManagerController();
 const pointsTableController = new PointsTableController();
+const segmentPointsTableController = new SegmentPointsTableController();
+const segmentScoringController = new SegmentScoringController();
 
 routerOrganizer.post('/create', checkAuth, postOrganizerCreate);
 routerOrganizer.put('/bots', authOrganizer, putOrganizerBotZwift);
@@ -82,6 +86,56 @@ routerOrganizer.patch('/series/stages', authOrganizer, seriesController.patchSta
 
 // Таблицы начисления очков за занятое место.
 routerOrganizer.get('/points-tables', authOrganizer, pointsTableController.getAll);
+// Таблицы начисления очков за место на сегменте (сегментные зачёты).
+routerOrganizer.get(
+  '/segment-points-tables',
+  authOrganizer,
+  segmentPointsTableController.getAll
+);
+routerOrganizer.post(
+  '/segment-points-tables',
+  authOrganizer,
+  segmentPointsTableController.create
+);
+routerOrganizer.put(
+  '/segment-points-tables/:tableId',
+  authOrganizer,
+  segmentPointsTableController.update
+);
+routerOrganizer.delete(
+  '/segment-points-tables/:tableId',
+  authOrganizer,
+  segmentPointsTableController.delete
+);
+
+// Сегментные зачёты серии (спринт/гора × мужчины/женщины): настройки и расчёт.
+routerOrganizer.get(
+  '/series/segment-scoring/:seriesId',
+  authOrganizer,
+  segmentScoringController.get
+);
+// Сегменты этапов серии для выбора в настройках сегментных зачётов.
+routerOrganizer.get(
+  '/series/segment-scoring/:seriesId/stage-segments',
+  authOrganizer,
+  segmentScoringController.getStageSegments
+);
+routerOrganizer.put(
+  '/series/segment-scoring',
+  authOrganizer,
+  segmentScoringController.save
+);
+routerOrganizer.post(
+  '/series/segment-scoring/recalculate',
+  authOrganizer,
+  segmentScoringController.recalculate
+);
+// Таблицы сегментных зачётов (по этапу или генеральный зачёт).
+routerOrganizer.get(
+  '/series/segment-scoring/:seriesId/standings',
+  authOrganizer,
+  segmentScoringController.getStandings
+);
 // Алгоритмы выбора обязательных этапов серии для генеральной классификации.
 routerOrganizer.get(
   '/required-for-general-rules',

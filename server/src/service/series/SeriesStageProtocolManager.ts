@@ -19,6 +19,7 @@ import { TSeriesType, TStageResult } from '../../types/model.interface.js';
 import { TImportanceCoefficientsLevels, TRacePointsTable } from '../../types/points.types.js';
 import { TResponseService } from '../../types/http.interface.js';
 import { FinalFinishTimeOnStage } from './FinalFinishTimeOnStage.js';
+import { SeriesSegmentScoringService } from './segment-scoring/SeriesSegmentScoringService.js';
 
 /**
  * Класс создания (обновления) протоколов серий и туров.
@@ -45,7 +46,12 @@ export class SeriesStageProtocolManager extends HandlerSeries {
     const gcProvider = new GCProviderFactory(this.seriesId);
     const gcHandler = gcProvider.getHandler(seriesType);
 
-    return await gcHandler.update();
+    const response = await gcHandler.update();
+
+    // Пересчёт сегментных зачётов (проезды сегментов этапа могли обновиться).
+    await this.recalculateSegmentScoring();
+
+    return response;
   }
 
   /**
@@ -182,6 +188,14 @@ export class SeriesStageProtocolManager extends HandlerSeries {
     }
 
     return { seriesType: type };
+  }
+
+  /**
+   * Пересчёт сегментных зачётов серии по сохранённым проездам сегментов.
+   * Вызывается после обновления протокола этапа (результаты этапа обновились).
+   */
+  public async recalculateSegmentScoring(): Promise<void> {
+    await new SeriesSegmentScoringService().recalculateSeries({ seriesId: this.seriesId });
   }
 
   /**

@@ -23,6 +23,9 @@ const OrganizerSeriesCurrentEdit = lazy(() =>
 const OrganizerPointsTables = lazy(() =>
   import('../Pages/Organizer/Series/OrganizerPointsTables/OrganizerPointsTables')
 );
+const OrganizerSegmentPointsTables = lazy(() =>
+  import('../Pages/Organizer/Series/OrganizerPointsTables/OrganizerPointsTables')
+);
 const OrganizerPrizesLayout = lazy(() =>
   import('../Pages/Organizer/Prizes/OrganizerPrizesLayout')
 );
@@ -55,6 +58,10 @@ export function OrganizerRoute(organizerId) {
           <Route path="series" element={<OrganizerSeriesLayout />}>
             <Route path="list" element={<OrganizerSeriesList organizerId={organizerId} />} />
             <Route path="points" element={<OrganizerPointsTables />} />
+            <Route
+              path="segment-points"
+              element={<OrganizerSegmentPointsTables tableKind="segment" />}
+            />
             <Route
               path="create"
               element={<OrganizerSeriesCreate organizerId={organizerId} />}

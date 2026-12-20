@@ -37,8 +37,16 @@ const getErrorMessage = (error) =>
 /**
  * Страница таблиц начисления очков за занятое место.
  */
-export default function OrganizerPointsTables() {
-  useTitle('Таблицы начисления очков');
+export default function OrganizerPointsTables({ tableKind = 'race' }) {
+  const isSegment = tableKind === 'segment';
+  const baseUrl = isSegment
+    ? '/api/organizer/segment-points-tables'
+    : '/api/organizer/points-tables';
+  const pageTitle = isSegment
+    ? 'Таблицы начисления очков за место на сегменте'
+    : 'Таблицы начисления очков';
+
+  useTitle(pageTitle);
 
   const dispatch = useDispatch();
 
@@ -57,7 +65,7 @@ export default function OrganizerPointsTables() {
 
     try {
       const response = await myAxios({
-        url: '/api/organizer/points-tables',
+        url: baseUrl,
         method: 'get',
       });
 
@@ -67,7 +75,7 @@ export default function OrganizerPointsTables() {
       setStatus('error');
       dispatch(getAlert({ message: getErrorMessage(error), type: 'error', isOpened: true }));
     }
-  }, [dispatch]);
+  }, [dispatch, baseUrl]);
 
   useEffect(() => {
     loadTables();
@@ -151,8 +159,8 @@ export default function OrganizerPointsTables() {
 
       await myAxios({
         url: editingId
-          ? `/api/organizer/points-tables/${editingId}`
-          : '/api/organizer/points-tables',
+          ? `${baseUrl}/${editingId}`
+          : baseUrl,
         method: editingId ? 'put' : 'post',
         data: payload,
       });
@@ -182,7 +190,7 @@ export default function OrganizerPointsTables() {
 
     try {
       await myAxios({
-        url: `/api/organizer/points-tables/${table._id}`,
+        url: `${baseUrl}/${table._id}`,
         method: 'delete',
       });
 
@@ -206,9 +214,11 @@ export default function OrganizerPointsTables() {
     <section className={styles.wrapper}>
       <header className={styles.header}>
         <div>
-          <h2 className={styles.title}>Таблицы начисления очков</h2>
+          <h2 className={styles.title}>{pageTitle}</h2>
           <p className={styles.subtitle}>
-            Таблицы начисления очков за занятые места в протоколе.
+            {isSegment
+              ? 'Общая таблица начисления очков за место на сегменте (спринт и гора, мужчины и женщины).'
+              : 'Таблицы начисления очков за занятые места в протоколе.'}
           </p>
         </div>
         <button className={styles.button} type="button" onClick={openCreate}>
