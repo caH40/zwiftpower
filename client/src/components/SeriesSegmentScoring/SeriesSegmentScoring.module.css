@@ -40,9 +40,30 @@
   margin-bottom: 12px;
 }
 
+.stage__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
 .stage__title {
   font-size: 18px;
-  margin-bottom: 8px;
+  margin: 0;
+}
+
+.stage__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stage__actions button:disabled {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .mode {
@@ -76,8 +97,14 @@
 .attempt {
   display: flex;
   align-items: center;
-  gap: 3px;
-  font-size: 13px;
+  gap: 5px;
+  font-size: 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.attempt span {
+  font-size: 14px;
 }
 
 .box__btn {

@@ -12,6 +12,8 @@ import {
 } from '../../redux/features/api/series/segmentScoring/fetchSegmentScoring';
 import { resetSegmentScoring } from '../../redux/features/api/series/segmentScoring/segmentScoringSlice';
 import Button from '../UI/Button/Button';
+import ButtonSimple from '../UI/ButtonSimple/ButtonSimple';
+import CheckboxSimple from '../UI/Checkbox/CheckboxSimple';
 import ButtonForFilter from '../UI/Filters/ButtonForFilter/ButtonForFilter';
 
 import styles from './SeriesSegmentScoring.module.css';
@@ -20,6 +22,12 @@ const MODES = [
   { id: 'sprint', name: 'Спринт' },
   { id: 'climb', name: 'Гора' },
 ];
+
+// Номера проездов по умолчанию, если по сегменту ещё нет фактических данных.
+const getAttemptsList = (segment) =>
+  segment.attempts?.length
+    ? segment.attempts
+    : Array.from({ length: 10 }, (_, index) => index + 1);
 
 /**
  * Вкладка «Сегментные зачёты»: выбор этапов, сегментов и проездов (попыток),
@@ -123,6 +131,36 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
     });
   };
 
+  // Отметить все проезды сегментов выбранного этапа.
+  const handleSelectAllAttempts = () => {
+    if (!activeStage) {
+      return;
+    }
+
+    setChecked((prev) => {
+      const next = { ...prev };
+      for (const segment of activeStage.segments) {
+        next[`${activeStage.order}:${segment.segmentId}`] = new Set(getAttemptsList(segment));
+      }
+      return next;
+    });
+  };
+
+  // Снять все отметки с проездов сегментов выбранного этапа.
+  const handleClearAllAttempts = () => {
+    if (!activeStage) {
+      return;
+    }
+
+    setChecked((prev) => {
+      const next = { ...prev };
+      for (const segment of activeStage.segments) {
+        next[`${activeStage.order}:${segment.segmentId}`] = new Set();
+      }
+      return next;
+    });
+  };
+
   const handleSave = async () => {
     if (!activeStage) {
       return;
@@ -174,6 +212,19 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
   }, [dispatch, seriesId, standingsScope]);
 
   const standingsTable = standings?.tables?.[standingsMode]?.[standingsGender];
+
+  const isAllAttemptsChecked =
+    !!activeStage &&
+    activeStage.segments.every((segment) => {
+      const checkedAttempts = checked[`${activeStage.order}:${segment.segmentId}`];
+      return getAttemptsList(segment).every((attempt) => checkedAttempts?.has(attempt));
+    });
+
+  const hasCheckedAttempts =
+    !!activeStage &&
+    activeStage.segments.some(
+      (segment) => (checked[`${activeStage.order}:${segment.segmentId}`]?.size ?? 0) > 0
+    );
 
   return (
     <div className={styles.wrapper}>
@@ -234,12 +285,36 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
 
           {activeStage && (
             <div className={styles.stage}>
-              <h4 className={styles.stage__title}>
-                Этап {activeStage.order}
-                {stages?.find((s) => s.order === activeStage.order)?.label
-                  ? `: ${stages.find((s) => s.order === activeStage.order).label}`
-                  : ''}
-              </h4>
+              <div className={styles.stage__head}>
+                <h4 className={styles.stage__title}>
+                  Этап {activeStage.order}
+                  {stages?.find((s) => s.order === activeStage.order)?.label
+                    ? `: ${stages.find((s) => s.order === activeStage.order).label}`
+                    : ''}
+                </h4>
+
+                <div className={styles.stage__actions}>
+                  <ButtonSimple
+                    type="button"
+                    onClick={handleSelectAllAttempts}
+                    disabled={isAllAttemptsChecked}
+                    title="Отметить все проезды этого этапа"
+                    aria-label="Отметить все проезды этого этапа"
+                  >
+                    Отметить
+                  </ButtonSimple>
+                  <ButtonSimple
+                    type="button"
+                    theme="orange"
+                    onClick={handleClearAllAttempts}
+                    disabled={!hasCheckedAttempts}
+                    title="Снять все отметки на этом этапе"
+                    aria-label="Снять все отметки на этом этапе"
+                  >
+                    Снять
+                  </ButtonSimple>
+                </div>
+              </div>
 
               {MODES.map((mode) => {
                 const modeSegments = activeStage.segments.filter((s) => s.type === mode.id);
@@ -255,9 +330,7 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
                       const checkedAttempts =
                         checked[`${activeStage.order}:${segment.segmentId}`] ?? new Set();
                       // Номера проездов: фактические из заездов этапа, иначе 1..10.
-                      const attemptsList = segment.attempts?.length
-                        ? segment.attempts
-                        : Array.from({ length: 10 }, (_, index) => index + 1);
+                      const attemptsList = getAttemptsList(segment);
 
                       return (
                         <div key={segment.segmentId} className={styles.segment}>
@@ -265,10 +338,13 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
                           <div className={styles.segment__attempts}>
                             {attemptsList.map((attempt) => (
                               <label key={attempt} className={styles.attempt}>
-                                <input
-                                  type="checkbox"
+                                <CheckboxSimple
                                   checked={checkedAttempts.has(attempt)}
-                                  onChange={() => toggleAttempt(segment.segmentId, attempt)}
+                                  handleCheckboxChange={() =>
+                                    toggleAttempt(segment.segmentId, attempt)
+                                  }
+                                  name={`${activeStage.order}:${segment.segmentId}:${attempt}`}
+                                  aria-label={`${segment.name}: проезд ${attempt}`}
                                 />
                                 <span>{attempt}</span>
                               </label>
