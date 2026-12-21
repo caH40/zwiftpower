@@ -6,6 +6,7 @@ import { resetGeneralClassificationStages } from '../../../redux/features/api/se
 import { fetchGeneralClassification } from '../../../redux/features/api/series/fetchSeries';
 import { getCategoriesSortedDry } from '../../UI/Filters/FilterCategory/categoriesSort';
 import NavBarGCTable from '../../UI/NavBarGCTable/NavBarGCTable';
+import NavBarSeriesPublicResults from '../../UI/NavBarSeriesPublicResults/NavBarSeriesPublicResults';
 import NavBarSeriesResultsSections from '../../UI/NavBarSeriesResultsSections/NavBarSeriesResultsSections';
 import ServiceBox from '../../ServiceBox/ServiceBox';
 import TableGCTour from '../../Tables/TableGCTour/TableGCTour';
@@ -47,6 +48,12 @@ export default function TourComponent() {
         <NavBarSeriesResultsSections
           urlSlug={urlSlug}
           firstStageOrder={[...filteredOrderedStages].sort((a, b) => a - b)[0]}
+        />
+        <NavBarSeriesPublicResults
+          urlSlug={urlSlug}
+          orderedStages={filteredOrderedStages}
+          stageLabels={stageLabels}
+          showSummary={false}
         />
       </div>
 

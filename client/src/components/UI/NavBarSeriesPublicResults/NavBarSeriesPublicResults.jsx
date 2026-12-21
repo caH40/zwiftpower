@@ -16,10 +16,18 @@ export default function NavBarSeriesPublicResults({
   orderedStages,
   stageLabels = {},
   addCls,
+  showSummary = true,
 }) {
-  const buttons = createSeriesResultsButtons(orderedStages, stageLabels);
+  const allButtons = createSeriesResultsButtons(orderedStages, stageLabels);
+  const buttons = showSummary
+    ? allButtons
+    : allButtons.filter((buttonLink) => buttonLink.page !== '');
   const { pathname } = useLocation();
   const navigate = useNavigate();
+
+  if (!buttons.length) {
+    return null;
+  }
 
   const resultsBase = `/series/${urlSlug}/results`;
   const isCategoryResults =

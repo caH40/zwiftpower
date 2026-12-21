@@ -1,5 +1,8 @@
 .box__navbar {
   margin: 10px 0 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .block__nav {

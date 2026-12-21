@@ -30,8 +30,9 @@
 `/organizer/series/segment-points` перенаправляет на общую; API и модель
 `SegmentPointsTable` удалены.
 
-Публичная страница результатов серии (`/series/:urlSlug/results`) содержит один блок кнопок
-«Генеральный зачёт», «Этапы», «Сегменты». Кнопка «Этапы» сразу открывает первый по
+Публичная страница результатов серии (`/series/:urlSlug/results`) содержит блок разделов
+«Генеральный зачёт», «Этапы», «Сегменты» и расположенный под ним ряд кнопок переключения
+между этапами серии (`NavBarSeriesPublicResults`). Кнопка «Этапы» сразу открывает первый по
 порядку этап серии. Таблицы сегментных зачётов (`SeriesResultsSegmentScoring`) открываются
 по адресу `/series/:urlSlug/results/segment-scoring/:scope/:mode/:gender`, где `scope` —
 `general` или номер этапа, `mode` — `sprint` или `climb`, `gender` — `male` или `female`.
