@@ -1,0 +1,144 @@
+# Сегментные зачёты серии
+
+## 📋 Обзор
+
+Сегментные зачёты — дополнительные зачёты серии за проезды сегментов маршрутов этапов.
+Считаются четыре таблицы: **спринт / гора × мужчины / женщины**.
+
+Настройки задаются на отдельной странице редактирования серии
+`/organizer/series/edit/:seriesId/segment-scoring`. Для каждого этапа выбираются сегменты и
+конкретные проезды (попытки); очки начисляются за место в каждом выбранном проезде отдельно
+по полу. Очки этапов суммируются в генеральный зачёт серии.
+
+## 🗺 Страницы и навигация
+
+- `/organizer/series/edit/:seriesId` — «Главная»: основные настройки серии;
+- `/organizer/series/edit/:seriesId/stages` — «Этапы»;
+- `/organizer/series/edit/:seriesId/segment-scoring` — «Сегментные зачёты».
+
+Страницы разделов открываются кнопками «Главная», «Этапы», «Сегментные зачёты» в
+`MenuOrganizerSeries`. Родительский `OrganizerSeriesCurrentEdit` загружает серию и события
+организатора, передаёт `seriesOne` и `setTrigger` через `Outlet context`; над меню выводятся
+название серии и даты её начала и завершения.
+
+Таблицы начисления очков — одна сущность `RacePointsTable` и одна страница
+`/organizer/series/points` («Таблицы начисления очков»). Та же таблица выбирается для
+личного зачёта серии и для сегментных зачётов. Отдельная страница
+`/organizer/series/segment-points` перенаправляет на общую; API и модель
+`SegmentPointsTable` удалены.
+
+Публичная страница результатов серии (`/series/:urlSlug/results`) содержит один блок кнопок
+«Генеральный зачёт», «Этапы», «Сегментные зачёты». Кнопка «Этапы» сразу открывает первый по
+порядку этап серии; маршрут `/series/:urlSlug/results/segment-scoring` пока показывает
+заглушку «Сегментные зачёты пока пусты».
+
+## 🧩 Компоненты и файлы
+
+| Файл | Роль |
+| :--- | :--- |
+| `server/src/Model/SeriesSegmentScoring.ts` | настройки серии: таблица и этапы → сегменты → проезды |
+| `server/src/Model/SeriesSegmentResult.ts` | сохранённые проезды выбранных сегментов |
+| `server/src/Model/SeriesSegmentPoints.ts` | очки по этапам и генеральному зачёту |
+| `server/src/service/series/segment-scoring/SeriesSegmentScoringService.ts` | настройки, пересчёт, таблицы зачётов |
+| `server/src/service/series/segment-scoring/SeriesSegmentScoringStageSegments.ts` | сегменты и фактические проезды этапов для UI настроек |
+| `server/src/service/series/segment-scoring/SegmentPointsCalculator.ts` | расчёт мест и очков по проезду |
+| `server/src/Model/RacePointsTable.ts`, `service/RacePointsTableService.ts` | общая таблица начисления очков |
+| `client/src/components/SeriesSegmentScoring/SeriesSegmentScoring.jsx` | страница настроек и таблиц зачётов |
+| `client/src/Pages/Organizer/Series/OrganizerSeriesEdit/` | три страницы редактирования серии и общий лейаут |
+| `client/src/Pages/Organizer/Series/OrganizerPointsTables/OrganizerPointsTables.jsx` | общий список таблиц очков |
+
+## 🗂 Коллекции
+
+### `SeriesSegmentScoring`
+
+Один документ на серию (уникальный `seriesId`).
+
+| Поле | Тип | Смысл |
+| :--- | :--- | :--- |
+| `seriesId` | `ObjectId` | Серия `NSeries` |
+| `pointsTable` | `ObjectId \| null` | Таблица `RacePointsTable` (общая для личного и сегментного зачётов) |
+| `stages` | массив | Для каждого этапа `order` → `segments[]`: `segmentId`, `name`, `mode` (`sprint` / `climb`), `attempts[]` (`attempt`, `label`) |
+
+### `SeriesSegmentResult`
+
+Один документ — один сохранённый проезд: серия × этап × заезд (`eventId`) × сегмент ×
+проезд × райдер. Хранится **топ-20** по времени отдельно среди мужчин и женщин для каждого
+проезда сегмента. Срок хранения — **90 дней** (TTL по `createdAt`). Уникальный индекс
+защищает от дублей одного проезда райдера в заезде этапа.
+
+Ключевые поля: `seriesId`, `stageOrder`, `eventId`, `segmentId`, `segmentName`, `mode`,
+`attempt`, `profileId`, `male`, `firstName`, `lastName`, `subgroupLabel`, `elapsedMs`, `ts`,
+`eventStart`.
+
+### `SeriesSegmentPoints`
+
+Очки по зачёту (`mode`) × полу (`gender`) × райдеру.
+
+| Поле | Смысл |
+| :--- | :--- |
+| `seriesId`, `stageOrder` | Серия и этап; `stageOrder = 0` — генеральный зачёт |
+| `mode`, `gender` | Зачёт (`sprint` / `climb`) и пол (`male` / `female`) |
+| `profileId` | Zwift id райдера |
+| `segmentId`, `attempt`, `place` | Детализация начисления за проезд сегмента; для генерального зачёта `null` |
+| `points` | Начисленные очки (для генерального — сумма по этапам) |
+
+## ⚙️ Настройка и пересчёт
+
+1. `SeriesSegmentScoringStageSegmentsService.getStageSegments` берёт маршруты подгрупп
+   заездов этапа, находит сегменты справочника на этих маршрутах и фактические номера
+   проездов из `SegmentResult`. В настройки доступны сегменты типов `sprint` и `climb`.
+2. `PUT /api/organizer/series/segment-scoring` валидирует настройки через
+   `SegmentScoringZSchema`, проверяет принадлежность выбранной таблицы `RacePointsTable`
+   организатору, сохраняет документ и запускает пересчёт.
+3. `SeriesSegmentScoringService.recalculateSeries` удаляет прежние результаты и очки серии,
+   затем для каждого этапа с настройками и существующими событиями:
+   - получает из `SegmentResult` по `eventId` этапа, `segmentId`, `attempt` и полу (`male:
+     true` / `false`) лучшие результаты, сортирует по `elapsedMs` и берёт по 20 на пол;
+   - сохраняет `SeriesSegmentResult`;
+   - `SegmentPointsCalculator` группирует проезды по `mode` × `segmentId` × `attempt` ×
+     полу, сортирует по времени (при равном времени место одинаковое) и начисляет очки по
+     правилам `RacePointsTable.rules`; для места вне таблицы используется `fallbackPoints`
+     (по умолчанию 0);
+   - очки за выбранный проезд сохраняются в `SeriesSegmentPoints` с `stageOrder` этапа.
+4. Генеральный зачёт (`stageOrder = 0`) — сумма очков этапов по `mode` × `gender` ×
+   `profileId`. Райдеры с неизвестным полом (`male: null`) в очки не попадают.
+
+Если настройки этапов пусты или таблица очков не найдена, старые результаты и очки серии
+очищаются. Если `pointsTable` не выбран, сервис использует поле `segmentPointsTable`
+документа серии, а затем последнюю таблицу организатора.
+
+Пересчёт запускается:
+
+- после сохранения настроек сегментных зачётов и по `POST .../segment-scoring/recalculate`;
+- после обновления протокола этапа (`SeriesStageProtocolManager.updateStageProtocolAndGC`
+  → `recalculateSegmentScoring`);
+- после добавления/удаления этапа и изменения параметров этапа (`SeriesOrganizer`).
+
+## 🔌 API организатора
+
+Все маршруты требуют `authOrganizer`; доступ проверяется по организатору серии.
+
+| Метод и путь | Что делает |
+| :--- | :--- |
+| `GET /api/organizer/series/segment-scoring/:seriesId` | Настройки серии `{ settings, organizerId }` |
+| `GET /api/organizer/series/segment-scoring/:seriesId/stage-segments` | Этапы, их маршруты, сегменты и фактические проезды |
+| `PUT /api/organizer/series/segment-scoring` | Сохранить `{ seriesId, pointsTable, stages }` и пересчитать зачёты |
+| `POST /api/organizer/series/segment-scoring/recalculate` | Пересчитать зачёты по `{ seriesId }` |
+| `GET /api/organizer/series/segment-scoring/:seriesId/standings?stageOrder=N` | Таблицы `{ general, stageOrder, tables }`; без `stageOrder` — генеральный зачёт |
+| `GET/POST/PUT/DELETE /api/organizer/points-tables` | Общие таблицы начисления очков для обоих видов зачётов |
+
+`standings.tables` имеет структуру `sprint | climb` → `male | female` → `{ columns, rows }`.
+Для этапа столбцы — проезды сегментов (`key = segmentId:attempt`), для генерального зачёта —
+номера этапов. Строки отсортированы по сумме очков; `total` — итог райдера.
+
+## 🖥 UI настроек
+
+- Список таблиц начисления очков загружается из общего `/api/organizer/points-tables`.
+- Этап выбирается кнопками; сегменты делятся на «Спринт» и «Гора», проезды отмечаются
+  общим `CheckboxSimple`. Кнопки «Отметить» и «Снять» отмечают или очищают все проезды
+  текущего этапа и неактивны, когда действие не требуется.
+- После «Сохранить» вызывается пересчёт; ниже в «Таблицах зачётов» доступны переключатели
+  «Генеральный зачёт / Этап N», «Спринт / Гора», «Мужчины / Женщины».
+- Для этапа заголовки столбцов показывают короткое название сегмента (первое слово; полное
+  название, дистанция и проезд — в `title`-подсказке). Столбцы идут в порядке проездов от
+  старта маршрута; для генерального зачёта — по номерам этапов.
