@@ -97,15 +97,17 @@ export class SeriesSegmentScoringStageSegmentsService {
             eventId: { $in: eventIds },
             segmentId: { $in: segmentsDB.map((s) => s.id) },
           },
-          { segmentId: 1, attempt: 1, _id: false }
-        ).lean<{ segmentId: string; attempt?: number }[]>();
+          { segmentId: 1, attempt: 1, lap: 1, _id: false }
+        ).lean<{ segmentId: string; attempt?: number; lap?: number }[]>();
 
         for (const item of attemptsDB) {
-          if (item.attempt == null) {
+          const attempt = item.attempt ?? item.lap;
+
+          if (attempt == null) {
             continue;
           }
           const set = attemptsBySegment.get(item.segmentId) ?? new Set<number>();
-          set.add(item.attempt);
+          set.add(attempt);
           attemptsBySegment.set(item.segmentId, set);
         }
       }

@@ -55,28 +55,6 @@ export type TSeriesSegmentScoring = {
   updatedAt?: Date;
 };
 
-/** Результат проезда сегмента этапа серии (коллекция SeriesSegmentResult). */
-export type TSeriesSegmentResult = {
-  _id?: Types.ObjectId;
-  seriesId: Types.ObjectId;
-  stageOrder: number; // Номер этапа серии.
-  eventId: number; // Id заезда Zwift (подгруппы заезда этапа).
-  segmentId: string;
-  segmentName?: string | null;
-  mode: TSegmentScoringMode;
-  attempt: number; // Номер проезда сегмента (SegmentResult.attempt).
-  profileId: number;
-  male: boolean | null;
-  firstName: string | null;
-  lastName: string | null;
-  subgroupLabel?: string | null;
-  elapsedMs: number;
-  ts: number;
-  eventStart?: Date | null;
-  createdAt?: Date;
-  updatedAt?: Date;
-};
-
 /** Очки райдера за сегментный зачёт (коллекция SeriesSegmentPoints). */
 export type TSeriesSegmentPoints = {
   _id?: Types.ObjectId;

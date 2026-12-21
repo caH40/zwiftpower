@@ -7,7 +7,6 @@ import { StageResultModel } from '../../../Model/StageResult.js';
 import { Rider } from '../../../Model/Rider.js';
 import { RacePointsTableModel } from '../../../Model/RacePointsTable.js';
 import { SeriesSegmentScoringModel } from '../../../Model/SeriesSegmentScoring.js';
-import { SeriesSegmentResultModel } from '../../../Model/SeriesSegmentResult.js';
 import { SeriesSegmentPointsModel } from '../../../Model/SeriesSegmentPoints.js';
 import { SeriesClassificationModel } from '../../../Model/SeriesClassification.js';
 import { SegmentPointsCalculator } from './SegmentPointsCalculator.js';
@@ -21,7 +20,6 @@ import {
 import { TSeries } from '../../../types/model.interface.js';
 import {
   TSeriesSegmentPoints,
-  TSeriesSegmentResult,
   TSeriesSegmentScoring,
   TSeriesSegmentScoringStage,
   TSegmentPointsTable,
@@ -29,8 +27,14 @@ import {
   TSegmentScoringMode,
 } from '../../../types/segmentScoring.types.js';
 
-/** Топ результатов, которые хранятся по каждому проезду сегмента. */
-export const SEGMENT_RESULT_TOP_LIMIT = 20;
+type TStageSegmentPassage = {
+  segmentId: string;
+  mode: TSegmentScoringMode;
+  attempt: number;
+  profileId: number;
+  male: boolean | null;
+  elapsedMs: number;
+};
 
 /**
  * Сервис сегментных зачётов серии: настройка этапов/сегментов/проездов,
@@ -90,10 +94,9 @@ export class SeriesSegmentScoringService {
    * Шаги:
    * 1. Читаем настройки серии (этапы → сегменты → проезды) и таблицу очков.
    * 2. Для каждого этапа и отрезка/проезда берём результаты сегментов из SegmentResult
-   *    по заездам (eventId) этапа, оставляем топ-20 по времени.
+   *    по заездам (eventId) этапа.
    * 3. Начисляем очки за каждый выбранный проезд (SegmentPointsCalculator).
-   * 4. Сохраняем результаты проездов (SeriesSegmentResult) и очки (SeriesSegmentPoints),
-   *    включая генеральный зачёт (stageOrder = 0).
+   * 4. Сохраняем очки (SeriesSegmentPoints), включая генеральный зачёт (stageOrder = 0).
    */
   public async recalculateSeries({
     seriesId,
@@ -115,7 +118,6 @@ export class SeriesSegmentScoringService {
     // Без настроек этапов или таблицы очков пересчитывать нечего.
     if (!settings.stages.length || !table) {
       await this.clearPoints({ seriesId });
-      await this.clearResults({ seriesId });
       return;
     }
 
@@ -123,11 +125,9 @@ export class SeriesSegmentScoringService {
       settings.stages.map((stage) => [stage.order, stage])
     );
 
-    // Удаляем старые результаты/очки серии.
-    await this.clearResults({ seriesId });
+    // Удаляем старые очки серии.
     await this.clearPoints({ seriesId });
 
-    const allResults: Omit<TSeriesSegmentResult, '_id' | 'createdAt' | 'updatedAt'>[] = [];
     const allPoints: Omit<TSeriesSegmentPoints, '_id' | 'createdAt' | 'updatedAt'>[] = [];
 
     for (const [stageOrder, stageScoring] of stagesByOrder) {
@@ -158,20 +158,15 @@ export class SeriesSegmentScoringService {
         segments: stageScoring.segments,
         eventIds,
       });
-      allResults.push(...stageResults.results);
 
       const points = this.calculateStagePoints({
         seriesId: String(seriesId),
         stageOrder,
         segments: stageScoring.segments,
-        results: stageResults.results,
+        results: stageResults,
         table,
       });
       allPoints.push(...points);
-    }
-
-    if (allResults.length) {
-      await SeriesSegmentResultModel.insertMany(allResults, { ordered: false });
     }
 
     // Генеральный зачёт: суммируем очки этапов по зачёту × полу × райдеру.
@@ -180,13 +175,6 @@ export class SeriesSegmentScoringService {
       [...allPoints, ...grandPoints],
       { ordered: false }
     );
-  }
-
-  /**
-   * Удаление результатов проездов серии.
-   */
-  public async clearResults({ seriesId }: { seriesId: string | Types.ObjectId }): Promise<void> {
-    await SeriesSegmentResultModel.deleteMany({ seriesId });
   }
 
   /**
@@ -350,11 +338,13 @@ export class SeriesSegmentScoringService {
         : [];
 
       for (const passage of passages) {
-        if (passage.attempt == null) {
+        const attempt = passage.attempt ?? passage.lap;
+
+        if (attempt == null) {
           continue;
         }
         attemptLabels.set(
-          `${passage.segmentId}:${passage.attempt}`,
+          `${passage.segmentId}:${attempt}`,
           `${passage.lap}/${passage.pass ?? 1}`
         );
       }
@@ -584,8 +574,8 @@ export class SeriesSegmentScoringService {
   }
 
   /**
-   * Результаты проездов сегментов этапа: выборка из SegmentResult по заездам этапа,
-   * топ-20 по каждому сегменту × проезду.
+   * Результаты проездов сегментов этапа: выборка всех проездов из SegmentResult
+   * по заездам этапа, без ограничения по количеству участников.
    */
   private async buildStageSegmentResults({
     seriesId,
@@ -597,8 +587,8 @@ export class SeriesSegmentScoringService {
     stageOrder: number;
     segments: TSeriesSegmentScoringStage['segments'];
     eventIds: number[];
-  }): Promise<{ results: Omit<TSeriesSegmentResult, '_id' | 'createdAt' | 'updatedAt'>[] }> {
-    const results: Omit<TSeriesSegmentResult, '_id' | 'createdAt' | 'updatedAt'>[] = [];
+  }): Promise<TStageSegmentPassage[]> {
+    const results: TStageSegmentPassage[] = [];
 
     // В сегментные зачёты попадают только райдеры, финишировавшие в соответствующем заезде.
     const stageResults = await StageResultModel.find(
@@ -622,7 +612,7 @@ export class SeriesSegmentScoringService {
     });
 
     if (!finishers.length) {
-      return { results };
+      return results;
     }
 
     const finishersByEvent = new Map<number, Set<number>>();
@@ -660,66 +650,62 @@ export class SeriesSegmentScoringService {
     }
 
     if (!finisherFilters.length) {
-      return { results };
+      return results;
     }
 
     for (const segment of segments) {
       for (const attempt of segment.attempts) {
-        // Зачёты раздельные по полу, поэтому топ храним отдельно для мужчин и женщин.
+        // Зачёты раздельные по полу, поэтому результаты выбираем отдельно для мужчин и женщин.
         const genderPages = await Promise.all(
           [true, false].map((male) =>
             SegmentResult.find(
               {
                 $or: finisherFilters,
                 segmentId: segment.segmentId,
-                attempt: attempt.attempt,
                 male,
+                // В старых записях SegmentResult поле attempt может отсутствовать —
+                // тогда номер проезда соответствует lap (как в EventSegments).
+                $expr: {
+                  $eq: [{ $ifNull: ['$attempt', '$lap'] }, attempt.attempt],
+                },
               },
-              {
-                eventId: 1,
-                segmentId: 1,
-                segmentName: 1,
-                attempt: 1,
-                profileId: 1,
-                male: 1,
-                firstName: 1,
-                lastName: 1,
-                subgroupLabel: 1,
-                elapsedMs: 1,
-                ts: 1,
-                eventStart: 1,
-              }
+              { _id: 0, segmentId: 1, attempt: 1, lap: 1, profileId: 1, male: 1, elapsedMs: 1 }
             )
               .sort({ elapsedMs: 1 })
-              .limit(SEGMENT_RESULT_TOP_LIMIT)
-              .lean<TSeriesSegmentResult[]>()
+              .lean<
+                {
+                  segmentId: string;
+                  attempt?: number | null;
+                  lap?: number | null;
+                  profileId: number;
+                  male?: boolean | null;
+                  elapsedMs: number;
+                }[]
+              >()
           )
         );
         const passages = genderPages.flat();
 
         for (const passage of passages) {
+          const passageAttempt = passage.attempt ?? passage.lap;
+
+          if (passageAttempt == null) {
+            continue;
+          }
+
           results.push({
-            seriesId: new Types.ObjectId(String(seriesId)),
-            stageOrder,
-            eventId: passage.eventId,
             segmentId: passage.segmentId,
-            segmentName: passage.segmentName ?? segment.name ?? null,
             mode: segment.mode,
-            attempt: passage.attempt,
+            attempt: passageAttempt,
             profileId: passage.profileId,
             male: passage.male ?? null,
-            firstName: passage.firstName ?? null,
-            lastName: passage.lastName ?? null,
-            subgroupLabel: passage.subgroupLabel ?? null,
             elapsedMs: passage.elapsedMs,
-            ts: passage.ts,
-            eventStart: passage.eventStart ?? null,
           });
         }
       }
     }
 
-    return { results };
+    return results;
   }
 
   /**
@@ -735,7 +721,7 @@ export class SeriesSegmentScoringService {
     seriesId: string;
     stageOrder: number;
     segments: TSeriesSegmentScoringStage['segments'];
-    results: Omit<TSeriesSegmentResult, '_id' | 'createdAt' | 'updatedAt'>[];
+    results: TStageSegmentPassage[];
     table: TSegmentPointsTable;
   }): Omit<TSeriesSegmentPoints, '_id' | 'createdAt' | 'updatedAt'>[] {
     const points: Omit<TSeriesSegmentPoints, '_id' | 'createdAt' | 'updatedAt'>[] = [];

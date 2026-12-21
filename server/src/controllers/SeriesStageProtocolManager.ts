@@ -10,6 +10,7 @@ import { SeriesOrganizerController } from './SeriesOrganizer.js';
 import { getRequestedOrganizerId } from '../service/organizer/access.js';
 import { SeriesStageProtocolManager } from '../service/series/SeriesStageProtocolManager.js';
 import { SeriesGCManager } from '../service/series/SeriesGCManager.js';
+import { SeriesSegmentScoringService } from '../service/series/segment-scoring/SeriesSegmentScoringService.js';
 import { SeriesCategoryService } from '../service/series/category/SeriesCategory.js';
 import { TimePenaltyZSchema } from '../utils/deserialization/series/timePenalty.js';
 import { SeriesTimePenalty } from '../service/series/edit-result/SeriesTimePenalty.js';
@@ -110,6 +111,10 @@ export class SeriesStageProtocolManagerController {
 
       const gCManager = new SeriesGCManager(seriesId);
       const response = await gCManager.recalculateGCWithAllStages();
+
+      // Обновление генеральной классификации также обновляет категории райдеров
+      // в таблицах сегментных зачётов.
+      await new SeriesSegmentScoringService().recalculateSeries({ seriesId });
 
       await loggingSeriesAction({
         seriesId,

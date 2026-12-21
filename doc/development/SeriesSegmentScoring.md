@@ -11,7 +11,7 @@
 по полу. Очки этапов суммируются в генеральный зачёт серии.
 
 В расчёт попадают только райдеры, финишировавшие в соответствующем заезде. DNF-результаты
-исключаются до отбора топ-20, чтобы они не занимали места в отборе.
+исключаются до расчёта.
 
 ## 🗺 Страницы и навигация
 
@@ -53,7 +53,6 @@
 | Файл | Роль |
 | :--- | :--- |
 | `server/src/Model/SeriesSegmentScoring.ts` | настройки серии: таблица и этапы → сегменты → проезды |
-| `server/src/Model/SeriesSegmentResult.ts` | сохранённые проезды выбранных сегментов |
 | `server/src/Model/SeriesSegmentPoints.ts` | очки по этапам и генеральному зачёту |
 | `server/src/service/series/segment-scoring/SeriesSegmentScoringService.ts` | настройки, пересчёт, таблицы зачётов |
 | `server/src/service/series/segment-scoring/SeriesSegmentScoringStageSegments.ts` | сегменты и фактические проезды этапов для UI настроек |
@@ -75,16 +74,10 @@
 | `pointsTable` | `ObjectId \| null` | Таблица `RacePointsTable` (общая для личного и сегментного зачётов) |
 | `stages` | массив | Для каждого этапа `order` → `segments[]`: `segmentId`, `name`, `mode` (`sprint` / `climb`), `attempts[]` (`attempt`, `label`) |
 
-### `SeriesSegmentResult`
-
-Один документ — один сохранённый проезд: серия × этап × заезд (`eventId`) × сегмент ×
-проезд × райдер. Хранится **топ-20** по времени отдельно среди мужчин и женщин для каждого
-проезда сегмента. Срок хранения — **90 дней** (TTL по `createdAt`). Уникальный индекс
-защищает от дублей одного проезда райдера в заезде этапа.
-
-Ключевые поля: `seriesId`, `stageOrder`, `eventId`, `segmentId`, `segmentName`, `mode`,
-`attempt`, `profileId`, `male`, `firstName`, `lastName`, `subgroupLabel`, `elapsedMs`, `ts`,
-`eventStart`.
+Исходные проезды сегментов хранятся в `SegmentResult` (`segmentresults`) и имеют TTL по
+`eventStart` — 90 дней. Промежуточная коллекция результатов сегментных зачётов не ведётся:
+при пересчёте выборка из `SegmentResult` сразу передаётся в `SegmentPointsCalculator`, а
+сохраняются только рассчитанные очки в `SeriesSegmentPoints`.
 
 ### `SeriesSegmentPoints`
 
@@ -103,16 +96,17 @@
 1. `SeriesSegmentScoringStageSegmentsService.getStageSegments` берёт маршруты подгрупп
    заездов этапа, находит сегменты справочника на этих маршрутах и фактические номера
    проездов из `SegmentResult`. В настройки доступны сегменты типов `sprint` и `climb`.
+   В старых записях `SegmentResult` поле `attempt` может отсутствовать — тогда номер
+   проезда берётся из `lap` (`attempt ?? lap`, как в `EventSegments`).
 2. `PUT /api/organizer/series/segment-scoring` валидирует настройки через
    `SegmentScoringZSchema`, проверяет принадлежность выбранной таблицы `RacePointsTable`
    организатору, сохраняет документ и запускает пересчёт.
-3. `SeriesSegmentScoringService.recalculateSeries` удаляет прежние результаты и очки серии,
+3. `SeriesSegmentScoringService.recalculateSeries` удаляет прежние очки серии,
    затем для каждого этапа с настройками и существующими событиями:
    - получает из `SegmentResult` по `eventId` этапа, `segmentId`, `attempt` и полу (`male:
-     true` / `false`) лучшие результаты, сортирует по `elapsedMs` и берёт по 20 на пол;
+     true` / `false`) результаты, сортирует по `elapsedMs` и начисляет очки по таблице;
      проезды предварительно фильтруются по финишёрам из `StageResult` этой серии и этапа
      (для каждого заезда; записи с `disqualification.label === 'DNF'` исключаются);
-   - сохраняет `SeriesSegmentResult`;
    - `SegmentPointsCalculator` группирует проезды по `mode` × `segmentId` × `attempt` ×
      полу, сортирует по времени (при равном времени место одинаковое) и начисляет очки по
      правилам `RacePointsTable.rules`; для места вне таблицы используется `fallbackPoints`
@@ -121,8 +115,8 @@
 4. Генеральный зачёт (`stageOrder = 0`) — сумма очков этапов по `mode` × `gender` ×
    `profileId`. Райдеры с неизвестным полом (`male: null`) в очки не попадают.
 
-Если настройки этапов пусты или таблица очков не найдена, старые результаты и очки серии
-очищаются. Если `pointsTable` не выбран, сервис использует поле `segmentPointsTable`
+Если настройки этапов пусты или таблица очков не найдена, старые очки серии очищаются.
+Если `pointsTable` не выбран, сервис использует поле `segmentPointsTable`
 документа серии, а затем последнюю таблицу организатора.
 
 Пересчёт запускается:
@@ -130,6 +124,7 @@
 - после сохранения настроек сегментных зачётов и по `POST .../segment-scoring/recalculate`;
 - после обновления протокола этапа (`SeriesStageProtocolManager.updateStageProtocolAndGC`
   → `recalculateSegmentScoring`);
+- после обновления генеральной классификации (`SeriesStageProtocolManager.updateGC`);
 - после добавления/удаления этапа и изменения параметров этапа (`SeriesOrganizer`).
 
 ## 🔌 API организатора
