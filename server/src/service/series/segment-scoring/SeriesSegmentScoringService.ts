@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { NSeriesModel } from '../../../Model/NSeries.js';
 import { ZwiftEvent } from '../../../Model/ZwiftEvent.js';
 import { SegmentResult } from '../../../Model/SegmentResult.js';
+import { StageResultModel } from '../../../Model/StageResult.js';
 import { Rider } from '../../../Model/Rider.js';
 import { RacePointsTableModel } from '../../../Model/RacePointsTable.js';
 import { SeriesSegmentScoringModel } from '../../../Model/SeriesSegmentScoring.js';
@@ -537,6 +538,69 @@ export class SeriesSegmentScoringService {
   }): Promise<{ results: Omit<TSeriesSegmentResult, '_id' | 'createdAt' | 'updatedAt'>[] }> {
     const results: Omit<TSeriesSegmentResult, '_id' | 'createdAt' | 'updatedAt'>[] = [];
 
+    // В сегментные зачёты попадают только райдеры, финишировавшие в соответствующем заезде.
+    const stageResults = await StageResultModel.find(
+      { series: seriesId, order: stageOrder },
+      { _id: 0, eventId: 1, profileId: 1, disqualification: 1 }
+    ).lean<
+      {
+        eventId?: number | null;
+        profileId: number;
+        disqualification?: { label?: string | null } | string | null;
+      }[]
+    >();
+
+    const finishers = stageResults.filter((result) => {
+      const label =
+        typeof result.disqualification === 'string'
+          ? result.disqualification
+          : result.disqualification?.label;
+
+      return label !== 'DNF';
+    });
+
+    if (!finishers.length) {
+      return { results };
+    }
+
+    const finishersByEvent = new Map<number, Set<number>>();
+    const finisherIds = new Set<number>();
+
+    for (const result of finishers) {
+      finisherIds.add(result.profileId);
+
+      if (result.eventId != null) {
+        const ids = finishersByEvent.get(result.eventId) ?? new Set<number>();
+        ids.add(result.profileId);
+        finishersByEvent.set(result.eventId, ids);
+      }
+    }
+
+    const hasEventIds = finishers.some((result) => result.eventId != null);
+
+    // Для обычных протоколов связываем финишёра с его заездом. Для старых результатов
+    // без eventId оставляем fallback по профилям в пределах этапа.
+    const finisherFilters: Record<string, unknown>[] = [];
+
+    if (hasEventIds) {
+      for (const eventId of eventIds) {
+        const ids = finishersByEvent.get(eventId);
+
+        if (ids?.size) {
+          finisherFilters.push({ eventId, profileId: { $in: [...ids] } });
+        }
+      }
+    } else {
+      finisherFilters.push({
+        eventId: { $in: eventIds },
+        profileId: { $in: [...finisherIds] },
+      });
+    }
+
+    if (!finisherFilters.length) {
+      return { results };
+    }
+
     for (const segment of segments) {
       for (const attempt of segment.attempts) {
         // Зачёты раздельные по полу, поэтому топ храним отдельно для мужчин и женщин.
@@ -544,7 +608,7 @@ export class SeriesSegmentScoringService {
           [true, false].map((male) =>
             SegmentResult.find(
               {
-                eventId: { $in: eventIds },
+                $or: finisherFilters,
                 segmentId: segment.segmentId,
                 attempt: attempt.attempt,
                 male,
