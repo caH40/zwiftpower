@@ -20,6 +20,15 @@ const OrganizerSeriesEdit = lazy(() =>
 const OrganizerSeriesCurrentEdit = lazy(() =>
   import('../Pages/Organizer/Series/OrganizerSeriesEdit/OrganizerSeriesCurrentEdit')
 );
+const OrganizerSeriesEditMain = lazy(() =>
+  import('../Pages/Organizer/Series/OrganizerSeriesEdit/OrganizerSeriesEditMain')
+);
+const OrganizerSeriesEditStages = lazy(() =>
+  import('../Pages/Organizer/Series/OrganizerSeriesEdit/OrganizerSeriesEditStages')
+);
+const OrganizerSeriesEditSegmentScoring = lazy(() =>
+  import('../Pages/Organizer/Series/OrganizerSeriesEdit/OrganizerSeriesEditSegmentScoring')
+);
 const OrganizerPointsTables = lazy(() =>
   import('../Pages/Organizer/Series/OrganizerPointsTables/OrganizerPointsTables')
 );
@@ -67,7 +76,14 @@ export function OrganizerRoute(organizerId) {
               element={<OrganizerSeriesCreate organizerId={organizerId} />}
             />
             <Route path="edit" element={<OrganizerSeriesEdit organizerId={organizerId} />} />
-            <Route path="edit/:seriesId" element={<OrganizerSeriesCurrentEdit />} />
+            <Route path="edit/:seriesId" element={<OrganizerSeriesCurrentEdit />}>
+              <Route index element={<OrganizerSeriesEditMain />} />
+              <Route path="stages" element={<OrganizerSeriesEditStages />} />
+              <Route
+                path="segment-scoring"
+                element={<OrganizerSeriesEditSegmentScoring />}
+              />
+            </Route>
           </Route>
 
           {/* Управление Призами */}

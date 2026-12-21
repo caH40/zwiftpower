@@ -23,6 +23,27 @@ const MODES = [
   { id: 'climb', name: 'Гора' },
 ];
 
+const SEGMENT_TYPE_WORDS = new Set(['sprint', 'спринт', 'climb', 'подъем', 'kom', 'qom']);
+
+/**
+ * Короткое название сегмента для узкого заголовка столбца.
+ */
+const getShortSegmentColumnName = (name) => {
+  const words = String(name ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  while (
+    words.length > 1 &&
+    SEGMENT_TYPE_WORDS.has(words[words.length - 1].toLowerCase().replace('ё', 'е'))
+  ) {
+    words.pop();
+  }
+
+  return words[0] ?? name ?? '';
+};
+
 // Номера проездов по умолчанию, если по сегменту ещё нет фактических данных.
 const getAttemptsList = (segment) =>
   segment.attempts?.length
@@ -431,8 +452,17 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
                   <th>#</th>
                   <th>Райдер</th>
                   {standingsTable.columns.map((column) => (
-                    <th key={column.key} title={column.fullName || column.name}>
-                      <span className={styles.thLine}>{column.name}</span>
+                    <th
+                      key={column.key}
+                      title={[column.fullName || column.name, column.subName]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    >
+                      <span className={styles.thLine}>
+                        {column.fullName
+                          ? getShortSegmentColumnName(column.name)
+                          : column.name}
+                      </span>
                       {column.subName ? (
                         <span className={styles.thLine}>{column.subName}</span>
                       ) : null}

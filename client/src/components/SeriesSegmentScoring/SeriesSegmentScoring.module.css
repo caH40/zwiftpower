@@ -147,10 +147,21 @@
 .table th {
   background: var(--color-bg-minor);
   font-weight: 500;
+  white-space: normal;
+  vertical-align: bottom;
+  max-width: 90px;
+  padding: 5px 4px;
+  font-size: 13px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .thLine {
   display: block;
+}
+
+.thLine + .thLine {
+  font-size: 12px;
 }
 
 @media (max-width: 768px) {

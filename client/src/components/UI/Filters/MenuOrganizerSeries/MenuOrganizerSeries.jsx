@@ -1,36 +1,43 @@
-import { useSelector } from 'react-redux';
+import { NavLink, useParams } from 'react-router-dom';
 
-import ButtonForFilter from '../ButtonForFilter/ButtonForFilter';
-import { setCurrentMenuItem } from '../../../../redux/features/menuOrganizerSeriesSlice';
-import { getButtonPositionClassName } from '../../../../utils/buttonClasses';
+import { getButtonClasses } from '../../../../utils/buttonClasses';
+import buttonStyles from '../ButtonForFilter/ButtonForFilter.module.css';
 
 import styles from './MenuOrganizerSeries.module.css';
 
-// Кнопки меню.
-const menuItems = ['Главная', 'Этапы', 'Сегментные зачёты'];
+const menuItems = [
+  { name: 'Главная', path: '', end: true },
+  { name: 'Этапы', path: '/stages' },
+  { name: 'Сегментные зачёты', path: '/segment-scoring' },
+];
 
 /**
- * Выбор отображаемого меню при создании/редактировании серии заездов Организатором.
+ * Навигация между страницами редактирования серии заездов.
  */
 function MenuOrganizerSeries() {
-  const { name } = useSelector((state) => state.menuOrganizerSeries.value);
+  const { seriesId } = useParams();
+  const basePath = `/organizer/series/edit/${seriesId}`;
 
   return (
-    <div className={styles.box}>
+    <nav className={styles.box}>
       {menuItems.map((menuItem, index) => (
-        <ButtonForFilter
-          key={menuItem}
-          positionClassName={getButtonPositionClassName({
-            index,
-            quantityBtn: menuItems.length,
-          })}
-          active={name === menuItem}
-          reducer={setCurrentMenuItem}
+        <NavLink
+          key={menuItem.name}
+          className={({ isActive }) =>
+            getButtonClasses({
+              isActive,
+              index,
+              styles: buttonStyles,
+              quantityBtn: menuItems.length,
+            })
+          }
+          to={`${basePath}${menuItem.path}`}
+          end={menuItem.end}
         >
-          {menuItem}
-        </ButtonForFilter>
+          {menuItem.name}
+        </NavLink>
       ))}
-    </div>
+    </nav>
   );
 }
 
