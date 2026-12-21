@@ -10,7 +10,7 @@ import NavBarSeriesPublicResults from '../../UI/NavBarSeriesPublicResults/NavBar
 import NavBarSeriesResultsSections from '../../UI/NavBarSeriesResultsSections/NavBarSeriesResultsSections';
 import ServiceBox from '../../ServiceBox/ServiceBox';
 import TableGCTour from '../../Tables/TableGCTour/TableGCTour';
-import { getStageLabels } from '../../../utils/stage-label';
+import { getGCStageOrders, getStageLabels } from '../../../utils/stage-label';
 
 import styles from './TourComponent.module.css';
 
@@ -25,6 +25,7 @@ export default function TourComponent() {
 
   const filteredOrderedStages = [...new Set(orderedStages)];
   const stageLabels = getStageLabels(stages);
+  const gcStageOrders = getGCStageOrders(stages);
 
   const location = useLocation();
   const dispatch = useDispatch();
@@ -73,7 +74,7 @@ export default function TourComponent() {
           <section className={styles.wrapper__wide}>
             <TableGCTour
               results={generalClassification.results}
-              orderedStages={filteredOrderedStages}
+              orderedStages={gcStageOrders}
               stageLabels={stageLabels}
               urlSlug={urlSlug}
             />

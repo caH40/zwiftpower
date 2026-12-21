@@ -137,6 +137,7 @@ export function seriesOnePublicDto(
     eventStart: new Date(stage.event.eventStart).toISOString(),
     started: stage.event.started,
     hasResults: stage.hasResults,
+    includeResults: stage.includeResults,
     raceMode: stage.raceMode ?? 'combined',
   }));
 

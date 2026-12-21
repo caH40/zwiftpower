@@ -13,3 +13,16 @@ export const getStageLabels = (stages = []) =>
 
     return labels;
   }, {});
+
+/**
+ * Номера этапов, результаты которых учитываются в генеральной классификации.
+ * @param {Array<{order: number, includeResults?: boolean}>} stages - Этапы серии.
+ * @returns {number[]} Номера этапов, включённых в генеральную классификацию.
+ */
+export const getGCStageOrders = (stages = []) => [
+  ...new Set(
+    stages
+      .filter((stage) => stage.includeResults)
+      .map((stage) => stage.order)
+  ),
+].sort((a, b) => a - b);

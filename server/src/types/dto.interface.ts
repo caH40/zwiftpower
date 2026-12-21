@@ -161,6 +161,7 @@ export type TSeriesOnePublicDto = Omit<
     eventStart: string;
     started?: boolean;
     hasResults?: boolean;
+    includeResults: boolean;
     raceMode?: 'combined' | 'separate';
   }[];
   dateStart: string;

@@ -32,6 +32,7 @@ function TableGCEndurance({
   const columnsCP = useSelector((state) => state.columnsCP.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
   const filterCategory = useSelector((state) => state.filterCategory.value);
+  const displayedStageOrders = new Set(orderedStages);
 
   // Сортировка и фильтрация таблицы в зависимости от включенных фильтров.
   const filteredResult = useFilterGC(results);
@@ -92,28 +93,30 @@ function TableGCEndurance({
               <td>{result.stagesCompleted}</td>
 
               {/* Столбцы с результатами этапов */}
-              {result.stages.map((stage, index) => (
-                <td
-                  key={stage.stageOrder}
-                  className={cx({
-                    'column--striped': index % 2 === 0,
-                  })}
-                >
-                  <Link
-                    className={styles.link}
-                    to={`/series/${urlSlug}/results/stage/${stage.stageOrder}/${encodeURIComponent(
-                      filterCategory.name
-                    )}`}
+              {result.stages
+                .filter((stage) => displayedStageOrders.has(stage.stageOrder))
+                .map((stage, index) => (
+                  <td
+                    key={stage.stageOrder}
+                    className={cx({
+                      'column--striped': index % 2 === 0,
+                    })}
                   >
-                    {stage.distanceInMeters ? (
-                      <>
-                        <span>{stage.distanceInMeters / 1000}</span>
-                        <span className={styles.small}>км</span>
-                      </>
-                    ) : null}
-                  </Link>
-                </td>
-              ))}
+                    <Link
+                      className={styles.link}
+                      to={`/series/${urlSlug}/results/stage/${stage.stageOrder}/${encodeURIComponent(
+                        filterCategory.name
+                      )}`}
+                    >
+                      {stage.distanceInMeters ? (
+                        <>
+                          <span>{stage.distanceInMeters / 1000}</span>
+                          <span className={styles.small}>км</span>
+                        </>
+                      ) : null}
+                    </Link>
+                  </td>
+                ))}
             </tr>
           );
         })}

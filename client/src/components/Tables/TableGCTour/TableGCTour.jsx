@@ -40,6 +40,7 @@ function TableGCTour({
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
   const filterCategory = useSelector((state) => state.filterCategory.value);
   const startedStagesSet = new Set(startedStages);
+  const displayedStageOrders = new Set(orderedStages);
 
   // Сортировка и фильтрация таблицы в зависимости от включенных фильтров.
   const filteredResult = useFilterGC(results);
@@ -130,59 +131,61 @@ function TableGCTour({
               )}
 
               {/* Столбцы с результатами этапов */}
-              {result.stages.map((stage, index) => {
-                const isStageStarted = startedStagesSet.has(stage.stageOrder);
-                // Определение ранка на этапе (1, 2, 3) или null если вне топ-3
-                const top3RankRace = [1, 2, 3].includes(stage.raceRank?.category)
-                  ? stage.raceRank?.category
-                  : null;
-                const racesTitle =
-                  stage.races?.length > 1
-                    ? stage.races
-                        .map(
-                          (race, raceIndex) =>
-                            `Заезд ${raceIndex + 1}: ${toPoints(race.finishPoints)} очк.`
-                        )
-                        .join('\n')
-                    : undefined;
+              {result.stages
+                .filter((stage) => displayedStageOrders.has(stage.stageOrder))
+                .map((stage, index) => {
+                  const isStageStarted = startedStagesSet.has(stage.stageOrder);
+                  // Определение ранка на этапе (1, 2, 3) или null если вне топ-3
+                  const top3RankRace = [1, 2, 3].includes(stage.raceRank?.category)
+                    ? stage.raceRank?.category
+                    : null;
+                  const racesTitle =
+                    stage.races?.length > 1
+                      ? stage.races
+                          .map(
+                            (race, raceIndex) =>
+                              `Заезд ${raceIndex + 1}: ${toPoints(race.finishPoints)} очк.`
+                          )
+                          .join('\n')
+                      : undefined;
 
-                return (
-                  <td
-                    key={stage.stageOrder}
-                    className={cx({
-                      'column--striped': index % 2 === 0,
-                    })}
-                  >
-                    <Link
-                      className={cx('link', 'timeWithRank')}
-                      title={racesTitle}
-                      to={`/series/${urlSlug}/results/stage/${stage.stageOrder}/${encodeURIComponent(
-                        filterCategory.name
-                      )}`}
+                  return (
+                    <td
+                      key={stage.stageOrder}
+                      className={cx({
+                        'column--striped': index % 2 === 0,
+                      })}
                     >
-                      {isPoints ? (
-                        isStageStarted ? toPoints(stage.finishPoints) : ''
-                      ) : (
-                        <>
-                          <FinishTime
-                            time={secondesToTimeThousandths(stage.durationInMilliseconds)}
-                            dsq={stage.disqualification}
-                            hideMs={true}
-                          />
-
-                          {allCategories ? null : (
-                            <Rank
-                              value={top3RankRace}
-                              squareSize={16}
-                              tooltip={`Занятое место на этапе: ${top3RankRace}`}
+                      <Link
+                        className={cx('link', 'timeWithRank')}
+                        title={racesTitle}
+                        to={`/series/${urlSlug}/results/stage/${stage.stageOrder}/${encodeURIComponent(
+                          filterCategory.name
+                        )}`}
+                      >
+                        {isPoints ? (
+                          isStageStarted ? toPoints(stage.finishPoints) : ''
+                        ) : (
+                          <>
+                            <FinishTime
+                              time={secondesToTimeThousandths(stage.durationInMilliseconds)}
+                              dsq={stage.disqualification}
+                              hideMs={true}
                             />
-                          )}
-                        </>
-                      )}
-                    </Link>
-                  </td>
-                );
-              })}
+
+                            {allCategories ? null : (
+                              <Rank
+                                value={top3RankRace}
+                                squareSize={16}
+                                tooltip={`Занятое место на этапе: ${top3RankRace}`}
+                              />
+                            )}
+                          </>
+                        )}
+                      </Link>
+                    </td>
+                  );
+                })}
             </tr>
           );
         })}

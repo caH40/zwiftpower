@@ -14,7 +14,7 @@ import Pagination from '../../UI/Pagination/Pagination';
 import PaginationSelect from '../../UI/PaginationSelect/PaginationSelect';
 import { records } from '../../../assets/constants';
 import { setFilterCategory } from '../../../redux/features/filterCategorySlice';
-import { getStageLabels } from '../../../utils/stage-label';
+import { getGCStageOrders, getStageLabels } from '../../../utils/stage-label';
 
 import styles from './SeriesSingleComponent.module.css';
 
@@ -31,6 +31,7 @@ export default function SeriesSingleComponent() {
 
   const filteredOrderedStages = [...new Set(orderedStages)];
   const stageLabels = getStageLabels(stages);
+  const gcStageOrders = getGCStageOrders(stages);
   const startedStageOrders = [
     ...new Set(
       stages
@@ -142,7 +143,7 @@ export default function SeriesSingleComponent() {
               <section className={styles.wrapper__wide}>
                 <TableGCTour
                   results={generalClassification.results}
-                  orderedStages={filteredOrderedStages}
+                  orderedStages={gcStageOrders}
                   page={page}
                   docsOnPage={docsOnPage}
                   onFilteredCount={setFilteredCount}
