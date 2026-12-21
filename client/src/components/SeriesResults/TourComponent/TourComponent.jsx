@@ -6,7 +6,7 @@ import { resetGeneralClassificationStages } from '../../../redux/features/api/se
 import { fetchGeneralClassification } from '../../../redux/features/api/series/fetchSeries';
 import { getCategoriesSortedDry } from '../../UI/Filters/FilterCategory/categoriesSort';
 import NavBarGCTable from '../../UI/NavBarGCTable/NavBarGCTable';
-import NavBarSeriesPublicResults from '../../UI/NavBarSeriesPublicResults/NavBarSeriesPublicResults';
+import NavBarSeriesResultsSections from '../../UI/NavBarSeriesResultsSections/NavBarSeriesResultsSections';
 import ServiceBox from '../../ServiceBox/ServiceBox';
 import TableGCTour from '../../Tables/TableGCTour/TableGCTour';
 import { getStageLabels } from '../../../utils/stage-label';
@@ -44,10 +44,9 @@ export default function TourComponent() {
     <div>
       {/* Кнопки навигации по страницам Серии заездов */}
       <div className={styles.box__navbar}>
-        <NavBarSeriesPublicResults
+        <NavBarSeriesResultsSections
           urlSlug={urlSlug}
-          orderedStages={filteredOrderedStages}
-          stageLabels={stageLabels}
+          firstStageOrder={[...filteredOrderedStages].sort((a, b) => a - b)[0]}
         />
       </div>
 

@@ -9,6 +9,9 @@ const SeriesOneLayout = lazy(() => import('../Pages/SeriesOne/SeriesOneLayout'))
 const SeriesOneResults = lazy(() =>
   import('../Pages/SeriesOne/SeriesOneResults/SeriesOneResults')
 );
+const SeriesResultsSegmentScoring = lazy(() =>
+  import('../Pages/SeriesOne/SeriesOneResults/SeriesResultsSegmentScoring')
+);
 const SeriesOneSchedule = lazy(() =>
   import('../Pages/SeriesOne/SeriesOneSchedule/SeriesOneSchedule')
 );
@@ -30,6 +33,10 @@ export function SeriesRoute() {
         <Route path="/series/:urlSlug/schedule" element={<SeriesOneSchedule />} />
 
         <Route path="/series/:urlSlug/results" element={<SeriesOneResults />}>
+          <Route
+            path="/series/:urlSlug/results/segment-scoring"
+            element={<SeriesResultsSegmentScoring />}
+          />
           <Route path="/series/:urlSlug/results/stage/:stageOrder" element={<StageResults />} />
           <Route
             path="/series/:urlSlug/results/stage/:stageOrder/:category"
