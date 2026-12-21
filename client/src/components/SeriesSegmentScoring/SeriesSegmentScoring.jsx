@@ -15,6 +15,7 @@ import Button from '../UI/Button/Button';
 import ButtonSimple from '../UI/ButtonSimple/ButtonSimple';
 import CheckboxSimple from '../UI/Checkbox/CheckboxSimple';
 import ButtonForFilter from '../UI/Filters/ButtonForFilter/ButtonForFilter';
+import { getShortSegmentColumnName } from '../../utils/segment-column-name';
 
 import styles from './SeriesSegmentScoring.module.css';
 
@@ -22,27 +23,6 @@ const MODES = [
   { id: 'sprint', name: 'Спринт' },
   { id: 'climb', name: 'Гора' },
 ];
-
-const SEGMENT_TYPE_WORDS = new Set(['sprint', 'спринт', 'climb', 'подъем', 'kom', 'qom']);
-
-/**
- * Короткое название сегмента для узкого заголовка столбца.
- */
-const getShortSegmentColumnName = (name) => {
-  const words = String(name ?? '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-
-  while (
-    words.length > 1 &&
-    SEGMENT_TYPE_WORDS.has(words[words.length - 1].toLowerCase().replace('ё', 'е'))
-  ) {
-    words.pop();
-  }
-
-  return words[0] ?? name ?? '';
-};
 
 // Номера проездов по умолчанию, если по сегменту ещё нет фактических данных.
 const getAttemptsList = (segment) =>
@@ -398,7 +378,7 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
               active={standingsScope === 0}
               getClick={() => setStandingsScope(0)}
             >
-              Генеральный зачёт
+              Общий зачёт
             </ButtonForFilter>
             {stageOptions.map((stage, index) => (
               <ButtonForFilter

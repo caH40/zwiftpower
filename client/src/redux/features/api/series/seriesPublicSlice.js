@@ -8,6 +8,7 @@ import {
   fetchGetStageResults,
   fetchGetStages,
   fetchPutStageResults,
+  fetchSeriesSegmentStandings,
   fetchUpdateGeneralClassification,
 } from './fetchSeries';
 
@@ -17,6 +18,8 @@ const initialState = {
   seriesPublicOne: null,
   stageResults: null,
   generalClassification: null,
+  segmentScoringStandings: null,
+  segmentScoringStandingsStatus: null,
   stages: null,
   message: null,
   status: null,
@@ -41,6 +44,10 @@ const seriesPublicSlice = createSlice({
     },
     resetGeneralClassificationStages: (state) => {
       state.generalClassification = null;
+    },
+    resetSegmentScoringStandings: (state) => {
+      state.segmentScoringStandings = null;
+      state.segmentScoringStandingsStatus = null;
     },
     resetPublicSeries: (state) => {
       state.seriesPublic = null;
@@ -166,6 +173,20 @@ const seriesPublicSlice = createSlice({
       state.error = action.payload;
     });
 
+    // ============== таблицы сегментных зачётов серии =================
+    builder.addCase(fetchSeriesSegmentStandings.pending, (state) => {
+      state.segmentScoringStandings = null;
+      state.segmentScoringStandingsStatus = 'loading';
+    });
+    builder.addCase(fetchSeriesSegmentStandings.fulfilled, (state, action) => {
+      state.segmentScoringStandings = action.payload.data;
+      state.segmentScoringStandingsStatus = 'resolved';
+    });
+    builder.addCase(fetchSeriesSegmentStandings.rejected, (state, action) => {
+      state.segmentScoringStandingsStatus = 'rejected';
+      state.error = action.payload;
+    });
+
     // ============== обновление генеральной классификации Серий заездов =================
     builder.addCase(fetchUpdateGeneralClassification.pending, (state) => {
       state.error = null;
@@ -189,6 +210,7 @@ export const {
   resetStageResults,
   resetStages,
   resetGeneralClassificationStages,
+  resetSegmentScoringStandings,
   resetPublicSeries,
 } = seriesPublicSlice.actions;
 

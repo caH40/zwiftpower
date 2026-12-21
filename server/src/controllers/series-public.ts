@@ -7,6 +7,8 @@ import { handleErrorInController } from '../errors/error.js';
 import { PublicSeriesService } from '../service/series/PublicSeries.js';
 import { TEventStatus } from '../types/types.interface.js';
 import { PublicSeriesGCService } from '../service/series/PublicSeriesGC.js';
+import { SeriesSegmentScoringService } from '../service/series/segment-scoring/SeriesSegmentScoringService.js';
+import { NSeriesModel } from '../Model/NSeries.js';
 import { SeriesZSchema } from '../utils/deserialization/series/all.js';
 
 /**
@@ -15,6 +17,7 @@ import { SeriesZSchema } from '../utils/deserialization/series/all.js';
 export class SeriesPublicController {
   private publicSeriesService: PublicSeriesService;
   private publicSeriesGCService: PublicSeriesGCService = new PublicSeriesGCService();
+  private segmentScoringService = new SeriesSegmentScoringService();
 
   constructor() {
     this.publicSeriesService = new PublicSeriesService();
@@ -145,6 +148,47 @@ export class SeriesPublicController {
 
       // Возврат успешного ответа.
       return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
+   * Получение таблиц сегментных зачётов серии заездов.
+   * Без stageOrder возвращается генеральный зачёт, с stageOrder — таблица этапа.
+   */
+  public getSegmentStandings = async (req: Request, res: Response): Promise<Response | void> => {
+    try {
+      const { urlSlug } = req.params;
+
+      if (!urlSlug || urlSlug === 'undefined') {
+        throw new Error('Не получены валидные данные по urlSlug');
+      }
+
+      const stageOrderQuery = req.query.stageOrder;
+      const stageOrder =
+        typeof stageOrderQuery === 'string' && /^\d+$/.test(stageOrderQuery)
+          ? Number(stageOrderQuery)
+          : undefined;
+
+      const series = await NSeriesModel.findOne({ urlSlug }, { _id: true, name: true }).lean<{
+        _id: string;
+        name?: string;
+      }>();
+
+      if (!series) {
+        throw new Error(`Не найдена Серия заездов с urlSlug: "${urlSlug}"`);
+      }
+
+      const standings = await this.segmentScoringService.getStandings({
+        seriesId: series._id,
+        stageOrder,
+      });
+
+      return res.status(200).json({
+        data: standings,
+        message: `Таблицы сегментных зачётов серии "${series.name ?? urlSlug}"`,
+      });
     } catch (error) {
       handleErrorInController(res, error);
     }

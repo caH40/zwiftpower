@@ -18,6 +18,7 @@ routerSeries.get(
   '/general-classification/:urlSlug',
   seriesPublicController.getGeneralClassification
 );
+routerSeries.get('/segment-scoring/:urlSlug', seriesPublicController.getSegmentStandings);
 routerSeries.get('/stage/results/:urlSlug/:stageOrder', seriesPublicController.getResults);
 routerSeries.put(
   '/stage/results',

@@ -8,7 +8,7 @@ import styles from './MenuOrganizerSeries.module.css';
 const menuItems = [
   { name: 'Главная', path: '', end: true },
   { name: 'Этапы', path: '/stages' },
-  { name: 'Сегментные зачёты', path: '/segment-scoring' },
+  { name: 'Сегменты', path: '/segment-scoring' },
 ];
 
 /**

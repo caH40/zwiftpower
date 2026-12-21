@@ -322,3 +322,23 @@ export const fetchUpdateGeneralClassification = createAsyncThunk(
     }
   }
 );
+
+/**
+ * Таблицы сегментных зачётов публичной серии.
+ */
+export const fetchSeriesSegmentStandings = createAsyncThunk(
+  'seriesPublicSegmentStandings/get',
+  async ({ urlSlug, stageOrder }, thunkAPI) => {
+    try {
+      const query = stageOrder ? `?stageOrder=${stageOrder}` : '';
+      const response = await myAxios({
+        url: `${serverExpress}/api/series/segment-scoring/${urlSlug}${query}`,
+        method: 'get',
+      });
+
+      return response.data;
+    } catch (error) {
+      return handlerErrorAsyncThunk({ error, thunkAPI });
+    }
+  }
+);

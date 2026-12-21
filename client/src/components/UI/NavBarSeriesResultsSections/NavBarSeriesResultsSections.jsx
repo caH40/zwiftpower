@@ -27,7 +27,7 @@ export default function NavBarSeriesResultsSections({ urlSlug, firstStageOrder }
     { name: 'Генеральный зачёт', path: '', isActive: isGeneralSection },
     { name: 'Этапы', path: stagesPath, isFullPath: true, isActive: isStagesSection },
     {
-      name: 'Сегментные зачёты',
+      name: 'Сегменты',
       path: '/segment-scoring',
       isActive: isSegmentSection,
     },

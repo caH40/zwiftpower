@@ -245,22 +245,34 @@ export class SeriesSegmentScoringService {
     const ridersDB = riderIds.length
       ? await Rider.find(
           { zwiftId: { $in: riderIds } },
-          { _id: false, zwiftId: 1, firstName: 1, lastName: 1, imageSrc: 1, male: 1 }
+          {
+            _id: false,
+            zwiftId: 1,
+            firstName: 1,
+            lastName: 1,
+            imageSrc: 1,
+            countryAlpha3: 1,
+            male: 1,
+          }
         ).lean<
           {
             zwiftId: number;
             firstName?: string | null;
             lastName?: string | null;
             imageSrc?: string | null;
+            countryAlpha3?: string | null;
             male?: boolean | null;
           }[]
         >()
       : [];
     const riderById = new Map(ridersDB.map((r) => [r.zwiftId, r]));
 
-    const stageOrders = isGeneral
-      ? [...new Set(settings.stages.map((s) => s.order))].sort((a, b) => a - b)
-      : [stageOrder!];
+    const configuredStageOrders = settings.stages
+      .filter((stage) => stage.segments.some((segment) => (segment.attempts?.length ?? 0) > 0))
+      .map((stage) => stage.order)
+      .filter((order) => order > 0)
+      .sort((a, b) => a - b);
+    const stageOrders = isGeneral ? configuredStageOrders : [stageOrder!];
     const stageSettingsByOrder = new Map(settings.stages.map((s) => [s.order, s]));
 
     // Короткие подписи проездов «круг/попытка» для этапа: соответствие attempt → lap/pass
@@ -434,6 +446,8 @@ export class SeriesSegmentScoringService {
             firstName: string | null;
             lastName: string | null;
             imageSrc: string | null;
+            countryAlpha3: string | null;
+            gender: 'MALE' | 'FEMALE' | null;
           };
           cells: Record<string, number>;
           total: number;
@@ -457,6 +471,13 @@ export class SeriesSegmentScoringService {
             firstName: riderById.get(point.profileId)?.firstName ?? null,
             lastName: riderById.get(point.profileId)?.lastName ?? null,
             imageSrc: riderById.get(point.profileId)?.imageSrc ?? null,
+            countryAlpha3: riderById.get(point.profileId)?.countryAlpha3 ?? null,
+            gender:
+              riderById.get(point.profileId)?.male === false
+                ? 'FEMALE'
+                : riderById.get(point.profileId)?.male
+                  ? 'MALE'
+                  : null,
           },
           cells: {},
           total: 0,
@@ -473,6 +494,7 @@ export class SeriesSegmentScoringService {
     return {
       general: isGeneral,
       stageOrder: isGeneral ? null : stageOrder,
+      stageOrders: configuredStageOrders,
       tables: {
         sprint: { male: buildTable('sprint', 'male'), female: buildTable('sprint', 'female') },
         climb: { male: buildTable('climb', 'male'), female: buildTable('climb', 'female') },
