@@ -7,6 +7,7 @@ import {
   getSeriesRegulationsMeta,
   getSeriesResultsMeta,
   getSeriesScheduleMeta,
+  getSeriesSegmentScoringMeta,
   getSignedRidersMeta,
   getTeamAchievementsMeta,
   getTeamMembersMeta,
@@ -73,6 +74,11 @@ const patternHandlers: Array<{
   { pattern: (url) => url.includes('/organizers'), handler: getOrganizersPublicMeta },
   { pattern: /^\/series\/([^/]+)\/(schedule)$/, handler: getSeriesScheduleMeta },
   { pattern: /^\/series\/([^/]+)\/(regulations)$/, handler: getSeriesRegulationsMeta },
+  {
+    pattern:
+      /^\/series\/[^/]+\/results\/segment-scoring(?:\/(?:general|\d+)\/(?:sprint|climb)\/(?:male|female))?\/?(?:\?.*)?$/,
+    handler: getSeriesSegmentScoringMeta,
+  },
   { pattern: /^\/series\/([^/]+)\/(results)$/, handler: getSeriesResultsMeta },
   { pattern: /^\/teams\/[^/]+\/(results)/, handler: getTeamRiderResultsMeta },
   { pattern: /^\/teams\/[^/]+\/members/, handler: getTeamMembersMeta },
@@ -101,4 +107,3 @@ export const getMetaTags = async (url: string): Promise<MetaTags> => {
 
   return getMetaOtherPages(url);
 };
-

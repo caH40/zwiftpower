@@ -89,6 +89,7 @@ import {
   getSeriesScheduleMeta,
   getSeriesResultsMeta,
   getSeriesRegulationsMeta,
+  getSeriesSegmentScoringMeta,
   getTeamRiderResultsMeta,
   getTeamMembersMeta,
   getTeamAchievementsMeta,
@@ -127,6 +128,10 @@ const metaHandlers: Record<string, (url: string) => Promise<MetaTags> | MetaTags
   '/series/bca-bca-sprint-express-tour-19102025/schedule': getSeriesScheduleMeta,
   '/series/bca-bca-sprint-express-tour-19102025/regulations': getSeriesRegulationsMeta,
   '/series/bca-bca-sprint-express-tour-19102025/results': getSeriesResultsMeta,
+  '/series/bca-bca-sprint-express-tour-19102025/results/segment-scoring':
+    getSeriesSegmentScoringMeta,
+  '/series/bca-bca-sprint-express-tour-19102025/results/segment-scoring/1/climb/female':
+    getSeriesSegmentScoringMeta,
   '/teams/vegan-team/results': getTeamRiderResultsMeta,
   '/teams/vegan-team/members': getTeamMembersMeta,
   '/teams/vegan-team/achievements': getTeamAchievementsMeta,

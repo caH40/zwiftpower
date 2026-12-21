@@ -32,9 +32,13 @@
 
 Публичная страница результатов серии (`/series/:urlSlug/results`) содержит один блок кнопок
 «Генеральный зачёт», «Этапы», «Сегменты». Кнопка «Этапы» сразу открывает первый по
-порядку этап серии. Маршрут `/series/:urlSlug/results/segment-scoring` показывает таблицы
-сегментных зачётов (`SeriesResultsSegmentScoring`) с кнопками «Общий зачёт / Этап N»,
-«Спринт / Гора», «Мужчины / Женщины». Оформление таблицы — общие стили
+порядку этап серии. Таблицы сегментных зачётов (`SeriesResultsSegmentScoring`) открываются
+по адресу `/series/:urlSlug/results/segment-scoring/:scope/:mode/:gender`, где `scope` —
+`general` или номер этапа, `mode` — `sprint` или `climb`, `gender` — `male` или `female`.
+Каждая комбинация параметров — отдельная страница; переключатели
+«Общий зачёт / Этап N», «Спринт / Гора», «Мужчины / Женщины» являются ссылками.
+Старый адрес `/series/:urlSlug/results/segment-scoring` перенаправляет на
+`.../general/sprint/male`. Оформление таблицы — общие стили
 `components/Tables/Table.module.css` и ячейка райдера `TdRider`, как в таблицах сегментов
 заезда; заголовки столбцов этапа формируются так же, как на странице организатора (короткое
 название сегмента и подстрока с дистанцией и проездом в `title`).
@@ -156,6 +160,18 @@
 Публичный endpoint доступен без авторизации и возвращает тот же формат, что и
 `getStandings` организатора. `profileData` строки содержит `firstName`, `lastName`,
 `imageSrc`, `countryAlpha3` и `gender` (`MALE` / `FEMALE` / `null`).
+
+## 🔎 Метатеги
+
+Серверные метатеги для всех URL `/series/:urlSlug/results/segment-scoring/...` формирует
+`getSeriesSegmentScoringMeta` (`meta_tags/tags-async.ts`, регистрация в `meta_tags/handler.ts`).
+Title и description учитывают этап (или общий зачёт), вид зачёта и пол; canonical ведёт на
+нормализованный URL `.../segment-scoring/:scope/:mode/:gender`, OpenGraph-изображение берётся
+из постера серии с запасным `series.webp`, `yandex_recommendations_tag` — `series`. Базовый
+адрес без параметров канонизируется на `general/sprint/male`.
+
+На клиенте те же теги обновляет `HelmetSeriesSegmentScoring` при переходах между страницами
+сегментных зачётов.
 
 ## 🖥 UI настроек
 

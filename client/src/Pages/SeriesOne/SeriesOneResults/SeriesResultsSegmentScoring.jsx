@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import classnames from 'classnames/bind';
 
 import { GENDERS } from '../../../assets/genders';
 import { fetchSeriesSegmentStandings } from '../../../redux/features/api/series/fetchSeries';
 import { resetSegmentScoringStandings } from '../../../redux/features/api/series/seriesPublicSlice';
-import ButtonForFilter from '../../../components/UI/Filters/ButtonForFilter/ButtonForFilter';
+import { HelmetSeriesSegmentScoring } from '../../../components/Helmets/HelmetSeriesSegmentScoring';
+import buttonStyles from '../../../components/UI/Filters/ButtonForFilter/ButtonForFilter.module.css';
 import NavBarButtons from '../../../components/UI/NavBarButtons/NavBarButtons';
 import SkeletonTable from '../../../components/SkeletonLoading/SkeletonTable/SkeletonTable';
 import TdRider from '../../../components/Tables/Td/TdRider';
 import ColumnName from '../../../components/Tables/Th/ColumnName';
 import tableStyles from '../../../components/Tables/Table.module.css';
-import { getButtonPositionClassName } from '../../../utils/buttonClasses';
+import { getButtonClasses } from '../../../utils/buttonClasses';
+import { getTimerLocal } from '../../../utils/date-local';
 import { getShortSegmentColumnName } from '../../../utils/segment-column-name';
 
 import styles from './SeriesResultsPages.module.css';
@@ -25,19 +27,34 @@ const MODES = [
 ];
 
 /**
+ * Адрес страницы сегментного зачёта с выбранными параметрами.
+ */
+function getSegmentScoringPath({ urlSlug, scope, mode, gender }) {
+  const scopePath = scope === 0 ? 'general' : String(scope);
+
+  return `/series/${urlSlug}/results/segment-scoring/${scopePath}/${mode}/${gender}`;
+}
+
+/**
  * Страница «Сегментные зачёты» публичных результатов серии.
  */
 export default function SeriesResultsSegmentScoring() {
-  const { urlSlug } = useParams();
+  const { urlSlug, scope: scopeParam, mode: modeParam, gender: genderParam } = useParams();
   const dispatch = useDispatch();
-  const { segmentScoringStandings, segmentScoringStandingsStatus } = useSelector(
-    (state) => state.seriesPublic
-  );
+  const navigate = useNavigate();
+  const { seriesPublicOne, segmentScoringStandings, segmentScoringStandingsStatus } =
+    useSelector((state) => state.seriesPublic);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
 
-  const [scope, setScope] = useState(0);
-  const [mode, setMode] = useState('sprint');
-  const [gender, setGender] = useState('male');
+  const scope =
+    scopeParam === 'general'
+      ? 0
+      : /^\d+$/.test(scopeParam ?? '')
+        ? Number(scopeParam)
+        : null;
+  const mode = MODES.some((item) => item.value === modeParam) ? modeParam : null;
+  const gender = GENDERS.some((item) => item.value === genderParam) ? genderParam : null;
+  const isCanonicalPath = scope !== null && mode !== null && gender !== null;
   const [stageOrders, setStageOrders] = useState([]);
 
   useEffect(() => {
@@ -47,6 +64,10 @@ export default function SeriesResultsSegmentScoring() {
   }, [segmentScoringStandings]);
 
   useEffect(() => {
+    if (!isCanonicalPath) {
+      return undefined;
+    }
+
     dispatch(
       fetchSeriesSegmentStandings({
         urlSlug,
@@ -55,7 +76,21 @@ export default function SeriesResultsSegmentScoring() {
     );
 
     return () => dispatch(resetSegmentScoringStandings());
-  }, [dispatch, urlSlug, scope]);
+  }, [dispatch, urlSlug, scope, isCanonicalPath]);
+
+  if (!isCanonicalPath) {
+    return (
+      <Navigate
+        replace
+        to={getSegmentScoringPath({
+          urlSlug,
+          scope: 0,
+          mode: 'sprint',
+          gender: 'male',
+        })}
+      />
+    );
+  }
 
   const standingsTable = segmentScoringStandings?.tables?.[mode]?.[gender];
   const columns = standingsTable?.columns ?? [];
@@ -63,6 +98,24 @@ export default function SeriesResultsSegmentScoring() {
 
   return (
     <section className={styles.wrapper}>
+      {seriesPublicOne && (
+        <HelmetSeriesSegmentScoring
+          urlSlug={urlSlug}
+          name={seriesPublicOne.name}
+          dateStart={getTimerLocal(seriesPublicOne.dateStart, 'DDMMYY')}
+          dateEnd={getTimerLocal(seriesPublicOne.dateEnd, 'DDMMYY')}
+          organizer={seriesPublicOne.organizer?.name}
+          description={seriesPublicOne.mission}
+          imageSrc={
+            seriesPublicOne.posterUrls?.medium ||
+            seriesPublicOne.posterUrls?.original
+          }
+          scope={scope}
+          mode={mode}
+          gender={gender}
+        />
+      )}
+
       <div className={styles.filters}>
         <NavBarButtons
           items={[
@@ -70,7 +123,9 @@ export default function SeriesResultsSegmentScoring() {
             ...stageOrders.map((order) => ({ id: order, name: `Этап ${order}` })),
           ]}
           activeId={scope}
-          onSelect={setScope}
+          onSelect={(nextScope) =>
+            navigate(getSegmentScoringPath({ urlSlug, scope: nextScope, mode, gender }))
+          }
           ariaLabel="Этап сегментного зачёта"
           selectButtonClassName={styles.selectButton}
         />
@@ -78,32 +133,46 @@ export default function SeriesResultsSegmentScoring() {
         <div className={styles.secondaryGroups}>
           <div className={styles.group}>
             {MODES.map((item, index) => (
-              <ButtonForFilter
+              <Link
                 key={item.value}
-                positionClassName={getButtonPositionClassName({
+                className={getButtonClasses({
+                  styles: buttonStyles,
                   index,
                   quantityBtn: MODES.length,
+                  isActive: mode === item.value,
                 })}
-                active={mode === item.value}
-                getClick={() => setMode(item.value)}
+                to={getSegmentScoringPath({
+                  urlSlug,
+                  scope,
+                  mode: item.value,
+                  gender,
+                })}
+                aria-current={mode === item.value ? 'page' : undefined}
               >
                 {item.label}
-              </ButtonForFilter>
+              </Link>
             ))}
           </div>
           <div className={styles.group}>
             {GENDERS.map((item, index) => (
-              <ButtonForFilter
+              <Link
                 key={item.value}
-                positionClassName={getButtonPositionClassName({
+                className={getButtonClasses({
+                  styles: buttonStyles,
                   index,
                   quantityBtn: GENDERS.length,
+                  isActive: gender === item.value,
                 })}
-                active={gender === item.value}
-                getClick={() => setGender(item.value)}
+                to={getSegmentScoringPath({
+                  urlSlug,
+                  scope,
+                  mode,
+                  gender: item.value,
+                })}
+                aria-current={gender === item.value ? 'page' : undefined}
               >
                 {item.label}
-              </ButtonForFilter>
+              </Link>
             ))}
           </div>
         </div>

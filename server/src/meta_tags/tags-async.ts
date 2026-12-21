@@ -344,6 +344,51 @@ export const getSeriesResultsMeta = async (url: string): Promise<MetaTags> => {
 };
 
 /**
+ * Формирование Мета тегов для страницы "Сегментные зачёты Серии заездов"
+ */
+export const getSeriesSegmentScoringMeta = async (url: string): Promise<MetaTags> => {
+  try {
+    const match = url.match(
+      /^\/series\/([^/]+)\/results\/segment-scoring(?:\/(general|\d+)\/(sprint|climb)\/(male|female))?\/?(?:\?.*)?$/
+    );
+
+    if (!match) {
+      return getMetaOtherPages(url);
+    }
+
+    const [, urlSlug, scope = 'general', mode = 'sprint', gender = 'male'] = match;
+    const { seriesDB, posterUrls, dateStart, dateEnd, organizerName } = await handleSeriesData(
+      url
+    );
+
+    const scopeLabel = scope === 'general' ? 'Общий зачёт' : `Этап ${scope}`;
+    const modeLabel = mode === 'climb' ? 'Гора' : 'Спринт';
+    const genderLabel = gender === 'female' ? 'Женщины' : 'Мужчины';
+
+    const titleRaw = `Сегментные зачёты: ${seriesDB.name} — ${scopeLabel}, ${modeLabel}, ${genderLabel} с ${dateStart} по ${dateEnd}, Звифт. Организатор: ${organizerName}`;
+    const descriptionRaw = seriesDB.mission
+      ? `${seriesDB.mission} Сегментные зачёты: ${scopeLabel}, ${modeLabel}, ${genderLabel}.`
+      : `Сегментные зачёты серии "${seriesDB.name}" (${dateStart}-${dateEnd}): ${scopeLabel}, ${modeLabel}, ${genderLabel}. Организатор: ${organizerName}.`;
+
+    // Запрещены двойные кавычки в мета тегах.
+    const title = titleRaw.replace(/"/g, '');
+    const description = descriptionRaw.replace(/"/g, '');
+
+    const canonicalPath = `/series/${urlSlug}/results/segment-scoring/${scope}/${mode}/${gender}`;
+    const canonical = serverWoWWW + canonicalPath;
+    const image =
+      posterUrls?.medium ||
+      posterUrls?.original ||
+      'https://zwiftpower.ru/images/open_graph/series.webp';
+    const recommendationsTag = 'series';
+
+    return { title, canonical, description, image, recommendationsTag };
+  } catch (error) {
+    return getMetaOtherPages(url);
+  }
+};
+
+/**
  * Формирование Мета тегов для страницы "Результаты участников команды"
  */
 export const getTeamRiderResultsMeta = async (url: string): Promise<MetaTags> => {
@@ -536,7 +581,7 @@ export const getDocumentationItemMeta = async (url: string): Promise<MetaTags> =
 
 async function handleSeriesData(url: string) {
   const parts = url.split('/');
-  const urlSlug = parts.at(-2);
+  const urlSlug = url.match(/^\/series\/([^/]+)/)?.[1] ?? parts.at(-2);
 
   if (typeof urlSlug !== 'string') {
     throw new Error('Нет url');
