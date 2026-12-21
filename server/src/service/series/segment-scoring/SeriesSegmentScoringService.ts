@@ -487,7 +487,9 @@ export class SeriesSegmentScoringService {
         rows.set(point.profileId, row);
       }
 
-      const sorted = [...rows.values()].sort((a, b) => b.total - a.total || a.profileId - b.profileId);
+      const sorted = [...rows.values()]
+        .filter((row) => row.total > 0)
+        .sort((a, b) => b.total - a.total || a.profileId - b.profileId);
       return { columns, rows: sorted };
     };
 
