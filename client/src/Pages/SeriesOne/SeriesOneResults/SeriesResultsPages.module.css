@@ -36,6 +36,14 @@
   color: var(--color-text-minor);
 }
 
+.centerTh > div {
+  justify-content: center;
+}
+
+.centerTh.centerTh {
+  text-align: center;
+}
+
 .message {
   margin: 10px 0;
   color: var(--color-text-minor);
@@ -48,5 +56,12 @@
     padding-top: 0;
     padding-bottom: 0;
     line-height: 22px;
+  }
+}
+
+@media screen and (min-width: 577px) {
+  .categoryColumn.categoryColumn {
+    padding-left: calc(0.35em + 5px);
+    padding-right: calc(0.35em + 5px);
   }
 }

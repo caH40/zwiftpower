@@ -201,7 +201,7 @@ export default function SeriesResultsSegmentScoring() {
                     <ColumnName columnName="Место" />
                   </div>
                 </th>
-                <th className={cx('onlyContent')}>
+                <th className={cx('onlyContent', styles.categoryColumn)}>
                   <div className={cx('th__box')}>
                     <ColumnName columnName="Категория" />
                   </div>
@@ -214,6 +214,7 @@ export default function SeriesResultsSegmentScoring() {
                 {columns.map((column) => (
                   <th
                     key={column.key}
+                    className={cx('centerTd', styles.centerTh)}
                     title={[column.fullName || column.name, column.subName]
                       .filter(Boolean)
                       .join(' · ')}
@@ -228,7 +229,9 @@ export default function SeriesResultsSegmentScoring() {
                     ) : null}
                   </th>
                 ))}
-                <th className={cx('onlyContent')}>
+                <th
+                  className={cx('centerTd', styles.centerTh, 'onlyContent')}
+                >
                   <div className={cx('th__box')}>
                     <ColumnName columnName="Итого" />
                   </div>
@@ -242,7 +245,7 @@ export default function SeriesResultsSegmentScoring() {
                   className={cx('hover', { current: zwiftId === row.profileId })}
                 >
                   <td className={cx('centerTd', 'onlyContent')}>{index + 1}</td>
-                  <td className={cx('onlyContent')}>
+                  <td className={cx('onlyContent', styles.categoryColumn)}>
                     {row.profileData?.category ? (
                       <CategoryBox
                         showLabel={true}
@@ -264,11 +267,18 @@ export default function SeriesResultsSegmentScoring() {
                     profileId={row.profileId}
                   />
                   {columns.map((column) => (
-                    <td key={column.key}>
+                    <td key={column.key} className={cx('centerTd')}>
                       {row.cells?.[column.key] ? row.cells[column.key] : '-'}
                     </td>
                   ))}
-                  <td className={cx('column--points', 'bold', 'onlyContent')}>
+                  <td
+                    className={cx(
+                      'column--points',
+                      'bold',
+                      'onlyContent',
+                      'centerTd'
+                    )}
+                  >
                     {row.total}
                   </td>
                 </tr>

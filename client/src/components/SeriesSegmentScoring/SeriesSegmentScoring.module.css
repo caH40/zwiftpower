@@ -172,6 +172,10 @@
   min-width: 240px;
 }
 
+.categoryColumn {
+  width: 1%;
+}
+
 .thSubLine {
   display: block;
   font-size: 12px;
@@ -185,5 +189,17 @@
 
   .segment {
     grid-template-columns: 1fr;
+  }
+}
+
+@media screen and (min-width: 577px) {
+  th.categoryColumn.categoryColumn {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+
+  td.categoryColumn.categoryColumn {
+    padding-left: 13px;
+    padding-right: 13px;
   }
 }

@@ -434,7 +434,7 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
                   <th className={styles.onlyContent}>
                     <ColumnName columnName="Место" />
                   </th>
-                  <th className={styles.onlyContent}>
+                  <th className={`${styles.onlyContent} ${styles.categoryColumn}`}>
                     <ColumnName columnName="Категория" />
                   </th>
                   <th className={styles.riderColumn}>
@@ -464,7 +464,7 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
                 {standingsTable.rows.map((row, index) => (
                   <tr key={row.profileId}>
                     <td className={styles.onlyContent}>{index + 1}</td>
-                    <td className={styles.onlyContent}>
+                    <td className={`${styles.onlyContent} ${styles.categoryColumn}`}>
                       {row.profileData?.category ? (
                         <CategoryBox
                           showLabel={true}
