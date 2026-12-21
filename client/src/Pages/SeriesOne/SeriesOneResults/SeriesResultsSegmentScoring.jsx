@@ -7,6 +7,7 @@ import { GENDERS } from '../../../assets/genders';
 import { fetchSeriesSegmentStandings } from '../../../redux/features/api/series/fetchSeries';
 import { resetSegmentScoringStandings } from '../../../redux/features/api/series/seriesPublicSlice';
 import { HelmetSeriesSegmentScoring } from '../../../components/Helmets/HelmetSeriesSegmentScoring';
+import CategoryBox from '../../../components/CategoryBox/CategoryBox';
 import buttonStyles from '../../../components/UI/Filters/ButtonForFilter/ButtonForFilter.module.css';
 import NavBarButtons from '../../../components/UI/NavBarButtons/NavBarButtons';
 import SkeletonTable from '../../../components/SkeletonLoading/SkeletonTable/SkeletonTable';
@@ -195,12 +196,17 @@ export default function SeriesResultsSegmentScoring() {
           <table className={cx('table')}>
             <thead>
               <tr>
-                <th>
+                <th className={cx('onlyContent')}>
                   <div className={cx('th__box')}>
                     <ColumnName columnName="Место" />
                   </div>
                 </th>
-                <th>
+                <th className={cx('onlyContent')}>
+                  <div className={cx('th__box')}>
+                    <ColumnName columnName="Категория" />
+                  </div>
+                </th>
+                <th className={cx('onlyContent')}>
                   <div className={cx('th__box')}>
                     <ColumnName columnName="Райдер" />
                   </div>
@@ -222,7 +228,7 @@ export default function SeriesResultsSegmentScoring() {
                     ) : null}
                   </th>
                 ))}
-                <th>
+                <th className={cx('onlyContent')}>
                   <div className={cx('th__box')}>
                     <ColumnName columnName="Итого" />
                   </div>
@@ -235,7 +241,18 @@ export default function SeriesResultsSegmentScoring() {
                   key={row.profileId}
                   className={cx('hover', { current: zwiftId === row.profileId })}
                 >
-                  <td className={cx('centerTd')}>{index + 1}</td>
+                  <td className={cx('centerTd', 'onlyContent')}>{index + 1}</td>
+                  <td className={cx('onlyContent')}>
+                    {row.profileData?.category ? (
+                      <CategoryBox
+                        showLabel={true}
+                        label={row.profileData.category}
+                        circle={true}
+                      />
+                    ) : (
+                      '—'
+                    )}
+                  </td>
                   <TdRider
                     profile={{
                       firstName: row.profileData?.firstName ?? '—',
@@ -247,9 +264,13 @@ export default function SeriesResultsSegmentScoring() {
                     profileId={row.profileId}
                   />
                   {columns.map((column) => (
-                    <td key={column.key}>{row.cells?.[column.key] ?? 0}</td>
+                    <td key={column.key}>
+                      {row.cells?.[column.key] ? row.cells[column.key] : '-'}
+                    </td>
                   ))}
-                  <td className={cx('column--points')}>{row.total}</td>
+                  <td className={cx('column--points', 'bold', 'onlyContent')}>
+                    {row.total}
+                  </td>
                 </tr>
               ))}
             </tbody>

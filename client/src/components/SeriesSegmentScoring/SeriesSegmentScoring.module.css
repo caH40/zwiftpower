@@ -160,8 +160,22 @@
   display: block;
 }
 
-.thLine + .thLine {
+.totalBold {
+  font-weight: 700;
+}
+
+.onlyContent {
+  width: 1%;
+}
+
+.riderColumn {
+  min-width: 240px;
+}
+
+.thSubLine {
+  display: block;
   font-size: 12px;
+  color: var(--color-text-minor);
 }
 
 @media (max-width: 768px) {

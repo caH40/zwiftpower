@@ -15,6 +15,8 @@ import Button from '../UI/Button/Button';
 import ButtonSimple from '../UI/ButtonSimple/ButtonSimple';
 import CheckboxSimple from '../UI/Checkbox/CheckboxSimple';
 import ButtonForFilter from '../UI/Filters/ButtonForFilter/ButtonForFilter';
+import CategoryBox from '../CategoryBox/CategoryBox';
+import ColumnName from '../Tables/Th/ColumnName';
 import { getShortSegmentColumnName } from '../../utils/segment-column-name';
 
 import styles from './SeriesSegmentScoring.module.css';
@@ -429,8 +431,15 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
             <table className={styles.table}>
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th>Райдер</th>
+                  <th className={styles.onlyContent}>
+                    <ColumnName columnName="Место" />
+                  </th>
+                  <th className={styles.onlyContent}>
+                    <ColumnName columnName="Категория" />
+                  </th>
+                  <th className={styles.riderColumn}>
+                    <ColumnName columnName="Райдер" />
+                  </th>
                   {standingsTable.columns.map((column) => (
                     <th
                       key={column.key}
@@ -444,25 +453,40 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
                           : column.name}
                       </span>
                       {column.subName ? (
-                        <span className={styles.thLine}>{column.subName}</span>
+                        <span className={styles.thSubLine}>{column.subName}</span>
                       ) : null}
                     </th>
                   ))}
-                  <th>Итого</th>
+                  <th className={styles.onlyContent}>Итого</th>
                 </tr>
               </thead>
               <tbody>
                 {standingsTable.rows.map((row, index) => (
                   <tr key={row.profileId}>
-                    <td>{index + 1}</td>
-                    <td>
+                    <td className={styles.onlyContent}>{index + 1}</td>
+                    <td className={styles.onlyContent}>
+                      {row.profileData?.category ? (
+                        <CategoryBox
+                          showLabel={true}
+                          label={row.profileData.category}
+                          circle={true}
+                        />
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className={styles.riderColumn}>
                       {`${row.profileData?.firstName ?? ''} ${row.profileData?.lastName ?? ''}`.trim() ||
                         row.profileId}
                     </td>
                     {standingsTable.columns.map((column) => (
-                      <td key={column.key}>{row.cells?.[column.key] ?? 0}</td>
+                      <td key={column.key}>
+                        {row.cells?.[column.key] ? row.cells[column.key] : '-'}
+                      </td>
                     ))}
-                    <td>{row.total}</td>
+                    <td className={`${styles.totalBold} ${styles.onlyContent}`}>
+                      {row.total}
+                    </td>
                   </tr>
                 ))}
               </tbody>

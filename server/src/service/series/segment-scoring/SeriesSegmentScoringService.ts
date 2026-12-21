@@ -9,6 +9,7 @@ import { RacePointsTableModel } from '../../../Model/RacePointsTable.js';
 import { SeriesSegmentScoringModel } from '../../../Model/SeriesSegmentScoring.js';
 import { SeriesSegmentResultModel } from '../../../Model/SeriesSegmentResult.js';
 import { SeriesSegmentPointsModel } from '../../../Model/SeriesSegmentPoints.js';
+import { SeriesClassificationModel } from '../../../Model/SeriesClassification.js';
 import { SegmentPointsCalculator } from './SegmentPointsCalculator.js';
 import { SegmentsCatalogService } from '../../segments/SegmentsCatalog.js';
 import {
@@ -267,6 +268,37 @@ export class SeriesSegmentScoringService {
       : [];
     const riderById = new Map(ridersDB.map((r) => [r.zwiftId, r]));
 
+    // Категория райдера: итоговая в общем зачёте, на этапе — классификационная
+    // (если она не задана, используем категорию, в которой райдер участвовал в заезде).
+    const categoryByProfileId = new Map<number, string | null>();
+
+    if (isGeneral) {
+      const classifications = await SeriesClassificationModel.find(
+        { seriesId },
+        { _id: false, profileId: 1, finalCategory: 1 }
+      ).lean<{ profileId: number; finalCategory?: string | null }[]>();
+
+      for (const item of classifications) {
+        categoryByProfileId.set(item.profileId, item.finalCategory ?? null);
+      }
+    } else {
+      const stageResults = await StageResultModel.find(
+        { series: seriesId, order: stageOrder },
+        { _id: false, profileId: 1, category: 1, categoryInRace: 1 }
+      ).lean<
+        { profileId: number; category?: string | null; categoryInRace?: string | null }[]
+      >();
+
+      for (const item of stageResults) {
+        const category = item.category ?? item.categoryInRace ?? null;
+        const current = categoryByProfileId.get(item.profileId);
+
+        if (!current && category) {
+          categoryByProfileId.set(item.profileId, category);
+        }
+      }
+    }
+
     const configuredStageOrders = settings.stages
       .filter((stage) => stage.segments.some((segment) => (segment.attempts?.length ?? 0) > 0))
       .map((stage) => stage.order)
@@ -355,7 +387,11 @@ export class SeriesSegmentScoringService {
       let columns: { key: string; name: string; subName?: string; fullName?: string }[] = [];
 
       if (isGeneral) {
-        columns = stageOrders.map((order) => ({ key: String(order), name: `Этап ${order}` }));
+        columns = stageOrders.map((order) => ({
+          key: String(order),
+          name: `№${order}`,
+          fullName: `Этап ${order}`,
+        }));
       } else {
         const modeSegments =
           stageSettingsByOrder.get(stageOrder!)?.segments.filter((s) => s.mode === mode) ?? [];
@@ -448,6 +484,7 @@ export class SeriesSegmentScoringService {
             imageSrc: string | null;
             countryAlpha3: string | null;
             gender: 'MALE' | 'FEMALE' | null;
+            category: string | null;
           };
           cells: Record<string, number>;
           total: number;
@@ -472,6 +509,7 @@ export class SeriesSegmentScoringService {
             lastName: riderById.get(point.profileId)?.lastName ?? null,
             imageSrc: riderById.get(point.profileId)?.imageSrc ?? null,
             countryAlpha3: riderById.get(point.profileId)?.countryAlpha3 ?? null,
+            category: categoryByProfileId.get(point.profileId) ?? null,
             gender:
               riderById.get(point.profileId)?.male === false
                 ? 'FEMALE'

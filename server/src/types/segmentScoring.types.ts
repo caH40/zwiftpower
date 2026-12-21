@@ -102,6 +102,7 @@ export type TSegmentScoringTableRow = {
     imageSrc?: string | null;
     countryAlpha3?: string | null;
     gender?: 'MALE' | 'FEMALE' | null;
+    category?: string | null;
   };
   cells: Record<string, number>;
   total: number;
