@@ -17,6 +17,7 @@ import CheckboxSimple from '../UI/Checkbox/CheckboxSimple';
 import ButtonForFilter from '../UI/Filters/ButtonForFilter/ButtonForFilter';
 import CategoryBox from '../CategoryBox/CategoryBox';
 import ColumnName from '../Tables/Th/ColumnName';
+import MyTooltip from '../../HOC/MyTooltip';
 import { getShortSegmentColumnName } from '../../utils/segment-column-name';
 
 import styles from './SeriesSegmentScoring.module.css';
@@ -441,20 +442,23 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
                     <ColumnName columnName="Райдер" />
                   </th>
                   {standingsTable.columns.map((column) => (
-                    <th
-                      key={column.key}
-                      title={[column.fullName || column.name, column.subName]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    >
-                      <span className={styles.thLine}>
-                        {column.fullName
-                          ? getShortSegmentColumnName(column.name)
-                          : column.name}
-                      </span>
-                      {column.subName ? (
-                        <span className={styles.thSubLine}>{column.subName}</span>
-                      ) : null}
+                    <th key={column.key}>
+                      <MyTooltip
+                        tooltip={[column.fullName || column.name, column.subName]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      >
+                        <div>
+                          <span className={styles.thLine}>
+                            {column.fullName
+                              ? getShortSegmentColumnName(column.name)
+                              : column.name}
+                          </span>
+                          {column.subName ? (
+                            <span className={styles.thSubLine}>{column.subName}</span>
+                          ) : null}
+                        </div>
+                      </MyTooltip>
                     </th>
                   ))}
                   <th className={styles.onlyContent}>Итого</th>

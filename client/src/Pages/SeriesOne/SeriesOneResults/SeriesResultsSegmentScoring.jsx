@@ -14,6 +14,7 @@ import SkeletonTable from '../../../components/SkeletonLoading/SkeletonTable/Ske
 import TdRider from '../../../components/Tables/Td/TdRider';
 import ColumnName from '../../../components/Tables/Th/ColumnName';
 import tableStyles from '../../../components/Tables/Table.module.css';
+import MyTooltip from '../../../HOC/MyTooltip';
 import { getButtonClasses } from '../../../utils/buttonClasses';
 import { getTimerLocal } from '../../../utils/date-local';
 import { getShortSegmentColumnName } from '../../../utils/segment-column-name';
@@ -215,18 +216,23 @@ export default function SeriesResultsSegmentScoring() {
                   <th
                     key={column.key}
                     className={cx('centerTd', styles.centerTh)}
-                    title={[column.fullName || column.name, column.subName]
-                      .filter(Boolean)
-                      .join(' · ')}
                   >
-                    <span className={styles.thLine}>
-                      {column.fullName
-                        ? getShortSegmentColumnName(column.name)
-                        : column.name}
-                    </span>
-                    {column.subName ? (
-                      <span className={styles.thSubLine}>{column.subName}</span>
-                    ) : null}
+                    <MyTooltip
+                      tooltip={[column.fullName || column.name, column.subName]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    >
+                      <div>
+                        <span className={styles.thLine}>
+                          {column.fullName
+                            ? getShortSegmentColumnName(column.name)
+                            : column.name}
+                        </span>
+                        {column.subName ? (
+                          <span className={styles.thSubLine}>{column.subName}</span>
+                        ) : null}
+                      </div>
+                    </MyTooltip>
                   </th>
                 ))}
                 <th
