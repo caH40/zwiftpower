@@ -15,6 +15,14 @@ export function ResultsRoute() {
         path="/race/segments/:eventId"
         element={<ResultsDescription page="segments" />}
       />
+      <Route
+        path="/race/segments/:eventId/male"
+        element={<ResultsDescription page="segments" gender="male" />}
+      />
+      <Route
+        path="/race/segments/:eventId/female"
+        element={<ResultsDescription page="segments" gender="female" />}
+      />
       <Route path="/race/dnf/:eventId" element={<ResultsDescription page="dnf" />} />
       <Route path="/race/draws/:eventId" element={<Draws />} />
       <Route path="/prizes" element={<PrizesAll />} />

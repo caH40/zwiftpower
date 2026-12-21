@@ -35,7 +35,7 @@ const COMPONENT_ID = 'RaceResults';
  * @param {Object} props - Пропсы компонента.
  * @param {'results' | 'segments' | 'dnf'} [props.page] - Отображаемая страница заезда.
  */
-function RaceResults({ page = 'results' }) {
+function RaceResults({ page = 'results', gender = 'all' }) {
   const { eventId } = useParams();
 
   const {
@@ -197,7 +197,7 @@ function RaceResults({ page = 'results' }) {
 
         {pageCurrent === 'segments' && (
           <section className={styles.wrapper__wide}>
-            <SegmentsResults eventId={eventId} event={eventData} />
+            <SegmentsResults eventId={eventId} event={eventData} gender={gender} />
           </section>
         )}
 

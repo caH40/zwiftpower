@@ -43,6 +43,12 @@
   margin-bottom: 20px;
 }
 
+.genderNav {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
 .message {
   margin: 20px 0;
   font-size: 14px;

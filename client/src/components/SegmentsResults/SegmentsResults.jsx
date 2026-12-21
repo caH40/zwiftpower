@@ -9,6 +9,9 @@ import SegmentParams from '../SegmentParams/SegmentParams';
 import Button from '../UI/Button/Button';
 import IconOpenClose from '../icons/IconOpenClose';
 import NavBarButtons from '../UI/NavBarButtons/NavBarButtons';
+import buttonStyles from '../UI/Filters/ButtonForFilter/ButtonForFilter.module.css';
+import { GENDERS } from '../../assets/genders';
+import { getButtonClasses } from '../../utils/buttonClasses';
 import { getAlert } from '../../redux/features/alertMessageSlice';
 import {
   fetchSegmentsBest,
@@ -19,6 +22,68 @@ import {
 import { resetSegments } from '../../redux/features/api/segments/segmentsSlice';
 
 import styles from './SegmentsResults.module.css';
+
+// Варианты страниц таблиц сегментов: все результаты и раздельно по полу.
+const GENDER_OPTIONS = [{ value: 'all', label: 'Все' }, ...GENDERS];
+
+/** Пол результата райдера на сегменте. */
+function getResultGender(result) {
+  const gender = result?.profile?.gender;
+
+  if (typeof gender === 'string') {
+    const value = gender.toLowerCase();
+
+    if (value === 'male' || value === 'female') {
+      return value;
+    }
+  }
+
+  if (result?.male === true) {
+    return 'male';
+  }
+
+  if (result?.male === false) {
+    return 'female';
+  }
+
+  return null;
+}
+
+/** Результаты выбранного пола. */
+function filterResultsByGender(results, gender) {
+  if (!results?.length) {
+    return [];
+  }
+
+  if (gender === 'all') {
+    return results;
+  }
+
+  return results.filter((result) => getResultGender(result) === gender);
+}
+
+/** Сегменты с результатами выбранного пола. */
+function filterSegmentsByGender(segments, gender) {
+  if (gender === 'all') {
+    return segments ?? [];
+  }
+
+  return (segments ?? [])
+    .map((segment) => ({
+      ...segment,
+      results: filterResultsByGender(segment.results, gender),
+      laps: (segment.laps ?? [])
+        .map((lap) => ({
+          ...lap,
+          results: filterResultsByGender(lap.results, gender),
+        }))
+        .filter((lap) => lap.results.length > 0),
+    }))
+    .filter(
+      (segment) =>
+        segment.results.length > 0 || segment.laps.some((lap) => lap.results.length > 0)
+    );
+}
 
 // Варианты периода автообновления онлайн-результатов, минуты.
 const LIVE_INTERVALS = [
@@ -121,8 +186,9 @@ function getPassageResults(segment, passageKey) {
  * @param {Object} props - Пропсы компонента.
  * @param {string|number} props.eventId - Id заезда в Zwift.
  * @param {Object} [props.event] - Данные заезда (организатор, клуб).
+ * @param {'all' | 'male' | 'female'} [props.gender] - Таблица результатов по полу.
  */
-export default function SegmentsResults({ eventId, event }) {
+export default function SegmentsResults({ eventId, event, gender = 'all' }) {
   const dispatch = useDispatch();
   const { best, bestStatus, live, liveStatus, error } = useSelector(
     (state) => state.segments
@@ -163,13 +229,15 @@ export default function SegmentsResults({ eventId, event }) {
     return () => dispatch(resetSegments());
   }, [dispatch, eventId]);
 
-  const segments = best?.segments ?? [];
+  const genderLabel =
+    GENDER_OPTIONS.find((option) => option.value === gender)?.label ?? 'Все';
+  const segments = filterSegmentsByGender(best?.segments, gender);
   const segmentsWithResults = segments.filter((segment) => segment.results?.length);
   const hasResults = segmentsWithResults.length > 0;
 
   // Онлайн-результаты текущего заезда.
   const isLive = Boolean(live?.isLive);
-  const liveSegments = live?.segments ?? [];
+  const liveSegments = filterSegmentsByGender(live?.segments, gender);
   const liveUpdatedAt = live?.updatedAt
     ? new Date(live.updatedAt).toLocaleTimeString('ru-RU')
     : null;
@@ -290,6 +358,29 @@ export default function SegmentsResults({ eventId, event }) {
 
   return (
     <>
+      {/* Страницы таблиц сегментов: все результаты и раздельно по полу. */}
+      <div className={styles.genderNav}>
+        {GENDER_OPTIONS.map((option, index) => (
+          <Link
+            key={option.value}
+            to={
+              option.value === 'all'
+                ? `/race/segments/${eventId}`
+                : `/race/segments/${eventId}/${option.value}`
+            }
+            className={getButtonClasses({
+              styles: buttonStyles,
+              index,
+              quantityBtn: GENDER_OPTIONS.length,
+              isActive: gender === option.value,
+            })}
+            aria-current={gender === option.value ? 'page' : undefined}
+          >
+            {option.label}
+          </Link>
+        ))}
+      </div>
+
       {/* Кнопки сегментов заезда: показывается таблица сегмента, чья кнопка активна. */}
       {!!segmentButtons.length && (
         <div className={styles.nav}>
@@ -393,7 +484,11 @@ export default function SegmentsResults({ eventId, event }) {
           )}
 
           {liveStatus === 'resolved' && !visibleLiveSegments.length && (
-            <p className={styles.message}>Сегменты пока никто не проехал.</p>
+            <p className={styles.message}>
+              {gender === 'all'
+                ? 'Сегменты пока никто не проехал.'
+                : `У группы «${genderLabel}» пока нет онлайн-результатов на сегментах.`}
+            </p>
           )}
 
           {!!activeResults.length && (
@@ -413,7 +508,11 @@ export default function SegmentsResults({ eventId, event }) {
       )}
 
       {bestStatus === 'resolved' && !hasResults && (
-        <p className={styles.message}>Данных по сегментам заезда нет.</p>
+        <p className={styles.message}>
+          {gender === 'all'
+            ? 'Данных по сегментам заезда нет.'
+            : `У группы «${genderLabel}» данных по сегментам заезда нет.`}
+        </p>
       )}
 
       {/* Таблица выбранного прохождения активного сегмента. */}
