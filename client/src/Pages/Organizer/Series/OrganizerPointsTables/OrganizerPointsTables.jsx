@@ -37,14 +37,9 @@ const getErrorMessage = (error) =>
 /**
  * Страница таблиц начисления очков за занятое место.
  */
-export default function OrganizerPointsTables({ tableKind = 'race' }) {
-  const isSegment = tableKind === 'segment';
-  const baseUrl = isSegment
-    ? '/api/organizer/segment-points-tables'
-    : '/api/organizer/points-tables';
-  const pageTitle = isSegment
-    ? 'Таблицы начисления очков за место на сегменте'
-    : 'Таблицы начисления очков';
+export default function OrganizerPointsTables() {
+  const baseUrl = '/api/organizer/points-tables';
+  const pageTitle = 'Таблицы начисления очков';
 
   useTitle(pageTitle);
 
@@ -216,9 +211,7 @@ export default function OrganizerPointsTables({ tableKind = 'race' }) {
         <div>
           <h2 className={styles.title}>{pageTitle}</h2>
           <p className={styles.subtitle}>
-            {isSegment
-              ? 'Общая таблица начисления очков за место на сегменте (спринт и гора, мужчины и женщины).'
-              : 'Таблицы начисления очков за занятые места в протоколе.'}
+            Таблицы начисления очков за занятые места в протоколе и за места на сегментах.
           </p>
         </div>
         <button className={styles.button} type="button" onClick={openCreate}>

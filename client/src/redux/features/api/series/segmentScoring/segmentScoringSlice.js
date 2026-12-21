@@ -1,7 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 import {
-  fetchCreateSegmentPointsTable,
   fetchRecalculateSegmentScoring,
   fetchSegmentStandings,
   fetchSegmentPointsTables,
@@ -87,12 +86,6 @@ const segmentScoringSlice = createSlice({
     builder.addCase(fetchSegmentPointsTables.rejected, (state, action) => {
       state.tablesStatus = 'rejected';
       state.error = action.payload;
-    });
-
-    builder.addCase(fetchCreateSegmentPointsTable.fulfilled, (state, action) => {
-      if (action.payload?.table) {
-        state.pointsTables = [action.payload.table, ...state.pointsTables];
-      }
     });
 
     builder.addCase(fetchSegmentStandings.pending, (state) => {

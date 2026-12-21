@@ -4,7 +4,7 @@ import { NSeriesModel } from '../../../Model/NSeries.js';
 import { ZwiftEvent } from '../../../Model/ZwiftEvent.js';
 import { SegmentResult } from '../../../Model/SegmentResult.js';
 import { Rider } from '../../../Model/Rider.js';
-import { SegmentPointsTableModel } from '../../../Model/SegmentPointsTable.js';
+import { RacePointsTableModel } from '../../../Model/RacePointsTable.js';
 import { SeriesSegmentScoringModel } from '../../../Model/SeriesSegmentScoring.js';
 import { SeriesSegmentResultModel } from '../../../Model/SeriesSegmentResult.js';
 import { SeriesSegmentPointsModel } from '../../../Model/SeriesSegmentPoints.js';
@@ -501,7 +501,7 @@ export class SeriesSegmentScoringService {
     }
 
     if (tableId) {
-      return SegmentPointsTableModel.findById(tableId).lean<TSegmentPointsTable | null>();
+      return RacePointsTableModel.findById(tableId).lean<TSegmentPointsTable | null>();
     }
 
     const organizer = await NSeriesModel.findOne(
@@ -512,7 +512,7 @@ export class SeriesSegmentScoringService {
       return null;
     }
 
-    const tables = await SegmentPointsTableModel.find({ organizer: organizer.organizer })
+    const tables = await RacePointsTableModel.find({ organizer: organizer.organizer })
       .sort({ createdAt: -1 })
       .limit(1)
       .lean<TSegmentPointsTable[]>();

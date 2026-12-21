@@ -41,7 +41,7 @@ const NSeriesSchema = new Schema<ISeriesDocument>({
   },
   segmentPointsTable: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'SegmentPointsTable',
+    ref: 'RacePointsTable',
     default: null,
   },
   posterFileInfo: { type: FileMetadataSchema },

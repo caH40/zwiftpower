@@ -8,7 +8,7 @@ import {
   resolveOrganizerId,
 } from '../service/organizer/access.js';
 import { NSeriesModel } from '../Model/NSeries.js';
-import { SegmentPointsTableModel } from '../Model/SegmentPointsTable.js';
+import { RacePointsTableModel } from '../Model/RacePointsTable.js';
 import { loggingSeriesAction, getLogActor } from '../logger/logger-admin-entities.js';
 import { SegmentScoringZSchema } from '../utils/deserialization/series/segment-scoring.js';
 
@@ -67,12 +67,12 @@ export class SegmentScoringController {
 
       // Таблица очков, если выбрана, должна принадлежать организатору.
       if (parsed.data.pointsTable) {
-        const table = await SegmentPointsTableModel.findOne({
+        const table = await RacePointsTableModel.findOne({
           _id: parsed.data.pointsTable,
           organizer: organizerId,
         }).lean();
         if (!table) {
-          return res.status(400).json({ message: 'Таблица очков сегментов не найдена' });
+          return res.status(400).json({ message: 'Таблица начисления очков не найдена' });
         }
       }
 

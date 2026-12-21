@@ -24,7 +24,6 @@ import { getEventsForSeries } from '../controllers/race.js';
 
 import { SeriesStageProtocolManagerController } from '../controllers/SeriesStageProtocolManager.js';
 import { PointsTableController } from '../controllers/PointsTable.js';
-import { SegmentPointsTableController } from '../controllers/SegmentPointsTable.js';
 import { SegmentScoringController } from '../controllers/SegmentScoring.js';
 
 export const routerOrganizer = Router();
@@ -32,7 +31,6 @@ export const routerOrganizer = Router();
 const seriesController = new SeriesOrganizerController();
 const seriesResultsController = new SeriesStageProtocolManagerController();
 const pointsTableController = new PointsTableController();
-const segmentPointsTableController = new SegmentPointsTableController();
 const segmentScoringController = new SegmentScoringController();
 
 routerOrganizer.post('/create', checkAuth, postOrganizerCreate);
@@ -86,28 +84,6 @@ routerOrganizer.patch('/series/stages', authOrganizer, seriesController.patchSta
 
 // Таблицы начисления очков за занятое место.
 routerOrganizer.get('/points-tables', authOrganizer, pointsTableController.getAll);
-// Таблицы начисления очков за место на сегменте (сегментные зачёты).
-routerOrganizer.get(
-  '/segment-points-tables',
-  authOrganizer,
-  segmentPointsTableController.getAll
-);
-routerOrganizer.post(
-  '/segment-points-tables',
-  authOrganizer,
-  segmentPointsTableController.create
-);
-routerOrganizer.put(
-  '/segment-points-tables/:tableId',
-  authOrganizer,
-  segmentPointsTableController.update
-);
-routerOrganizer.delete(
-  '/segment-points-tables/:tableId',
-  authOrganizer,
-  segmentPointsTableController.delete
-);
-
 // Сегментные зачёты серии (спринт/гора × мужчины/женщины): настройки и расчёт.
 routerOrganizer.get(
   '/series/segment-scoring/:seriesId',

@@ -53,7 +53,7 @@ export const SeriesSegmentScoringSchema = new Schema<TSeriesSegmentScoring>(
     // Если не задана — используется общая таблица очков сегментов организатора (если она одна).
     pointsTable: {
       type: Schema.Types.ObjectId,
-      ref: 'SegmentPointsTable',
+      ref: 'RacePointsTable',
       default: null,
     },
     stages: { type: [SeriesSegmentScoringStageSchema], default: [] },

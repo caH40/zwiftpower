@@ -1,4 +1,4 @@
-import { Route } from 'react-router-dom';
+import { Navigate, Route } from 'react-router-dom';
 import { lazy } from 'react';
 
 const OrganizerLayer = lazy(() => import('../Pages/Organizer/OrganizerLayout'));
@@ -30,9 +30,6 @@ const OrganizerSeriesEditSegmentScoring = lazy(() =>
   import('../Pages/Organizer/Series/OrganizerSeriesEdit/OrganizerSeriesEditSegmentScoring')
 );
 const OrganizerPointsTables = lazy(() =>
-  import('../Pages/Organizer/Series/OrganizerPointsTables/OrganizerPointsTables')
-);
-const OrganizerSegmentPointsTables = lazy(() =>
   import('../Pages/Organizer/Series/OrganizerPointsTables/OrganizerPointsTables')
 );
 const OrganizerPrizesLayout = lazy(() =>
@@ -69,7 +66,7 @@ export function OrganizerRoute(organizerId) {
             <Route path="points" element={<OrganizerPointsTables />} />
             <Route
               path="segment-points"
-              element={<OrganizerSegmentPointsTables tableKind="segment" />}
+              element={<Navigate to="/organizer/series/points" replace />}
             />
             <Route
               path="create"

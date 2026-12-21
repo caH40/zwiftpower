@@ -81,14 +81,14 @@ export const fetchRecalculateSegmentScoring = createAsyncThunk(
 );
 
 /**
- * Таблицы очков за место на сегменте (организатора).
+ * Таблицы начисления очков организатора.
  */
 export const fetchSegmentPointsTables = createAsyncThunk(
   'segmentPointsTables/get',
   async (_, thunkAPI) => {
     try {
       const response = await myAxios({
-        url: `${serverExpress}/api/organizer/segment-points-tables`,
+        url: `${serverExpress}/api/organizer/points-tables`,
         method: 'get',
       });
 
@@ -110,26 +110,6 @@ export const fetchSegmentStandings = createAsyncThunk(
       const response = await myAxios({
         url: `${serverExpress}/api/organizer/series/segment-scoring/${seriesId}/standings${query}`,
         method: 'get',
-      });
-
-      return response.data;
-    } catch (error) {
-      return handlerErrorAsyncThunk({ error, thunkAPI });
-    }
-  }
-);
-
-/**
- * Создание таблицы очков за место на сегменте.
- */
-export const fetchCreateSegmentPointsTable = createAsyncThunk(
-  'segmentPointsTables/post',
-  async (data, thunkAPI) => {
-    try {
-      const response = await myAxios({
-        url: `${serverExpress}/api/organizer/segment-points-tables`,
-        method: 'post',
-        data,
       });
 
       return response.data;
