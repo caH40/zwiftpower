@@ -1,3 +1,19 @@
+.header {
+  margin-bottom: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.dates {
+  margin: 4px 0 0;
+  color: var(--color-text-minor);
+  font-size: 14px;
+}
+
 .spacer__menu {
   text-align: right;
 }

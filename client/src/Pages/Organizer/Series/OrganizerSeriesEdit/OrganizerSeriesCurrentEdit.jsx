@@ -8,6 +8,7 @@ import {
 } from '../../../../redux/features/api/eventsSlice';
 import { fetchGetOneSeriesOrganizer } from '../../../../redux/features/api/series/fetchSeries';
 import MenuOrganizerSeries from '../../../../components/UI/Filters/MenuOrganizerSeries/MenuOrganizerSeries';
+import { getTimerLocal } from '../../../../utils/date-local';
 
 import styles from './OrganizerSeriesCurrentEdit.module.css';
 
@@ -34,6 +35,15 @@ export default function OrganizerSeriesCurrentEdit() {
 
   return (
     <section className={styles.wrapper}>
+      {seriesOne?._id && (
+        <header className={styles.header}>
+          <h2 className={styles.title}>{seriesOne.name}</h2>
+          <p className={styles.dates}>
+            {`${getTimerLocal(seriesOne.dateStart)} - ${getTimerLocal(seriesOne.dateEnd)}`}
+          </p>
+        </header>
+      )}
+
       <div className={styles.spacer__menu}>
         <MenuOrganizerSeries />
       </div>
