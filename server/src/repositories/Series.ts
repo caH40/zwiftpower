@@ -15,11 +15,13 @@ import { getOrThrow } from '../utils/getOrThrow.js';
 
 export type TSeriesCategoryChangeLog = {
   date?: number;
+  userId?: string;
   details?: {
     stageOrder?: number;
     profileId?: number;
     oldCategory?: string | null;
     value?: string | null;
+    reason?: string;
   };
 };
 
@@ -58,7 +60,7 @@ export class SeriesRepository {
         'entity.id': seriesId,
         description: descriptionLogsAdmins.modifySeriesResultCategory,
       },
-      { date: true, details: true }
+      { date: true, userId: true, details: true }
     )
       .sort({ date: 1, _id: 1 })
       .lean<TSeriesCategoryChangeLog[]>();

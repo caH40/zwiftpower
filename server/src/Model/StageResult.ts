@@ -49,6 +49,8 @@ const stageResultSchema = new Schema<IStageResult>(
     },
     modifiedCategory: {
       value: { type: String },
+      previousCategory: { type: String },
+      stageOrder: { type: Number },
       moderator: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
       modifiedAt: { type: Date },
       reason: { type: String },

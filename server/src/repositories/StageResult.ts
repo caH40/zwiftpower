@@ -12,10 +12,17 @@ export class StageResultRepository {
    */
   async getZwiftIdAndStageOrder(
     id: string
-  ): Promise<{ order: number; profileId: number } | null> {
+  ): Promise<{
+    order: number;
+    profileId: number;
+    category: TRaceSeriesCategories | null;
+    categoryInRace: TRaceSeriesCategories | null;
+  } | null> {
     return await StageResultModel.findById(id, {
       order: 1,
       profileId: 1,
+      category: 1,
+      categoryInRace: 1,
       _id: 0,
     }).lean();
   }
@@ -27,13 +34,66 @@ export class StageResultRepository {
   async getIdAndStageOrderFromSeries(
     zwiftId: number,
     seriesId: string
-  ): Promise<{ _id: Types.ObjectId; order: number }[]> {
+  ): Promise<
+    {
+      _id: Types.ObjectId;
+      order: number;
+      category: TRaceSeriesCategories | null;
+      categoryInRace: TRaceSeriesCategories | null;
+      modifiedCategory?: {
+        previousCategory?: TRaceSeriesCategories | null;
+        stageOrder?: number;
+      };
+    }[]
+  > {
     return await StageResultModel.find(
       { profileId: zwiftId, series: seriesId },
-      { _id: true, order: true }
+      {
+        _id: true,
+        order: true,
+        category: true,
+        categoryInRace: true,
+        'modifiedCategory.previousCategory': true,
+        'modifiedCategory.stageOrder': true,
+      }
     )
       .sort({ order: 1 })
       .lean();
+  }
+
+  /**
+   * Категории результатов райдеров на предыдущих этапах серии.
+   * Для каждого райдера берётся ближайший предшествующий этап с результатом.
+   */
+  async getPreviousStageCategories(
+    seriesId: string,
+    stageOrder: number,
+    profileIds: number[]
+  ): Promise<Map<number, TRaceSeriesCategories | null>> {
+    if (!profileIds.length) {
+      return new Map();
+    }
+
+    const results = await StageResultModel.find(
+      {
+        series: seriesId,
+        profileId: { $in: profileIds },
+        order: { $lt: stageOrder },
+      },
+      { profileId: true, order: true, category: true }
+    )
+      .sort({ profileId: 1, order: -1 })
+      .lean();
+
+    const categories = new Map<number, TRaceSeriesCategories | null>();
+
+    for (const result of results) {
+      if (!categories.has(result.profileId)) {
+        categories.set(result.profileId, result.category);
+      }
+    }
+
+    return categories;
   }
 
   /**
@@ -44,10 +104,13 @@ export class StageResultRepository {
     resultIds: string[],
     modifiedCategory: {
       value: TRaceSeriesCategories | null;
+      previousCategory?: TRaceSeriesCategories | null;
+      stageOrder?: number;
       moderator: string | undefined;
       modifiedAt: Date;
       reason: string;
-    }
+    },
+    categoryInRace?: TRaceSeriesCategories | null
   ): Promise<void> {
     const query: FilterQuery<TStageResult> = {
       _id: { $in: resultIds },
@@ -56,6 +119,7 @@ export class StageResultRepository {
     const updateQuery: UpdateQuery<TStageResult> = {
       $set: {
         category: modifiedCategory.value,
+        ...(categoryInRace !== undefined ? { categoryInRace } : {}),
         modifiedCategory,
         excludedFromGC: false,
       },
@@ -86,8 +150,14 @@ export class StageResultRepository {
       resultId: string;
       category: TRaceSeriesCategories | null;
       excludedFromGC: boolean;
-      modifiedCategoryValue?: TRaceSeriesCategories | null;
-      hasModifiedCategory: boolean;
+      modifiedCategory?: {
+        value: TRaceSeriesCategories | null;
+        previousCategory?: TRaceSeriesCategories | null;
+        stageOrder?: number;
+        moderator?: Types.ObjectId;
+        modifiedAt: Date;
+        reason?: string;
+      } | null;
     }[]
   ): Promise<void> {
     if (!updates.length) {
@@ -95,20 +165,27 @@ export class StageResultRepository {
     }
 
     await StageResultModel.bulkWrite(
-      updates.map((update) => ({
-        updateOne: {
-          filter: { _id: update.resultId },
-          update: {
-            $set: {
-              category: update.category,
-              excludedFromGC: update.excludedFromGC,
-              ...(update.hasModifiedCategory
-                ? { 'modifiedCategory.value': update.modifiedCategoryValue }
-                : {}),
-            },
+      updates.map((update) => {
+        const updateQuery: UpdateQuery<TStageResult> = {
+          $set: {
+            category: update.category,
+            excludedFromGC: update.excludedFromGC,
+            ...(update.modifiedCategory
+              ? { modifiedCategory: update.modifiedCategory }
+              : {}),
           },
-        },
-      }))
+          ...(update.modifiedCategory === null
+            ? { $unset: { modifiedCategory: 1 } }
+            : {}),
+        };
+
+        return {
+          updateOne: {
+            filter: { _id: update.resultId },
+            update: updateQuery,
+          },
+        };
+      })
     );
   }
 

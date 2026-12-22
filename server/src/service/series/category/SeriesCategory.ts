@@ -165,7 +165,10 @@ export class SeriesCategoryService {
 
       // Если нет категории, то райдер проехал свой первый этап в серии.
       if (!prevCategory) {
-        const r = this.assignCategoryFromFirstStage(result, series.categoriesWithRange);
+        const r = this.assignCategoryFromFirstRiderStage(
+          result,
+          series.categoriesWithRange
+        );
         resultsWithCategories.push(r);
       } else {
         const r = await this.assignCategory(result, prevCategory, series.categoriesWithRange);
@@ -192,11 +195,9 @@ export class SeriesCategoryService {
       // return result
     }
 
-    // FIXME:
-    // Если группа в которой выступал райдер не соответствует категории из прошлого заезда categoryInRace
-    // Тогда сделать автоматическое изменение категории.
-    // Сделать настройку для серии: изменять автоматически категории райдера в этапах, при изменении
-    // группы (например на прошлом этапе был С, в этом проехал в B)
+    // Серийная категория текущего этапа равна категории предыдущего этапа.
+    // Группа из события (activityData.subgroupLabel) используется только
+    // для определения начальной категории на первом этапе райдера в серии.
     result.categoryInRace = prevCategory;
     result.category = prevCategory;
 
@@ -206,7 +207,7 @@ export class SeriesCategoryService {
   /**
    * Расчет и присвоение категорий, если это первый этап для райдера в серии заездов (туре).
    */
-  private assignCategoryFromFirstStage(
+  private assignCategoryFromFirstRiderStage(
     stageResult: TStageResult,
     categoriesWithRange?: TCategoriesWithRange[]
   ): TStageResult {

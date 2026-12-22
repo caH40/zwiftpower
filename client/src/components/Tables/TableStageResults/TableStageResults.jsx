@@ -94,6 +94,11 @@ function TableStageResults({
             const profile = result.profileData;
 
             const isAbsolute = filterCategory.name === 'All';
+            const hasPreviousStageCategory =
+              modifiedCategory?.previousCategory !== undefined;
+            const previousCategory = modifiedCategory?.previousCategory;
+            const hasCategoryChange =
+              hasPreviousStageCategory && previousCategory !== category;
 
             return (
               <tr
@@ -219,13 +224,23 @@ function TableStageResults({
                 <td>
                   <div className={styles.othersContainer}>
                     {/* Изменение категории райдера */}
-                    {category !== categoryInRace ? (
+                    {hasCategoryChange ? (
                       <CategoryChangeBox
-                        PrevCategory={
-                          <CategoryBox showLabel={true} label={categoryInRace} circle={true} />
+                        PreviousStageCategory={
+                          <CategoryBox
+                            showLabel={true}
+                            label={previousCategory}
+                            circle={true}
+                            tooltipPrefix="Прошлый этап"
+                          />
                         }
                         Category={
-                          <CategoryBox showLabel={true} label={category} circle={true} />
+                          <CategoryBox
+                            showLabel={true}
+                            label={category}
+                            circle={true}
+                            tooltipPrefix="Установленная категория"
+                          />
                         }
                         modifiedCategory={modifiedCategory}
                       />

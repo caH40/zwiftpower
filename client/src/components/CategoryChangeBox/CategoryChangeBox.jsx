@@ -3,12 +3,16 @@ import MyTooltip from '../../HOC/MyTooltip';
 import styles from './CategoryChangeBox.module.css';
 
 /**
- * Отображает переход из PrevCategory в Category.
+ * Отображает перевод категории райдера: с прошлого этапа на новую категорию.
  */
-export default function CategoryChangeBox({ PrevCategory, Category, modifiedCategory }) {
+export default function CategoryChangeBox({
+  PreviousStageCategory,
+  Category,
+  modifiedCategory,
+}) {
   return (
     <div className={styles.wrapper}>
-      <div className={styles.prev}>{PrevCategory}</div>
+      <div className={styles.prev}>{PreviousStageCategory}</div>
 
       <MyTooltip tooltip={modifiedCategory?.reason}>
         <div className={styles.circlesContainer}>

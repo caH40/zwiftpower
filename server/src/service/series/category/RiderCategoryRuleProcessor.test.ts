@@ -29,11 +29,16 @@ const createProcessor = () =>
 describe('RiderCategoryRuleProcessor', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getZwiftIdAndStageOrder.mockResolvedValue({ profileId: 777, order: 2 });
+    mocks.getZwiftIdAndStageOrder.mockResolvedValue({
+      profileId: 777,
+      order: 2,
+      category: 'A',
+      categoryInRace: 'BPlus',
+    });
     mocks.getIdAndStageOrderFromSeries.mockResolvedValue([
-      { _id: 'r1', order: 1 },
-      { _id: 'r2', order: 2 },
-      { _id: 'r3', order: 3 },
+      { _id: 'r1', order: 1, category: 'BPlus', categoryInRace: 'E' },
+      { _id: 'r2', order: 2, category: 'A', categoryInRace: 'BPlus' },
+      { _id: 'r3', order: 3, category: 'A', categoryInRace: 'BPlus' },
     ]);
   });
 
@@ -41,31 +46,55 @@ describe('RiderCategoryRuleProcessor', () => {
     await createProcessor().execute('stepChange');
 
     expect(mocks.getIdAndStageOrderFromSeries).toHaveBeenCalledWith(777, 'series-1');
-    expect(mocks.changeRiderCategoryInStages).toHaveBeenCalledTimes(1);
-    expect(mocks.changeRiderCategoryInStages).toHaveBeenCalledWith(
-      ['r2', 'r3'],
+    expect(mocks.changeRiderCategoryInStages).toHaveBeenCalledTimes(2);
+    expect(mocks.changeRiderCategoryInStages).toHaveBeenNthCalledWith(
+      1,
+      ['r2'],
       expect.objectContaining({
         value: 'B',
+        previousCategory: 'BPlus',
+        stageOrder: 2,
         moderator: 'moderator-1',
         reason: 'Решение модератора',
-      })
+      }),
+      'BPlus'
+    );
+    expect(mocks.changeRiderCategoryInStages).toHaveBeenNthCalledWith(
+      2,
+      ['r3'],
+      expect.objectContaining({ value: 'B', previousCategory: 'BPlus' }),
+      'B'
     );
     expect(mocks.setExcludedFromGC).toHaveBeenCalledTimes(1);
     expect(mocks.setExcludedFromGC).toHaveBeenCalledWith(['r1'], true);
   });
 
   it('stepChange: на первом этапе райдера предыдущих результатов нет', async () => {
-    mocks.getZwiftIdAndStageOrder.mockResolvedValue({ profileId: 777, order: 1 });
+    mocks.getZwiftIdAndStageOrder.mockResolvedValue({
+      profileId: 777,
+      order: 1,
+      category: 'BPlus',
+      categoryInRace: 'E',
+    });
     mocks.getIdAndStageOrderFromSeries.mockResolvedValue([
-      { _id: 'r1', order: 1 },
-      { _id: 'r2', order: 2 },
+      { _id: 'r1', order: 1, category: 'BPlus', categoryInRace: 'E' },
+      { _id: 'r2', order: 2, category: 'A', categoryInRace: 'BPlus' },
     ]);
 
     await createProcessor().execute('stepChange');
 
-    expect(mocks.changeRiderCategoryInStages).toHaveBeenCalledWith(
-      ['r1', 'r2'],
-      expect.any(Object)
+    expect(mocks.changeRiderCategoryInStages).toHaveBeenCalledTimes(2);
+    expect(mocks.changeRiderCategoryInStages).toHaveBeenNthCalledWith(
+      1,
+      ['r1'],
+      expect.objectContaining({ previousCategory: 'E', stageOrder: 1 }),
+      'E'
+    );
+    expect(mocks.changeRiderCategoryInStages).toHaveBeenNthCalledWith(
+      2,
+      ['r2'],
+      expect.objectContaining({ value: 'B', previousCategory: 'E' }),
+      'B'
     );
     expect(mocks.setExcludedFromGC).not.toHaveBeenCalled();
   });
@@ -77,7 +106,65 @@ describe('RiderCategoryRuleProcessor', () => {
     expect(mocks.changeRiderCategoryInStages).toHaveBeenCalledTimes(1);
     expect(mocks.changeRiderCategoryInStages).toHaveBeenCalledWith(
       ['r1', 'r2', 'r3'],
-      expect.objectContaining({ value: 'B' })
+      expect.objectContaining({ value: 'B', previousCategory: 'BPlus', stageOrder: 2 })
+    );
+    expect(mocks.setExcludedFromGC).not.toHaveBeenCalled();
+  });
+
+  it('stepChange: повторное изменение на том же этапе сохраняет категорию прошлого этапа', async () => {
+    mocks.getIdAndStageOrderFromSeries.mockResolvedValue([
+      { _id: 'r1', order: 1, category: 'BPlus', categoryInRace: 'E' },
+      {
+        _id: 'r2',
+        order: 2,
+        category: 'A',
+        categoryInRace: 'BPlus',
+        modifiedCategory: { previousCategory: 'BPlus', stageOrder: 2 },
+      },
+      { _id: 'r3', order: 3, category: 'A', categoryInRace: 'BPlus' },
+    ]);
+
+    await createProcessor().execute('stepChange');
+
+    expect(mocks.changeRiderCategoryInStages).toHaveBeenNthCalledWith(
+      1,
+      ['r2'],
+      expect.objectContaining({ previousCategory: 'BPlus', stageOrder: 2 }),
+      'BPlus'
+    );
+    expect(mocks.changeRiderCategoryInStages).toHaveBeenNthCalledWith(
+      2,
+      ['r3'],
+      expect.objectContaining({ value: 'B' }),
+      'B'
+    );
+  });
+
+  it('stepChange: райдер начал серию с 3-го этапа — берётся категория в заезде', async () => {
+    mocks.getZwiftIdAndStageOrder.mockResolvedValue({
+      profileId: 777,
+      order: 3,
+      category: 'E',
+      categoryInRace: 'E',
+    });
+    mocks.getIdAndStageOrderFromSeries.mockResolvedValue([
+      { _id: 'r3', order: 3, category: 'E', categoryInRace: 'E' },
+      { _id: 'r4', order: 4, category: 'E', categoryInRace: 'E' },
+    ]);
+
+    await createProcessor().execute('stepChange');
+
+    expect(mocks.changeRiderCategoryInStages).toHaveBeenNthCalledWith(
+      1,
+      ['r3'],
+      expect.objectContaining({ previousCategory: 'E', stageOrder: 3 }),
+      'E'
+    );
+    expect(mocks.changeRiderCategoryInStages).toHaveBeenNthCalledWith(
+      2,
+      ['r4'],
+      expect.objectContaining({ value: 'B', previousCategory: 'E' }),
+      'B'
     );
     expect(mocks.setExcludedFromGC).not.toHaveBeenCalled();
   });

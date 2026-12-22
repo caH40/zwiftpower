@@ -35,6 +35,15 @@ vi.mock('../SeriesGCManager.js', () => ({
 import { TStageResult } from '../../../types/model.interface.js';
 import { SeriesCategoryRuleRecalculationService } from './SeriesCategoryRuleRecalculation.js';
 
+const firstDate = new Date('2026-01-01T00:00:00Z');
+const secondDate = new Date('2026-01-02T00:00:00Z');
+
+const getStepChangeReason = (stageOrder: number) =>
+  `Категория райдера была изменена на этапе №${stageOrder}. Согласно правилам серии, с текущего этапа результаты учитываются в ГК, предыдущие результаты не учитываются в ГК.`;
+
+const getRecalculationAllReason = (stageOrder: number) =>
+  `Категория райдера была изменена на этапе №${stageOrder}. Согласно правилам серии, обновление категории распространено на все завершённые этапы.`;
+
 const createResult = ({
   id,
   order,
@@ -60,7 +69,7 @@ const createResult = ({
     modifiedCategory: modifiedCategory
       ? {
           value: category,
-          modifiedAt: new Date('2026-01-01T00:00:00Z'),
+          modifiedAt: firstDate,
           ...(modifiedCategoryReason ? { reason: modifiedCategoryReason } : {}),
         }
       : null,
@@ -79,7 +88,7 @@ describe('SeriesCategoryRuleRecalculationService', () => {
     ]);
     mocks.getCategoryChangeLogs.mockResolvedValue([
       {
-        date: 1,
+        date: firstDate.getTime(),
         details: {
           profileId: 777,
           stageOrder: 2,
@@ -98,22 +107,31 @@ describe('SeriesCategoryRuleRecalculationService', () => {
         resultId: 'r1',
         category: 'B',
         excludedFromGC: true,
-        modifiedCategoryValue: 'B',
-        hasModifiedCategory: true,
+        modifiedCategory: null,
       },
       {
         resultId: 'r2',
         category: 'A',
         excludedFromGC: false,
-        modifiedCategoryValue: 'A',
-        hasModifiedCategory: true,
+        modifiedCategory: {
+          value: 'A',
+          previousCategory: 'B',
+          stageOrder: 2,
+          modifiedAt: firstDate,
+          reason: getStepChangeReason(2),
+        },
       },
       {
         resultId: 'r3',
         category: 'A',
         excludedFromGC: false,
-        modifiedCategoryValue: 'A',
-        hasModifiedCategory: true,
+        modifiedCategory: {
+          value: 'A',
+          previousCategory: 'B',
+          stageOrder: 2,
+          modifiedAt: firstDate,
+          reason: getStepChangeReason(2),
+        },
       },
     ]);
     expect(mocks.clearExcludedFromGCForSeries).not.toHaveBeenCalled();
@@ -129,22 +147,37 @@ describe('SeriesCategoryRuleRecalculationService', () => {
         resultId: 'r1',
         category: 'A',
         excludedFromGC: false,
-        modifiedCategoryValue: 'A',
-        hasModifiedCategory: true,
+        modifiedCategory: {
+          value: 'A',
+          previousCategory: 'B',
+          stageOrder: 2,
+          modifiedAt: firstDate,
+          reason: getRecalculationAllReason(2),
+        },
       },
       {
         resultId: 'r2',
         category: 'A',
         excludedFromGC: false,
-        modifiedCategoryValue: 'A',
-        hasModifiedCategory: true,
+        modifiedCategory: {
+          value: 'A',
+          previousCategory: 'B',
+          stageOrder: 2,
+          modifiedAt: firstDate,
+          reason: getRecalculationAllReason(2),
+        },
       },
       {
         resultId: 'r3',
         category: 'A',
         excludedFromGC: false,
-        modifiedCategoryValue: 'A',
-        hasModifiedCategory: true,
+        modifiedCategory: {
+          value: 'A',
+          previousCategory: 'B',
+          stageOrder: 2,
+          modifiedAt: firstDate,
+          reason: getRecalculationAllReason(2),
+        },
       },
     ]);
     expect(mocks.clearExcludedFromGCForSeries).toHaveBeenCalledWith('series-1');
@@ -152,7 +185,152 @@ describe('SeriesCategoryRuleRecalculationService', () => {
     expect(mocks.gcUpdate).toHaveBeenCalledTimes(1);
   });
 
-  it('stepChange: при нескольких изменениях сохраняет категории по этапам', async () => {
+  it('stepChange: сохраняет метаданные перевода для каждого этапа', async () => {
+    mocks.getAllStageResultsBySeriesId.mockResolvedValue([
+      createResult({ id: 'r1', order: 1, category: 'B+' }),
+      createResult({ id: 'r2', order: 2, category: 'A' }),
+    ]);
+    mocks.getCategoryChangeLogs.mockResolvedValue([
+      {
+        date: firstDate.getTime(),
+        details: { profileId: 777, stageOrder: 1, oldCategory: 'E', value: 'B+' },
+      },
+      {
+        date: secondDate.getTime(),
+        details: { profileId: 777, stageOrder: 2, oldCategory: 'B+', value: 'A' },
+      },
+    ]);
+
+    await createRecalculation().recalculate({ rule: 'stepChange' });
+
+    expect(mocks.applyCategoryRuleUpdates).toHaveBeenCalledWith([
+      {
+        resultId: 'r1',
+        category: 'B+',
+        excludedFromGC: true,
+        modifiedCategory: {
+          value: 'B+',
+          previousCategory: 'E',
+          stageOrder: 1,
+          modifiedAt: firstDate,
+          reason: getStepChangeReason(1),
+        },
+      },
+      {
+        resultId: 'r2',
+        category: 'A',
+        excludedFromGC: false,
+        modifiedCategory: {
+          value: 'A',
+          previousCategory: 'B+',
+          stageOrder: 2,
+          modifiedAt: secondDate,
+          reason: getStepChangeReason(2),
+        },
+      },
+    ]);
+  });
+
+  it('recalculationAll: применяет метаданные последнего перевода ко всем этапам', async () => {
+    mocks.getAllStageResultsBySeriesId.mockResolvedValue([
+      createResult({ id: 'r1', order: 1, category: 'B+' }),
+      createResult({ id: 'r2', order: 2, category: 'A' }),
+    ]);
+    mocks.getCategoryChangeLogs.mockResolvedValue([
+      {
+        date: firstDate.getTime(),
+        details: { profileId: 777, stageOrder: 1, oldCategory: 'E', value: 'B+' },
+      },
+      {
+        date: secondDate.getTime(),
+        details: { profileId: 777, stageOrder: 2, oldCategory: 'B+', value: 'A' },
+      },
+    ]);
+
+    await createRecalculation().recalculate({ rule: 'recalculationAll' });
+
+    expect(mocks.applyCategoryRuleUpdates).toHaveBeenCalledWith([
+      {
+        resultId: 'r1',
+        category: 'A',
+        excludedFromGC: false,
+        modifiedCategory: {
+          value: 'A',
+          previousCategory: 'B+',
+          stageOrder: 2,
+          modifiedAt: secondDate,
+          reason: getRecalculationAllReason(2),
+        },
+      },
+      {
+        resultId: 'r2',
+        category: 'A',
+        excludedFromGC: false,
+        modifiedCategory: {
+          value: 'A',
+          previousCategory: 'B+',
+          stageOrder: 2,
+          modifiedAt: secondDate,
+          reason: getRecalculationAllReason(2),
+        },
+      },
+    ]);
+  });
+
+  it('stepChange: несколько изменений на одном этапе дают один перевод с категорией прошлого этапа', async () => {
+    mocks.getAllStageResultsBySeriesId.mockResolvedValue([
+      createResult({ id: 'r1', order: 1, category: 'B+' }),
+      createResult({ id: 'r2', order: 2, category: 'A+' }),
+      createResult({ id: 'r3', order: 3, category: 'A+' }),
+    ]);
+    mocks.getCategoryChangeLogs.mockResolvedValue([
+      {
+        date: firstDate.getTime(),
+        details: { profileId: 777, stageOrder: 2, oldCategory: 'B+', value: 'A' },
+      },
+      {
+        date: secondDate.getTime(),
+        details: { profileId: 777, stageOrder: 2, oldCategory: 'A', value: 'A+' },
+      },
+    ]);
+
+    await createRecalculation().recalculate({ rule: 'stepChange' });
+
+    expect(mocks.applyCategoryRuleUpdates).toHaveBeenCalledWith([
+      {
+        resultId: 'r1',
+        category: 'B+',
+        excludedFromGC: true,
+        modifiedCategory: null,
+      },
+      {
+        resultId: 'r2',
+        category: 'A+',
+        excludedFromGC: false,
+        modifiedCategory: {
+          value: 'A+',
+          previousCategory: 'B+',
+          stageOrder: 2,
+          modifiedAt: secondDate,
+          reason: getStepChangeReason(2),
+        },
+      },
+      {
+        resultId: 'r3',
+        category: 'A+',
+        excludedFromGC: false,
+        modifiedCategory: {
+          value: 'A+',
+          previousCategory: 'B+',
+          stageOrder: 2,
+          modifiedAt: secondDate,
+          reason: getStepChangeReason(2),
+        },
+      },
+    ]);
+  });
+
+  it('stepChange: при нескольких изменениях сохраняет категории и метаданные по этапам', async () => {
     mocks.getAllStageResultsBySeriesId.mockResolvedValue([
       createResult({ id: 'r1', order: 1, category: 'B' }),
       createResult({ id: 'r2', order: 2, category: 'A' }),
@@ -161,11 +339,11 @@ describe('SeriesCategoryRuleRecalculationService', () => {
     ]);
     mocks.getCategoryChangeLogs.mockResolvedValue([
       {
-        date: 1,
+        date: firstDate.getTime(),
         details: { profileId: 777, stageOrder: 2, oldCategory: 'B', value: 'A' },
       },
       {
-        date: 2,
+        date: secondDate.getTime(),
         details: { profileId: 777, stageOrder: 4, oldCategory: 'A', value: 'C' },
       },
     ]);
@@ -177,29 +355,43 @@ describe('SeriesCategoryRuleRecalculationService', () => {
         resultId: 'r1',
         category: 'B',
         excludedFromGC: true,
-        modifiedCategoryValue: 'B',
-        hasModifiedCategory: true,
+        modifiedCategory: null,
       },
       {
         resultId: 'r2',
         category: 'A',
         excludedFromGC: true,
-        modifiedCategoryValue: 'A',
-        hasModifiedCategory: true,
+        modifiedCategory: {
+          value: 'A',
+          previousCategory: 'B',
+          stageOrder: 2,
+          modifiedAt: firstDate,
+          reason: getStepChangeReason(2),
+        },
       },
       {
         resultId: 'r3',
         category: 'A',
         excludedFromGC: true,
-        modifiedCategoryValue: 'A',
-        hasModifiedCategory: true,
+        modifiedCategory: {
+          value: 'A',
+          previousCategory: 'B',
+          stageOrder: 2,
+          modifiedAt: firstDate,
+          reason: getStepChangeReason(2),
+        },
       },
       {
         resultId: 'r4',
         category: 'C',
         excludedFromGC: false,
-        modifiedCategoryValue: 'C',
-        hasModifiedCategory: true,
+        modifiedCategory: {
+          value: 'C',
+          previousCategory: 'A',
+          stageOrder: 4,
+          modifiedAt: secondDate,
+          reason: getStepChangeReason(4),
+        },
       },
     ]);
   });
@@ -240,22 +432,29 @@ describe('SeriesCategoryRuleRecalculationService', () => {
         resultId: 'r1',
         category: 'B',
         excludedFromGC: true,
-        modifiedCategoryValue: 'B',
-        hasModifiedCategory: true,
+        modifiedCategory: null,
       },
       {
         resultId: 'r2',
         category: 'A',
         excludedFromGC: false,
-        modifiedCategoryValue: 'A',
-        hasModifiedCategory: true,
+        modifiedCategory: {
+          value: 'A',
+          stageOrder: 2,
+          modifiedAt: firstDate,
+          reason: 'Категория райдера была изменена на этапе №2.',
+        },
       },
       {
         resultId: 'r3',
         category: 'A',
         excludedFromGC: false,
-        modifiedCategoryValue: 'A',
-        hasModifiedCategory: true,
+        modifiedCategory: {
+          value: 'A',
+          stageOrder: 2,
+          modifiedAt: firstDate,
+          reason: 'Категория райдера была изменена на этапе №2.',
+        },
       },
     ]);
   });

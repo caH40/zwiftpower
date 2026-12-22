@@ -1,3 +1,5 @@
+import mongoose, { Types } from 'mongoose';
+
 import { SeriesRepository, TSeriesCategoryChangeLog } from '../../../repositories/Series.js';
 import { StageResultRepository } from '../../../repositories/StageResult.js';
 import { SeriesGCManager } from '../SeriesGCManager.js';
@@ -11,14 +13,23 @@ type TCategoryUpdate = {
   resultId: string;
   category: TRaceSeriesCategories | null;
   excludedFromGC: boolean;
-  modifiedCategoryValue?: TRaceSeriesCategories | null;
-  hasModifiedCategory: boolean;
+  modifiedCategory?: {
+    value: TRaceSeriesCategories | null;
+    previousCategory?: TRaceSeriesCategories | null;
+    stageOrder?: number;
+    moderator?: Types.ObjectId;
+    modifiedAt: Date;
+    reason?: string;
+  } | null;
 };
 
 type TCategoryChangeEvent = {
   stageOrder: number;
   oldCategory: TRaceSeriesCategories | null;
   value: TRaceSeriesCategories | null;
+  modifiedAt: Date;
+  moderator?: string;
+  reason?: string;
 };
 
 /**
@@ -133,6 +144,9 @@ export class SeriesCategoryRuleRecalculationService {
         stageOrder,
         oldCategory: (log.details?.oldCategory ?? null) as TRaceSeriesCategories | null,
         value: (log.details?.value ?? null) as TRaceSeriesCategories | null,
+        modifiedAt: new Date(log.date ?? 0),
+        moderator: log.userId ? String(log.userId) : undefined,
+        reason: log.details?.reason,
       });
       eventsByProfile.set(profileId, events);
     }
@@ -149,19 +163,23 @@ export class SeriesCategoryRuleRecalculationService {
     events: TCategoryChangeEvent[];
     results: TStageResult[];
   }): TCategoryUpdate[] {
-    const latestEvent = events[events.length - 1];
+    const collapsedEvents = this.collapseStageEvents(events);
+    const latestEvent = collapsedEvents[collapsedEvents.length - 1];
     const baseCategory = events[0].oldCategory;
 
     return results.map((result) => {
       let category: TRaceSeriesCategories | null = latestEvent.value;
       let excludedFromGC = false;
+      let selectedEvent: TCategoryChangeEvent | null = latestEvent;
 
       if (rule === 'stepChange') {
         category = baseCategory;
+        selectedEvent = null;
 
-        for (const event of events) {
+        for (const event of collapsedEvents) {
           if (result.order >= event.stageOrder) {
             category = event.value;
+            selectedEvent = event;
           }
         }
 
@@ -172,8 +190,9 @@ export class SeriesCategoryRuleRecalculationService {
         resultId: String(result._id),
         category,
         excludedFromGC,
-        modifiedCategoryValue: category,
-        hasModifiedCategory: Boolean(result.modifiedCategory),
+        modifiedCategory: selectedEvent
+          ? this.createModifiedCategory({ event: selectedEvent, rule })
+          : null,
       };
     });
   }
@@ -199,6 +218,9 @@ export class SeriesCategoryRuleRecalculationService {
           new Date(a.modifiedCategory!.modifiedAt).getTime()
       )[0];
       const category = latestResult.modifiedCategory!.value;
+      const modifiedCategory = this.cloneModifiedCategory(
+        latestResult.modifiedCategory!
+      );
 
       for (const result of results) {
         if (!updates.has(String(result._id))) {
@@ -206,8 +228,7 @@ export class SeriesCategoryRuleRecalculationService {
             resultId: String(result._id),
             category,
             excludedFromGC: false,
-            modifiedCategoryValue: category,
-            hasModifiedCategory: Boolean(result.modifiedCategory),
+            modifiedCategory,
           });
         }
       }
@@ -250,6 +271,10 @@ export class SeriesCategoryRuleRecalculationService {
       previousRule === 'stepChange' ||
       (previousRule == null && results.some((result) => result.excludedFromGC));
     const newCategory = latestResult.modifiedCategory!.value;
+    const modifiedCategory = this.cloneModifiedCategory(
+      latestResult.modifiedCategory!,
+      stageOrder
+    );
 
     return results.map((result) => {
       const isPrevious = result.order < stageOrder;
@@ -263,10 +288,84 @@ export class SeriesCategoryRuleRecalculationService {
         resultId: String(result._id),
         category,
         excludedFromGC: isPrevious,
-        modifiedCategoryValue: category,
-        hasModifiedCategory: Boolean(result.modifiedCategory),
+        modifiedCategory: isPrevious ? null : modifiedCategory,
       };
     });
+  }
+
+  private createModifiedCategory({
+    event,
+    rule,
+  }: {
+    event: TCategoryChangeEvent;
+    rule: TRiderCategoryRuleType;
+  }) {
+    return {
+      value: event.value,
+      previousCategory: event.oldCategory,
+      stageOrder: event.stageOrder,
+      ...(event.moderator && mongoose.isValidObjectId(event.moderator)
+        ? { moderator: new Types.ObjectId(event.moderator) }
+        : {}),
+      modifiedAt: event.modifiedAt,
+      reason: event.reason?.trim() || this.getDefaultReason(rule, event.stageOrder),
+    };
+  }
+
+  private cloneModifiedCategory(
+    modifiedCategory: NonNullable<TStageResult['modifiedCategory']>,
+    stageOrder?: number
+  ) {
+    const resolvedStageOrder = stageOrder ?? modifiedCategory.stageOrder;
+
+    return {
+      value: modifiedCategory.value,
+      ...(modifiedCategory.previousCategory !== undefined
+        ? { previousCategory: modifiedCategory.previousCategory }
+        : {}),
+      ...(resolvedStageOrder !== undefined
+        ? { stageOrder: resolvedStageOrder }
+        : {}),
+      ...(modifiedCategory.moderator
+        ? { moderator: modifiedCategory.moderator }
+        : {}),
+      modifiedAt: modifiedCategory.modifiedAt,
+      reason: modifiedCategory.reason ?? '',
+    };
+  }
+
+  /**
+   * Оставляет по одному переводу на этап: предыдущую категорию берём у первого
+   * изменения на этапе, остальные данные — у последнего.
+   */
+  private collapseStageEvents(
+    events: TCategoryChangeEvent[]
+  ): TCategoryChangeEvent[] {
+    const eventsByStage = new Map<number, TCategoryChangeEvent>();
+
+    for (const event of events) {
+      const existing = eventsByStage.get(event.stageOrder);
+
+      eventsByStage.set(
+        event.stageOrder,
+        existing
+          ? {
+              ...event,
+              oldCategory: existing.oldCategory,
+            }
+          : event
+      );
+    }
+
+    return [...eventsByStage.values()].sort(
+      (a, b) => a.modifiedAt.getTime() - b.modifiedAt.getTime()
+    );
+  }
+
+  private getDefaultReason(rule: TRiderCategoryRuleType, stageOrder: number): string {
+    return rule === 'recalculationAll'
+      ? `Категория райдера была изменена на этапе №${stageOrder}. Согласно правилам серии, обновление категории распространено на все завершённые этапы.`
+      : `Категория райдера была изменена на этапе №${stageOrder}. Согласно правилам серии, с текущего этапа результаты учитываются в ГК, предыдущие результаты не учитываются в ГК.`;
   }
 
   private getStageOrderFromReason(reason?: string): number | null {

@@ -50,12 +50,15 @@ export class RiderCategoryRuleProcessor {
    * Изменить во всех результатах категорию на новую.
    */
   private handleRecalculationAll = async (): Promise<void> => {
-    const { results, modifiedStageOrder } = await this.getAllRiderResults();
+    const { results, modifiedStageOrder, previousCategory } =
+      await this.getAllRiderResults();
 
     const reason = `Категория райдера была изменена на этапе №${modifiedStageOrder}. Согласно правилам серии, обновление категории распространено на все завершённые этапы.`;
 
     const modifiedCategory = {
       value: this.dataForModifyCategory.value,
+      previousCategory: previousCategory ?? null,
+      stageOrder: modifiedStageOrder,
       moderator: this.dataForModifyCategory.moderator,
       modifiedAt: new Date(),
       reason: this.dataForModifyCategory.reason || reason,
@@ -73,10 +76,14 @@ export class RiderCategoryRuleProcessor {
    * Предыдущие этапы не меняются, их результаты исключаются из ГК, но остаются в командном рейтинге.
    */
   private handleStepChange = async (): Promise<void> => {
-    const { results, modifiedStageOrder } = await this.getAllRiderResults();
+    const { results, modifiedStageOrder, previousCategory } =
+      await this.getAllRiderResults();
 
-    const currentAndNextResultIds = results
-      .filter(({ stageOrder }) => stageOrder >= modifiedStageOrder)
+    const currentResultIds = results
+      .filter(({ stageOrder }) => stageOrder === modifiedStageOrder)
+      .map(({ id }) => id);
+    const nextResultIds = results
+      .filter(({ stageOrder }) => stageOrder > modifiedStageOrder)
       .map(({ id }) => id);
     const previousResultIds = results
       .filter(({ stageOrder }) => stageOrder < modifiedStageOrder)
@@ -86,17 +93,30 @@ export class RiderCategoryRuleProcessor {
 
     const modifiedCategory = {
       value: this.dataForModifyCategory.value,
+      previousCategory: previousCategory ?? null,
+      stageOrder: modifiedStageOrder,
       moderator: this.dataForModifyCategory.moderator,
       modifiedAt: new Date(),
       reason: this.dataForModifyCategory.reason || reason,
     };
 
-    // Текущий и последующие этапы: новая категория; такие результаты снова учитываются в ГК.
+    // Текущий этап: новая категория для классификации, но в заезде райдер выступал
+    // в категории предыдущего этапа.
+    // Последующие этапы: райдер будет классифицирован по новой категории.
     // Очки и места в протоколах этапов не пересчитываются.
-    if (currentAndNextResultIds.length) {
+    if (currentResultIds.length) {
       await this.stageResultRepository.changeRiderCategoryInStages(
-        currentAndNextResultIds,
-        modifiedCategory
+        currentResultIds,
+        modifiedCategory,
+        previousCategory ?? null
+      );
+    }
+
+    if (nextResultIds.length) {
+      await this.stageResultRepository.changeRiderCategoryInStages(
+        nextResultIds,
+        modifiedCategory,
+        this.dataForModifyCategory.value
       );
     }
 
@@ -114,6 +134,7 @@ export class RiderCategoryRuleProcessor {
   public async getAllRiderResults(): Promise<{
     results: { id: string; stageOrder: number }[];
     modifiedStageOrder: number;
+    previousCategory: TRaceSeriesCategories | null;
   }> {
     const stageResultId = this.dataForModifyCategory.stageResultId;
 
@@ -136,6 +157,25 @@ export class RiderCategoryRuleProcessor {
       stageOrder: order,
     }));
 
-    return { results, modifiedStageOrder: resultDB.order };
+    const sameStageResult = resultsDB.find(
+      ({ order, modifiedCategory }) =>
+        order === resultDB.order && modifiedCategory?.stageOrder === resultDB.order
+    );
+    const previousStageResult = resultsDB
+      .filter(({ order }) => order < resultDB.order)
+      .sort((a, b) => b.order - a.order)[0];
+    const previousCategory =
+      sameStageResult?.modifiedCategory?.previousCategory !== undefined
+        ? sameStageResult.modifiedCategory.previousCategory
+        : (previousStageResult?.category ??
+          resultDB.categoryInRace ??
+          resultDB.category ??
+          null);
+
+    return {
+      results,
+      modifiedStageOrder: resultDB.order,
+      previousCategory,
+    };
   }
 }

@@ -225,6 +225,8 @@ export type TEventForMailingPreviewDB = Pick<
 export type GetStageResultDB = Omit<TStageResult, 'modifiedCategory' | 'timePenalty'> & {
   modifiedCategory: {
     value: TRaceSeriesCategories | null;
+    previousCategory?: TRaceSeriesCategories | null;
+    stageOrder?: number;
     moderator?: { username: string };
     modifiedAt: Date;
     reason?: string;

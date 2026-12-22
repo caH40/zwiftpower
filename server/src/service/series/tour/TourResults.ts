@@ -8,6 +8,7 @@ import { GetStageResultDB } from '../../../types/mongodb-response.types.js';
 import { StageResultRepository } from '../../../repositories/StageResult.js';
 import { addTeamAppearance } from '../../preparation/teamAppearance.js';
 import { SeriesTimePenalty } from '../edit-result/SeriesTimePenalty.js';
+import { SeriesCategoryHistory } from '../category/SeriesCategoryHistory.js';
 
 /**
  * Класс работы с результатами Тура TSeriesType = 'tour' для запросов от пользователей
@@ -15,6 +16,7 @@ import { SeriesTimePenalty } from '../edit-result/SeriesTimePenalty.js';
  */
 export class TourResults extends HandlerSeries {
   private stageResultRepository = new StageResultRepository();
+  private categoryHistory = new SeriesCategoryHistory();
   constructor(public seriesId: string) {
     super(seriesId); // Вызов конструктора базового класса.
   }
@@ -34,12 +36,19 @@ export class TourResults extends HandlerSeries {
 
     const seriesDB = await NSeriesModel.findOne(
       { _id: this.seriesId },
-      { stages: true }
+      { stages: true, riderCategoryRule: true }
     ).lean();
 
     const resultsUpdatedAt = seriesDB!.stages.find(
       (s) => s.order === stageOrder
     )?.resultsUpdatedAt;
+
+    await this.categoryHistory.fillPreviousCategory({
+      seriesId: this.seriesId,
+      stageOrder,
+      rule: seriesDB?.riderCategoryRule,
+      results: resultsDB,
+    });
 
     // Добавление данных стилизации иконки команды в результаты.
     const resultsWithTeamAppearance = await addTeamAppearance(resultsDB);

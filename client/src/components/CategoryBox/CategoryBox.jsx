@@ -7,7 +7,14 @@ import styles from './CategoryBox.module.css';
 
 const cx = cn.bind(styles);
 
-function CategoryBox({ label = '', showLabel, quantityRiders = '', circle, full }) {
+function CategoryBox({
+  label = '',
+  showLabel,
+  quantityRiders = '',
+  circle,
+  full,
+  tooltipPrefix = 'Категория',
+}) {
   // Изменение названия для группы А+
   let labelCurrent = plusCategories[label] ?? label;
   labelCurrent = label === null ? '?' : labelCurrent;
@@ -19,7 +26,8 @@ function CategoryBox({ label = '', showLabel, quantityRiders = '', circle, full 
   const registered = circle ? '' : `. Зарегистрировалось: ${quantityRiders}`;
   const finished = `Финишировало: ${quantityRiders}`;
   // если label:T то подсказка - финишный блок с соответствующим описанием
-  const tooltip = labelCurrent === 'T' ? finished : `Категория: ${labelCurrent}${registered}`;
+  const tooltip =
+    labelCurrent === 'T' ? finished : `${tooltipPrefix}: ${labelCurrent}${registered}`;
 
   return (
     <MyTooltip tooltip={tooltip}>

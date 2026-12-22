@@ -861,10 +861,12 @@ export type TStageResult = {
   };
   gapsInCategories: TGapsInCategories; // Финишные гэпы для категорий и для абсолюта.
   category: TRaceSeriesCategories | null; // Категория на этапе по которой идет классификация. null - не определена категория в случае собственных категорий в серии, а расчет не подходит под эти категории.
-  categoryInRace: TRaceSeriesCategories | null; // Категория в которой участвовал на этапе. null - первый заезд.
+  categoryInRace: TRaceSeriesCategories | null; // Серийная категория, с которой начинался этап. Группа из события (A-E) хранится в activityData.subgroupLabel.
   finishersCount: TFinishersCount;
   modifiedCategory?: {
     value: TRaceSeriesCategories | null;
+    previousCategory?: TRaceSeriesCategories | null;
+    stageOrder?: number;
     moderator?: Types.ObjectId;
     modifiedAt: Date;
     reason?: string;

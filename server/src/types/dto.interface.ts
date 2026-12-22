@@ -239,6 +239,8 @@ export type StageResultDto = Omit<
   wattsPerKg: number;
   modifiedCategory: {
     value: TRaceSeriesCategories | null;
+    previousCategory?: TRaceSeriesCategories | null;
+    stageOrder?: number;
     moderator?: { username: string };
     modifiedAt: Date;
     reason?: string;

@@ -2,6 +2,7 @@ import { StageResultModel } from '../../../Model/StageResult.js';
 import { HandlerSeries } from '../HandlerSeries.js';
 import { stageResultsDto } from '../../../dto/series.js';
 import { NSeriesModel } from '../../../Model/NSeries.js';
+import { SeriesCategoryHistory } from '../category/SeriesCategoryHistory.js';
 
 // types
 import { StageResultsDto } from '../../../types/dto.interface.js';
@@ -12,6 +13,8 @@ import { GetStageResultDB } from '../../../types/mongodb-response.types.js';
  * при отображении таблиц протоколов.
  */
 export class EnduranceResults extends HandlerSeries {
+  private categoryHistory = new SeriesCategoryHistory();
+
   constructor(public seriesId: string) {
     super(seriesId); // Вызов конструктора базового класса.
   }
@@ -46,12 +49,19 @@ export class EnduranceResults extends HandlerSeries {
 
     const seriesDB = await NSeriesModel.findOne(
       { _id: this.seriesId },
-      { stages: true }
+      { stages: true, riderCategoryRule: true }
     ).lean();
 
     const resultsUpdatedAt = seriesDB!.stages.find(
       (s) => s.order === stageOrder
     )?.resultsUpdatedAt;
+
+    await this.categoryHistory.fillPreviousCategory({
+      seriesId: this.seriesId,
+      stageOrder,
+      rule: seriesDB?.riderCategoryRule,
+      results: resultsDB,
+    });
 
     const sortedResults = this.sortAndFilterResultsGroups(resultsDB);
 
