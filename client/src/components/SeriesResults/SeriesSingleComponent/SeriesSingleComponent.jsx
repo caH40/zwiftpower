@@ -15,6 +15,7 @@ import PaginationSelect from '../../UI/PaginationSelect/PaginationSelect';
 import { records } from '../../../assets/constants';
 import { setFilterCategory } from '../../../redux/features/filterCategorySlice';
 import { getGCStageOrders, getStageLabels } from '../../../utils/stage-label';
+import { useSeriesResultsPageSize } from '../../../hook/useSeriesResultsPageSize';
 
 import styles from './SeriesSingleComponent.module.css';
 
@@ -46,7 +47,7 @@ export default function SeriesSingleComponent() {
   const filterCategory = useSelector((state) => state.filterCategory.value);
 
   const [page, setPage] = useState(1);
-  const [docsOnPage, setDocsOnPage] = useState(20);
+  const { docsOnPage, setDocsOnPage } = useSeriesResultsPageSize();
   const [filteredCount, setFilteredCount] = useState(0);
 
   const limit = Number(docsOnPage) || 20;

@@ -16,6 +16,7 @@ import NavBarButtons from '../../UI/NavBarButtons/NavBarButtons';
 import { setFilterCategory } from '../../../redux/features/filterCategorySlice';
 import { getStageLabels } from '../../../utils/stage-label';
 import { getTimerLocal } from '../../../utils/date-local';
+import { useSeriesResultsPageSize } from '../../../hook/useSeriesResultsPageSize';
 
 import styles from './StageResults.module.css';
 
@@ -77,7 +78,7 @@ export default function StageResults() {
   // Первая группа по списку (APlus, A, BPlus, B и т.д.) — для открытия по умолчанию.
   const firstCategory = categories.find((categoryValue) => categoryValue !== 'All');
   const [page, setPage] = useState(1);
-  const [docsOnPage, setDocsOnPage] = useState(20);
+  const { docsOnPage, setDocsOnPage } = useSeriesResultsPageSize();
   const [filteredCount, setFilteredCount] = useState(0);
 
   const limit = Number(docsOnPage) || 20;

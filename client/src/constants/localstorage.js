@@ -40,6 +40,11 @@ export const lsPrefixResultList = `${prefixSite}resultsList-`;
 export const lsPrefixSegment = `${prefixSite}segment-`;
 
 /**
+ * Суффикс для localStorage для страниц результатов серии заездов.
+ */
+export const lsPrefixSeries = `${prefixSite}series-`;
+
+/**
  * Суффикс для localStorage для громкости звуковых уведомлений.
  */
 export const lsNotificationVolume = `${prefixSite}notificationVolume`;
