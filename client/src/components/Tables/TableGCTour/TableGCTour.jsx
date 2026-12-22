@@ -12,6 +12,11 @@ import TdRider from '../Td/TdRider';
 import Rank from '../../Rank/Rank';
 import FinishTime from '../../FinishTime/FinishTime';
 import TeamLogoBox from '../../TeamLogoBox/TeamLogoBox';
+import MyTooltip from '../../../HOC/MyTooltip';
+import {
+  excludedFromGCTooltip,
+  getExcludedStagePoints,
+} from '../../../utils/series-points';
 
 import styles from '../Table.module.css';
 
@@ -135,6 +140,8 @@ function TableGCTour({
                 .filter((stage) => displayedStageOrders.has(stage.stageOrder))
                 .map((stage, index) => {
                   const isStageStarted = startedStagesSet.has(stage.stageOrder);
+                  const stagePoints = toPoints(stage.finishPoints);
+                  const excludedPoints = getExcludedStagePoints(stage.races);
                   // Определение ранка на этапе (1, 2, 3) или null если вне топ-3
                   const top3RankRace = [1, 2, 3].includes(stage.raceRank?.category)
                     ? stage.raceRank?.category
@@ -164,7 +171,22 @@ function TableGCTour({
                         )}`}
                       >
                         {isPoints ? (
-                          isStageStarted ? toPoints(stage.finishPoints) : ''
+                          isStageStarted ? (
+                            <span className={styles.pointsCell}>
+                              {stagePoints > 0 || excludedPoints === 0
+                                ? stagePoints
+                                : null}
+                              {excludedPoints > 0 ? (
+                                <MyTooltip tooltip={excludedFromGCTooltip}>
+                                  <span className={styles.pointsExcluded}>
+                                    {excludedPoints}
+                                  </span>
+                                </MyTooltip>
+                              ) : null}
+                            </span>
+                          ) : (
+                            ''
+                          )
                         ) : (
                           <>
                             <FinishTime

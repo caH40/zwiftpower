@@ -22,6 +22,8 @@ import TimeLimitBox from '../../TimeLimitBox/TimeLimitBox';
 import IconAddByModerator from '../../icons/IconAddByModerator';
 import IconTimePenalty from '../../icons/IconTimePenalty';
 import { timePenaltyDescription } from '../../../utils/timePenalty';
+import { excludedFromGCTooltip } from '../../../utils/series-points';
+import MyTooltip from '../../../HOC/MyTooltip';
 
 import styles from '../Table.module.css';
 
@@ -137,7 +139,18 @@ function TableStageResults({
 
                 {/* Личные очки за этап согласно таблице очков серии */}
                 <td className={cx('column--points')}>
-                  {result.points?.personalPoints ?? '—'}
+                  {result.points?.personalPoints === undefined ||
+                  result.points?.personalPoints === null ? (
+                    '—'
+                  ) : result.excludedFromGC ? (
+                    <MyTooltip tooltip={excludedFromGCTooltip}>
+                      <span className={styles.pointsExcluded}>
+                        {result.points.personalPoints}
+                      </span>
+                    </MyTooltip>
+                  ) : (
+                    result.points.personalPoints
+                  )}
                 </td>
 
                 {/* Столбец с названием Место */}

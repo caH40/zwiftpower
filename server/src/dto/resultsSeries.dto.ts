@@ -38,6 +38,7 @@ export function generalClassificationDto(
         calories: s.calories,
         finishPoints: s.finishPoints ?? 0,
         raceRank: s.raceRank,
+        races: s.races ?? [],
       }));
 
       return {

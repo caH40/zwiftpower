@@ -70,6 +70,17 @@
   background-color: var(--color-yellow-5);
   padding-left: 10px;
 }
+.pointsCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.pointsExcluded {
+  color: var(--error);
+  text-decoration: line-through;
+  font-weight: 600;
+  cursor: help;
+}
 tr:nth-child(odd) {
   background-color: rgba(0, 0, 0, 0.05);
 }
