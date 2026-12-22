@@ -41,6 +41,8 @@ export function useFormOrganizerSeries({
 
   // Обработчик отправки формы на сервер.
   const onSubmit = async (formData) => {
+    let isSuccess = false;
+
     try {
       setLoadingForm(true);
       // console.log(stagesAdded);
@@ -69,11 +71,15 @@ export function useFormOrganizerSeries({
         // Триггер запускает запрос на получение обновлённых данных.
         setTrigger((prev) => !prev);
       }
+
+      isSuccess = true;
     } catch (error) {
       console.log(error); // eslint-disable-line
     } finally {
       setLoadingForm(false);
     }
+
+    return isSuccess;
   };
 
   return {

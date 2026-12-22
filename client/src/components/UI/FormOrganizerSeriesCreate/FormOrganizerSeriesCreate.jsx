@@ -16,11 +16,32 @@ import Button from '../Button/Button';
 import InputAuth from '../InputAuth/InputAuth';
 import BlockUploadImage from '../../BlockUploadImage/BlockUploadImage';
 import { myAxios } from '../../../api/axios';
+import SeriesSaveConfirm from '../SeriesSaveConfirm/SeriesSaveConfirm';
+import { getButtonClasses } from '../../../utils/buttonClasses';
+import {
+  getSeriesFieldSection,
+  getSeriesFormChanges,
+  getSeriesRecalculationMessages,
+  getStoredSeriesSection,
+  setStoredSeriesSection,
+  UNSAVED_SERIES_CHANGES_MESSAGE,
+} from '../../../utils/organizer-series-form';
+import buttonStyles from '../Filters/ButtonForFilter/ButtonForFilter.module.css';
 
 import styles from './FormOrganizerSeriesCreate.module.css';
 
 // Сегодняшняя дата для инициализации в формате dd-mm-yyyy.
 const dateNow = getDateTimeStart(new Date().toISOString()).date;
+const defaultFinishTimeLimitOnStage = {
+  percentageFromLeader: 0,
+  enforcement: 'manual',
+};
+
+const sectionItems = [
+  { id: 'main', name: 'Основные' },
+  { id: 'additional', name: 'Дополнительные' },
+  { id: 'media', name: 'Изображения и описания' },
+];
 
 /**
  * Форма изменения данных организатора (описание, лого, изображение и т.д...).
@@ -52,6 +73,25 @@ export default function FormOrganizerSeriesCreate({
   loading,
   setTrigger,
 }) {
+  const initialFormValues = {
+    dateStart: isCreating ? dateNow : getDateTimeStart(dateStart).date,
+    dateEnd: isCreating ? dateNow : getDateTimeStart(dateEnd).date,
+    name,
+    description,
+    mission,
+    rules,
+    prizes,
+    hasGeneral,
+    hasTeams,
+    isFinished,
+    type,
+    riderCategoryRule,
+    requiredForGeneralRule: requiredForGeneralRule ?? '',
+    finishTimeLimitOnStage: finishTimeLimitOnStage ?? defaultFinishTimeLimitOnStage,
+    timeGapThresholdSeconds: timeGapThresholdSeconds ?? 0,
+    racePointsTable: racePointsTable ?? '',
+  };
+
   const {
     register,
     handleSubmit,
@@ -62,34 +102,14 @@ export default function FormOrganizerSeriesCreate({
     clearErrors,
     watch,
     trigger,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm({
     mode: 'all',
-    values: {
-      dateStart: isCreating ? dateNow : getDateTimeStart(dateStart).date,
-      dateEnd: isCreating ? dateNow : getDateTimeStart(dateEnd).date,
-      name,
-      description,
-      mission,
-      rules,
-      prizes,
-      hasGeneral,
-      hasTeams,
-      isFinished,
-      type,
-      riderCategoryRule,
-      requiredForGeneralRule: requiredForGeneralRule ?? '',
-      finishTimeLimitOnStage,
-      timeGapThresholdSeconds,
-      racePointsTable: racePointsTable ?? '',
-    },
+    values: initialFormValues,
     defaultValues: {
       logoFile: null,
       posterFile: null,
-      finishTimeLimitOnStage: {
-        percentageFromLeader: 0,
-        enforcement: 'manual',
-      },
+      finishTimeLimitOnStage: defaultFinishTimeLimitOnStage,
       timeGapThresholdSeconds: 0,
     },
   });
@@ -115,6 +135,16 @@ export default function FormOrganizerSeriesCreate({
   const [loadingPointsTables, setLoadingPointsTables] = useState(true);
   const [requiredForGeneralRules, setRequiredForGeneralRules] = useState([]);
   const [loadingRequiredForGeneralRules, setLoadingRequiredForGeneralRules] = useState(true);
+  const [activeSection, setActiveSection] = useState(getStoredSeriesSection);
+  const [isSaveConfirmOpen, setIsSaveConfirmOpen] = useState(false);
+  const [pendingFormData, setPendingFormData] = useState(null);
+  const [pendingChanges, setPendingChanges] = useState([]);
+  const [pendingRecalculations, setPendingRecalculations] = useState([]);
+
+  // Выбранная группа полей запоминается и открывается по умолчанию.
+  useEffect(() => {
+    setStoredSeriesSection(activeSection);
+  }, [activeSection]);
 
   // Таблицы начисления очков организатора для выбора в серии.
   useEffect(() => {
@@ -211,9 +241,158 @@ export default function FormOrganizerSeriesCreate({
     }
   }, [watchDateEnd, trigger]);
 
+  // При ошибке валидации открываем группу, в которой находится первое проблемное поле.
+  useEffect(() => {
+    const [firstErrorField] = Object.keys(errors);
+
+    if (firstErrorField) {
+      setActiveSection(getSeriesFieldSection(firstErrorField));
+    }
+  }, [errors]);
+
+  // Предупреждение о несохранённых изменениях при закрытии страницы и переходе по ссылкам.
+  useEffect(() => {
+    if (!isDirty) {
+      return undefined;
+    }
+
+    const handleBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    const handleLinkClick = (event) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const anchor =
+        event.target instanceof Element ? event.target.closest('a[href]') : null;
+
+      if (
+        !anchor ||
+        (anchor.target && anchor.target !== '_self') ||
+        anchor.hasAttribute('download')
+      ) {
+        return;
+      }
+
+      const targetUrl = new URL(anchor.href, window.location.href);
+      const isCurrentPage =
+        targetUrl.pathname === window.location.pathname &&
+        targetUrl.search === window.location.search &&
+        targetUrl.hash === window.location.hash;
+
+      if (targetUrl.origin !== window.location.origin || isCurrentPage) {
+        return;
+      }
+
+      if (!window.confirm(UNSAVED_SERIES_CHANGES_MESSAGE)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('click', handleLinkClick, true);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('click', handleLinkClick, true);
+    };
+  }, [isDirty]);
+
+  const handleFormSubmitInvalid = (formErrors) => {
+    const [firstErrorField] = Object.keys(formErrors);
+
+    if (firstErrorField) {
+      setActiveSection(getSeriesFieldSection(firstErrorField));
+    }
+  };
+
+  const handleCancelSaveConfirm = () => {
+    if (loadingForm) {
+      return;
+    }
+
+    setIsSaveConfirmOpen(false);
+    setPendingFormData(null);
+    setPendingChanges([]);
+    setPendingRecalculations([]);
+  };
+
+  const handleConfirmSave = async () => {
+    if (!pendingFormData) {
+      return;
+    }
+
+    const isSuccess = await onSubmit(pendingFormData);
+
+    if (!isSuccess) {
+      return;
+    }
+
+    setIsSaveConfirmOpen(false);
+    setPendingFormData(null);
+    setPendingChanges([]);
+    setPendingRecalculations([]);
+  };
+
+  const handleFormSubmit = (formData) => {
+    if (!isCreating) {
+      const changes = getSeriesFormChanges({
+        initialValues: initialFormValues,
+        currentValues: formData,
+        pointsTables,
+        requiredForGeneralRules,
+      });
+
+      if (changes.length) {
+        setPendingFormData(formData);
+        setPendingChanges(changes);
+        setPendingRecalculations(getSeriesRecalculationMessages(changes));
+        setIsSaveConfirmOpen(true);
+
+        return;
+      }
+    }
+
+    onSubmit(formData);
+  };
+
   return (
-    <form className={styles.wrapper} onSubmit={handleSubmit(onSubmit)}>
+    <form
+      className={styles.wrapper}
+      onSubmit={handleSubmit(handleFormSubmit, handleFormSubmitInvalid)}
+    >
+      <div className={styles.sectionTabs}>
+        {sectionItems.map((section, index) => (
+          <button
+            type="button"
+            key={section.id}
+            aria-pressed={activeSection === section.id}
+            className={getButtonClasses({
+              isActive: activeSection === section.id,
+              index,
+              quantityBtn: sectionItems.length,
+              styles: buttonStyles,
+            })}
+            onClick={() => setActiveSection(section.id)}
+          >
+            {section.name}
+          </button>
+        ))}
+      </div>
+
       <div className={styles.wrapper__fields}>
+        <div className={activeSection === 'main' ? styles.section : styles.hidden}>
         <div className={styles.box__checkbox}>
           <span>Наличие команд</span>
           <CheckboxRFH
@@ -353,6 +532,11 @@ export default function FormOrganizerSeriesCreate({
           />
         </div>
 
+        </div>
+
+        <div
+          className={activeSection === 'additional' ? styles.section : styles.hidden}
+        >
         <div className={styles.wrapper__input}>
           <SelectWithRHF
             label={'Правила пересчета ГК при изменении категории*'}
@@ -464,6 +648,10 @@ export default function FormOrganizerSeriesCreate({
             loading={loading || loadingForm}
           />
         </div>
+
+        </div>
+
+        <div className={activeSection === 'media' ? styles.section : styles.hidden}>
 
         {/* Блок загрузки логотипа серии */}
         <div className={styles.wrapper__file}>
@@ -598,13 +786,24 @@ export default function FormOrganizerSeriesCreate({
             loading={loading || loadingForm}
           />
         </div>
+        </div>
       </div>
 
       <div className={styles.box__btn}>
         <Button disabled={loading || loadingForm || Object.keys(errors).length > 0}>
-          Отправить
+          {isCreating ? 'Создать' : 'Сохранить'}
         </Button>
       </div>
+
+      {isSaveConfirmOpen && (
+        <SeriesSaveConfirm
+          changes={pendingChanges}
+          recalculations={pendingRecalculations}
+          isLoading={loadingForm}
+          onCancel={handleCancelSaveConfirm}
+          onConfirm={handleConfirmSave}
+        />
+      )}
     </form>
   );
 }

@@ -1,0 +1,132 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background-color: rgba(0, 0, 0, 0.45);
+}
+
+.modal {
+  width: min(100%, 680px);
+  max-height: calc(100vh - 40px);
+  margin: auto;
+  padding: 22px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-minor);
+  border-radius: 12px;
+  background-color: var(--color-bg);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+}
+
+.title {
+  margin: 0 0 4px;
+  color: #111827;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.subtitle {
+  margin: 0 0 14px;
+  color: var(--color-text-minor);
+  font-size: 14px;
+}
+
+.changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border-minor);
+}
+
+.change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--color-border-minor);
+}
+
+.field {
+  color: #111827;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.values {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-minor);
+  font-size: 13px;
+}
+
+.oldValue {
+  color: #6b7280;
+}
+
+.arrow {
+  color: var(--color-blue-4);
+  font-weight: 700;
+}
+
+.newValue {
+  color: var(--color-blue-main);
+  font-weight: 600;
+}
+
+.recalcBlock {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-minor);
+  border-left: 4px solid var(--color-blue-main);
+  border-radius: 6px;
+  background-color: var(--color-bg-minor);
+}
+
+.recalcTitle {
+  margin: 0;
+  color: #111827;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.recalcList {
+  margin: 7px 0 0;
+  padding-left: 18px;
+  color: var(--color-text-minor);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.noRecalc {
+  margin: 7px 0 0;
+  color: var(--color-text-minor);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+@media screen and (max-width: 576px) {
+  .overlay {
+    padding: 10px;
+  }
+
+  .modal {
+    max-height: calc(100vh - 20px);
+    padding: 18px 15px;
+  }
+}

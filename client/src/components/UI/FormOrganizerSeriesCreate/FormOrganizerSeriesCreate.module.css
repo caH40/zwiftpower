@@ -1,3 +1,22 @@
+.sectionTabs {
+  display: flex;
+  margin-bottom: 10px;
+  overflow-x: auto;
+}
+
+.sectionTabs button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.section {
+  display: block;
+}
+
+.hidden {
+  display: none;
+}
+
 .wrapper__fields {
   margin-bottom: 1rem;
 }
