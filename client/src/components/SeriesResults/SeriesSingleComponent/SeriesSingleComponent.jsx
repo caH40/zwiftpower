@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -16,6 +16,10 @@ import { records } from '../../../assets/constants';
 import { setFilterCategory } from '../../../redux/features/filterCategorySlice';
 import { getGCStageOrders, getStageLabels } from '../../../utils/stage-label';
 import { useSeriesResultsPageSize } from '../../../hook/useSeriesResultsPageSize';
+import {
+  getStoredSeriesCategory,
+  setStoredSeriesCategory,
+} from '../../../utils/series-category';
 
 import styles from './SeriesSingleComponent.module.css';
 
@@ -59,31 +63,48 @@ export default function SeriesSingleComponent() {
   const categoryName = category ? decodeURIComponent(category) : 'All';
 
   // Группы генеральной классификации для кнопок фильтра.
-  const categories = generalClassification?.results
-    ? getCategoriesSortedDry({
-        results: generalClassification.results,
-        getCategory: (r) => r.finalCategory,
-        needAbsolute: true,
-      })
-    : [];
+  const categories = useMemo(
+    () =>
+      generalClassification?.results
+        ? getCategoriesSortedDry({
+            results: generalClassification.results,
+            getCategory: (r) => r.finalCategory,
+            needAbsolute: true,
+          })
+        : [],
+    [generalClassification?.results]
+  );
 
   // Первая группа по списку (APlus, A, BPlus, B и т.д.) — для открытия по умолчанию.
   const firstCategory = categories.find((categoryValue) => categoryValue !== 'All');
 
   // По умолчанию открываем первую группу по списку вместо All.
   useEffect(() => {
-    if (isParentPath && !category && firstCategory) {
-      navigate(`/series/${urlSlug}/results/${encodeURIComponent(firstCategory)}`, {
+    if (!isParentPath || category) {
+      return;
+    }
+
+    const storedCategory = getStoredSeriesCategory();
+    const preferredCategory = categories.includes(storedCategory)
+      ? storedCategory
+      : firstCategory;
+
+    if (preferredCategory) {
+      navigate(`/series/${urlSlug}/results/${encodeURIComponent(preferredCategory)}`, {
         replace: true,
       });
     }
-  }, [isParentPath, category, firstCategory, navigate, urlSlug]);
+  }, [isParentPath, category, categories, firstCategory, navigate, urlSlug]);
 
   useEffect(() => {
     if (isParentPath) {
       dispatch(setFilterCategory({ name: categoryName, isActive: true }));
     }
-  }, [isParentPath, categoryName, dispatch]);
+
+    if (category) {
+      setStoredSeriesCategory(categoryName);
+    }
+  }, [isParentPath, categoryName, category, dispatch]);
 
   useEffect(() => {
     setPage(1);

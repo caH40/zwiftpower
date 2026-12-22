@@ -17,6 +17,10 @@ import { setFilterCategory } from '../../../redux/features/filterCategorySlice';
 import { getStageLabels } from '../../../utils/stage-label';
 import { getTimerLocal } from '../../../utils/date-local';
 import { useSeriesResultsPageSize } from '../../../hook/useSeriesResultsPageSize';
+import {
+  getStoredSeriesCategory,
+  setStoredSeriesCategory,
+} from '../../../utils/series-category';
 
 import styles from './StageResults.module.css';
 
@@ -126,14 +130,27 @@ export default function StageResults() {
 
   useEffect(() => {
     dispatch(setFilterCategory({ name: stageCategory, isActive: true }));
-  }, [stageCategory, dispatch]);
+
+    if (category) {
+      setStoredSeriesCategory(stageCategory);
+    }
+  }, [stageCategory, category, dispatch]);
 
   // По умолчанию открываем первую группу по списку вместо All.
   useEffect(() => {
-    if (!category && firstCategory) {
+    if (category) {
+      return;
+    }
+
+    const storedCategory = getStoredSeriesCategory();
+    const preferredCategory = categories.includes(storedCategory)
+      ? storedCategory
+      : firstCategory;
+
+    if (preferredCategory) {
       const searchQuery = getSearchParamsWithRace().toString();
       navigate(
-        `/series/${urlSlug}/results/stage/${stageOrder}/${encodeURIComponent(firstCategory)}${
+        `/series/${urlSlug}/results/stage/${stageOrder}/${encodeURIComponent(preferredCategory)}${
           searchQuery ? `?${searchQuery}` : ''
         }`,
         { replace: true }
@@ -141,6 +158,7 @@ export default function StageResults() {
     }
   }, [
     category,
+    categories,
     firstCategory,
     navigate,
     urlSlug,

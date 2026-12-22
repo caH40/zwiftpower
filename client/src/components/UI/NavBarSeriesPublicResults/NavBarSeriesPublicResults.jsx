@@ -1,9 +1,11 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import cn from 'classnames';
+import { useSelector } from 'react-redux';
 
 import { addClasses as cns } from '../../../utils/additional-classes';
 import { createSeriesResultsButtons } from '../../../assets/series-buttons';
 import { getButtonClasses } from '../../../utils/buttonClasses';
+import { getStoredSeriesCategory } from '../../../utils/series-category';
 import NavBarButtons from '../NavBarButtons/NavBarButtons';
 
 import styles from './NavBarSeriesPublicResults.module.css';
@@ -24,12 +26,20 @@ export default function NavBarSeriesPublicResults({
     : allButtons.filter((buttonLink) => buttonLink.page !== '');
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const filterCategory = useSelector((state) => state.filterCategory.value);
+  const resultsBase = `/series/${urlSlug}/results`;
+  const storedCategory = getStoredSeriesCategory();
+  const category =
+    filterCategory.isActive && filterCategory.name !== 'All'
+      ? filterCategory.name
+      : storedCategory || filterCategory.name;
+  const categorySuffix = category ? `/${encodeURIComponent(category)}` : '';
+  const isStageResults = pathname.startsWith(`${resultsBase}/stage/`);
 
-  if (!buttons.length) {
+  if (!buttons.length || !isStageResults) {
     return null;
   }
 
-  const resultsBase = `/series/${urlSlug}/results`;
   const isCategoryResults =
     (pathname === resultsBase || pathname.startsWith(`${resultsBase}/`)) &&
     !pathname.startsWith(`${resultsBase}/stage/`);
@@ -49,7 +59,7 @@ export default function NavBarSeriesPublicResults({
     const buttonLink = buttons.find((button) => button.id === id);
 
     if (buttonLink) {
-      navigate(`${resultsBase}${buttonLink.page}`);
+      navigate(`${resultsBase}${buttonLink.page}${categorySuffix}`);
     }
   };
 
@@ -72,7 +82,7 @@ export default function NavBarSeriesPublicResults({
                 quantityBtn: buttons.length,
               });
             }}
-            to={`/series/${urlSlug}/results${buttonLink.page}`}
+            to={`/series/${urlSlug}/results${buttonLink.page}${categorySuffix}`}
             key={buttonLink.id}
             end={true}
           >

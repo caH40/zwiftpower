@@ -9,6 +9,7 @@ import NavBarGCTable from '../../UI/NavBarGCTable/NavBarGCTable';
 import TableGCEndurance from '../../Tables/TableGCEndurance/TableGCEndurance';
 import ServiceBox from '../../ServiceBox/ServiceBox';
 import { getGCStageOrders, getStageLabels } from '../../../utils/stage-label';
+import { useSeriesCategoryPreference } from '../../../hook/useSeriesCategoryPreference';
 
 import styles from './EnduranceComponent.module.css';
 
@@ -29,6 +30,15 @@ export default function EnduranceComponent() {
   const dispatch = useDispatch();
 
   const isParentPath = location.pathname === `/series/${urlSlug}/results`;
+  const categories = generalClassification?.results
+    ? getCategoriesSortedDry({
+        results: generalClassification.results,
+        getCategory: (r) => r.finalCategory,
+        needAbsolute: true,
+      })
+    : [];
+
+  useSeriesCategoryPreference({ categories, isActive: isParentPath, urlSlug });
 
   // Запрос на получение данных для итоговых страниц серии.
   useEffect(() => {
@@ -47,11 +57,7 @@ export default function EnduranceComponent() {
           <nav className={styles.block__nav}>
             <NavBarGCTable
               results={generalClassification.results}
-              categoriesButton={getCategoriesSortedDry({
-                results: generalClassification.results,
-                getCategory: (r) => r.finalCategory,
-                needAbsolute: true,
-              })}
+              categoriesButton={categories}
             />
           </nav>
 

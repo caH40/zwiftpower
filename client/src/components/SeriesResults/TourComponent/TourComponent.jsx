@@ -11,6 +11,7 @@ import NavBarSeriesResultsSections from '../../UI/NavBarSeriesResultsSections/Na
 import ServiceBox from '../../ServiceBox/ServiceBox';
 import TableGCTour from '../../Tables/TableGCTour/TableGCTour';
 import { getGCStageOrders, getStageLabels } from '../../../utils/stage-label';
+import { useSeriesCategoryPreference } from '../../../hook/useSeriesCategoryPreference';
 
 import styles from './TourComponent.module.css';
 
@@ -31,6 +32,15 @@ export default function TourComponent() {
   const dispatch = useDispatch();
 
   const isParentPath = location.pathname === `/series/${urlSlug}/results`;
+  const categories = generalClassification?.results
+    ? getCategoriesSortedDry({
+        results: generalClassification.results,
+        getCategory: (r) => r.finalCategory,
+        needAbsolute: true,
+      })
+    : [];
+
+  useSeriesCategoryPreference({ categories, isActive: isParentPath, urlSlug });
 
   // Запрос на получение данных для итоговых страниц серии.
   useEffect(() => {
@@ -63,11 +73,7 @@ export default function TourComponent() {
           <nav className={styles.block__nav}>
             <NavBarGCTable
               results={generalClassification.results}
-              categoriesButton={getCategoriesSortedDry({
-                results: generalClassification.results,
-                getCategory: (r) => r.finalCategory,
-                needAbsolute: true,
-              })}
+              categoriesButton={categories}
             />
           </nav>
 

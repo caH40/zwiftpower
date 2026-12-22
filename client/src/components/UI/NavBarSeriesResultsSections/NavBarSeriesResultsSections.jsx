@@ -1,7 +1,9 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 
 import { getButtonClasses } from '../../../utils/buttonClasses';
 import buttonStyles from '../Filters/ButtonForFilter/ButtonForFilter.module.css';
+import { getStoredSeriesCategory } from '../../../utils/series-category';
 
 import styles from './NavBarSeriesResultsSections.module.css';
 
@@ -11,7 +13,14 @@ import styles from './NavBarSeriesResultsSections.module.css';
  */
 export default function NavBarSeriesResultsSections({ urlSlug, firstStageOrder }) {
   const { pathname } = useLocation();
+  const filterCategory = useSelector((state) => state.filterCategory.value);
   const basePath = `/series/${urlSlug}/results`;
+  const storedCategory = getStoredSeriesCategory();
+  const category =
+    filterCategory.isActive && filterCategory.name !== 'All'
+      ? filterCategory.name
+      : storedCategory || filterCategory.name;
+  const categorySuffix = category ? `/${encodeURIComponent(category)}` : '';
 
   const isStagesSection =
     pathname === `${basePath}/stages` || pathname.startsWith(`${basePath}/stage/`);
@@ -20,7 +29,7 @@ export default function NavBarSeriesResultsSections({ urlSlug, firstStageOrder }
     pathname.startsWith(`${basePath}/segment-scoring/`);
   const isGeneralSection = !isStagesSection && !isSegmentSection;
   const stagesPath = firstStageOrder
-    ? `${basePath}/stage/${firstStageOrder}`
+    ? `${basePath}/stage/${firstStageOrder}${categorySuffix}`
     : basePath;
 
   const sections = [
