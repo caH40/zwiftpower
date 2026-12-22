@@ -70,7 +70,7 @@ export class RiderCategoryRuleProcessor {
 
   /**
    * Категория изменяется на текущем и последующих этапах.
-   * Предыдущие этапы не меняются, их результаты исключаются из ГК.
+   * Предыдущие этапы не меняются, их результаты исключаются из ГК, но остаются в командном рейтинге.
    */
   private handleStepChange = async (): Promise<void> => {
     const { results, modifiedStageOrder } = await this.getAllRiderResults();
@@ -82,7 +82,7 @@ export class RiderCategoryRuleProcessor {
       .filter(({ stageOrder }) => stageOrder < modifiedStageOrder)
       .map(({ id }) => id);
 
-    const reason = `Категория райдера была изменена на этапе №${modifiedStageOrder}. Согласно правилам серии, изменение действует с текущего этапа, результаты предыдущих этапов не учитываются в ГК.`;
+    const reason = `Категория райдера была изменена на этапе №${modifiedStageOrder}. Согласно правилам серии, с текущего этапа результаты учитываются в ГК, предыдущие результаты не учитываются в ГК.`;
 
     const modifiedCategory = {
       value: this.dataForModifyCategory.value,
@@ -92,6 +92,7 @@ export class RiderCategoryRuleProcessor {
     };
 
     // Текущий и последующие этапы: новая категория; такие результаты снова учитываются в ГК.
+    // Очки и места в протоколах этапов не пересчитываются.
     if (currentAndNextResultIds.length) {
       await this.stageResultRepository.changeRiderCategoryInStages(
         currentAndNextResultIds,
@@ -99,7 +100,7 @@ export class RiderCategoryRuleProcessor {
       );
     }
 
-    // Предыдущие этапы: категорию не меняем, но очки этих этапов не идут в ГК.
+    // Предыдущие этапы: очки остаются в протоколах и командном рейтинге, но не идут в личную ГК.
     if (previousResultIds.length) {
       await this.stageResultRepository.setExcludedFromGC(previousResultIds, true);
     }

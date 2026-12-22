@@ -1,5 +1,7 @@
 import { Types } from 'mongoose';
 import { NSeriesModel } from '../Model/NSeries.js';
+import { LogsAdmin } from '../Model/LogsAdmin.js';
+import { descriptionLogsAdmins } from '../assets/logs/admins.js';
 
 // types
 import { TSeries } from '../types/model.interface.js';
@@ -10,6 +12,16 @@ import {
 } from '../types/mongodb-response.types.js';
 import { StageResultModel } from '../Model/StageResult.js';
 import { getOrThrow } from '../utils/getOrThrow.js';
+
+export type TSeriesCategoryChangeLog = {
+  date?: number;
+  details?: {
+    stageOrder?: number;
+    profileId?: number;
+    oldCategory?: string | null;
+    value?: string | null;
+  };
+};
 
 export class SeriesRepository {
   /**
@@ -34,6 +46,22 @@ export class SeriesRepository {
     );
 
     return NSeriesModel.findById(result.series).lean<TSeries>();
+  };
+
+  /**
+   * Журнал изменений категорий райдеров для серии.
+   */
+  getCategoryChangeLogs = async (seriesId: string): Promise<TSeriesCategoryChangeLog[]> => {
+    return LogsAdmin.find(
+      {
+        entityType: 'series',
+        'entity.id': seriesId,
+        description: descriptionLogsAdmins.modifySeriesResultCategory,
+      },
+      { date: true, details: true }
+    )
+      .sort({ date: 1, _id: 1 })
+      .lean<TSeriesCategoryChangeLog[]>();
   };
 
   updateResultModificationDate = async (seriesId: string): Promise<void> => {

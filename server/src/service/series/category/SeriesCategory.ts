@@ -3,7 +3,7 @@ import { Types } from 'mongoose';
 import { NSeriesModel } from '../../../Model/NSeries.js';
 import { StageResultModel } from '../../../Model/StageResult.js';
 import { calculateRiderCategory } from '../../../utils/calculateRiderCategory.js';
-import { TourGCManager } from '../tour/TourGCManager.js';
+import { SeriesGCManager } from '../SeriesGCManager.js';
 
 // types
 import { TSeries, TStageResult } from '../../../types/model.interface.js';
@@ -123,13 +123,16 @@ export class SeriesCategoryService {
       );
     }
 
-    // Пересчитать все финишные протоколы этапов из-за изменения категории у райдера.
-    const stageProtocolManager = new SeriesStageProtocolManager(this.seriesId);
-    await stageProtocolManager.recalculateStageProtocol(this.seriesId);
+    // При изменении с текущего этапа протоколы этапов не пересчитываются:
+    // очки и места остаются прежними, меняется участие в ГК и категория в ГК.
+    if (riderCategoryRule !== 'stepChange') {
+      const stageProtocolManager = new SeriesStageProtocolManager(this.seriesId);
+      await stageProtocolManager.recalculateStageProtocol(this.seriesId);
+    }
 
-    // Обновление генеральной классификации серии.
-    const tourGC = new TourGCManager(this.seriesId);
-    await tourGC.update();
+    // Обновление генеральной классификации и командного рейтинга сезона.
+    const seriesGCManager = new SeriesGCManager(this.seriesId);
+    await seriesGCManager.update();
 
     // Данные для создание сообщения ответа.
     const result = await this.stageResultRepository.getStageResultById(stageResultId);

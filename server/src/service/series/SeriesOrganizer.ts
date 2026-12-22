@@ -30,6 +30,7 @@ import {
   TParamsSeriesServiceAddStage,
 } from '../../types/types.interface.js';
 import { SeriesStageProtocolManager } from './SeriesStageProtocolManager.js';
+import { SeriesCategoryRuleRecalculationService } from './category/SeriesCategoryRuleRecalculation.js';
 import { SeriesSegmentScoringService } from './segment-scoring/SeriesSegmentScoringService.js';
 import { GCProviderFactory } from './GCProviderFactory.js';
 import {
@@ -335,11 +336,26 @@ export class SeriesOrganizerService {
 
     // Алгоритм выбора обязательных этапов до сохранения — для пересчёта ГК при его изменении.
     const previousRequiredForGeneralRule = seriesDB.requiredForGeneralRule ?? null;
+    const previousRiderCategoryRule = seriesDB.riderCategoryRule ?? null;
 
     Object.assign(seriesDB, updateFields);
 
     // Сохранение Серии в БД.
     await seriesDB.save();
+
+    // При смене правила изменения категории пересчитываем категории и очки.
+    if (
+      riderCategoryRule &&
+      previousRiderCategoryRule !== riderCategoryRule
+    ) {
+      const categoryRuleService = new SeriesCategoryRuleRecalculationService(
+        String(seriesId)
+      );
+      await categoryRuleService.recalculate({
+        rule: riderCategoryRule,
+        previousRule: previousRiderCategoryRule,
+      });
+    }
 
     // При изменении алгоритма выбора обязательных этапов пересчитываем генеральную классификацию.
     if (previousRequiredForGeneralRule !== (requiredForGeneralRule ?? null)) {

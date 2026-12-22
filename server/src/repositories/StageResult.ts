@@ -79,6 +79,50 @@ export class StageResultRepository {
   }
 
   /**
+   * Массовое обновление результатов при смене правила изменения категории.
+   */
+  async applyCategoryRuleUpdates(
+    updates: {
+      resultId: string;
+      category: TRaceSeriesCategories | null;
+      excludedFromGC: boolean;
+      modifiedCategoryValue?: TRaceSeriesCategories | null;
+      hasModifiedCategory: boolean;
+    }[]
+  ): Promise<void> {
+    if (!updates.length) {
+      return;
+    }
+
+    await StageResultModel.bulkWrite(
+      updates.map((update) => ({
+        updateOne: {
+          filter: { _id: update.resultId },
+          update: {
+            $set: {
+              category: update.category,
+              excludedFromGC: update.excludedFromGC,
+              ...(update.hasModifiedCategory
+                ? { 'modifiedCategory.value': update.modifiedCategoryValue }
+                : {}),
+            },
+          },
+        },
+      }))
+    );
+  }
+
+  /**
+   * Возврат всех результатов серии в генеральную классификацию.
+   */
+  async clearExcludedFromGCForSeries(seriesId: string): Promise<void> {
+    await StageResultModel.updateMany(
+      { series: seriesId },
+      { $set: { excludedFromGC: false } }
+    );
+  }
+
+  /**
    * Изменение временного штрафа.
    */
   async changeRiderTimePenalty(
