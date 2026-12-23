@@ -145,11 +145,12 @@ export const accessExpressions = [
     id: 3,
     name: 'komonCatchUp',
     label: 'KOMon Догонялки',
-    value: `(subgroup.label == 5 && powerCurves.zFTPwkg < 6) ||
+    value: `(powerCurves.zFTP < 180) ||
+(subgroup.label == 5 && powerCurves.zFTPwkg < 6) ||
 (subgroup.label == 1 && powerCurves.zFTPwkg < 4.6) ||
 (subgroup.label == 2 && powerCurves.zFTPwkg < 4.0) ||
 (subgroup.label == 3 && powerCurves.zFTPwkg < 3.5) ||
-(subgroup.label == 4 && (powerCurves.zFTPwkg < 2.5 || powerCurves.zFTP < 180))`,
+(subgroup.label == 4 && powerCurves.zFTPwkg < 2.5)`,
     description: `Группа E: zFTP (W/kg): 4.6 - 6.0;
                   Группа A: zFTP (W/kg): 4.0 - 4.59;
                   Группа B: zFTP (W/kg): 3.5 - 3.99;
