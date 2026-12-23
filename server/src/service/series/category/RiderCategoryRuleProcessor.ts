@@ -103,7 +103,7 @@ export class RiderCategoryRuleProcessor {
     // Текущий этап: новая категория для классификации, но в заезде райдер выступал
     // в категории предыдущего этапа.
     // Последующие этапы: райдер будет классифицирован по новой категории.
-    // Очки и места в протоколах этапов не пересчитываются.
+    // Протоколы этапов пересчитываются после изменения категории.
     if (currentResultIds.length) {
       await this.stageResultRepository.changeRiderCategoryInStages(
         currentResultIds,

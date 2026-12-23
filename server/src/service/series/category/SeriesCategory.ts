@@ -123,12 +123,10 @@ export class SeriesCategoryService {
       );
     }
 
-    // При изменении с текущего этапа протоколы этапов не пересчитываются:
-    // очки и места остаются прежними, меняется участие в ГК и категория в ГК.
-    if (riderCategoryRule !== 'stepChange') {
-      const stageProtocolManager = new SeriesStageProtocolManager(this.seriesId);
-      await stageProtocolManager.recalculateStageProtocol(this.seriesId);
-    }
+    // Пересчёт протоколов этапов: райдер должен получить места и очки
+    // в новой категории, а не сохранять место из прежней категории.
+    const stageProtocolManager = new SeriesStageProtocolManager(this.seriesId);
+    await stageProtocolManager.recalculateStageProtocol(this.seriesId);
 
     // Обновление генеральной классификации и командного рейтинга сезона.
     const seriesGCManager = new SeriesGCManager(this.seriesId);

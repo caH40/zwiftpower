@@ -65,11 +65,11 @@ describe('SeriesCategoryService', () => {
     });
   });
 
-  it('stepChange: протоколы этапов не пересчитываются, ГК и командный рейтинг обновляются', async () => {
+  it('stepChange: протоколы этапов, ГК и командный рейтинг пересчитываются', async () => {
     await modifyCategory();
 
     expect(mocks.execute).toHaveBeenCalledWith('stepChange');
-    expect(mocks.recalculateStageProtocol).not.toHaveBeenCalled();
+    expect(mocks.recalculateStageProtocol).toHaveBeenCalledWith('series-1');
     expect(mocks.gcUpdate).toHaveBeenCalledTimes(1);
   });
 
