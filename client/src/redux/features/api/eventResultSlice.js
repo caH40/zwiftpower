@@ -11,7 +11,7 @@ export const fetchResultEvent = createAsyncThunk(
   'eventGet/fetchResultEvent',
   async function (payload, thunkAPI) {
     // Поддерживаются оба варианта вызова: id заезда и объект с параметрами пагинации.
-    const { eventId, page, category } =
+    const { eventId, page, category, docsOnPage } =
       typeof payload === 'object' && payload !== null ? payload : { eventId: payload };
 
     try {
@@ -21,6 +21,9 @@ export const fetchResultEvent = createAsyncThunk(
       }
       if (category && category !== 'All') {
         params.category = category;
+      }
+      if (docsOnPage) {
+        params.docsOnPage = docsOnPage;
       }
 
       const response = await axios({

@@ -16,6 +16,8 @@ import MyTooltip from '../../../HOC/MyTooltip';
 import {
   excludedFromGCTooltip,
   getExcludedStagePoints,
+  getStageRaceWithPoints,
+  getStageResultsLink,
 } from '../../../utils/series-points';
 
 import styles from '../Table.module.css';
@@ -142,6 +144,21 @@ function TableGCTour({
                   const isStageStarted = startedStagesSet.has(stage.stageOrder);
                   const stagePoints = toPoints(stage.finishPoints);
                   const excludedPoints = getExcludedStagePoints(stage.races);
+                  const fallbackCategory = stage.category || filterCategory.name;
+                  const includedRace = getStageRaceWithPoints(stage.races, false);
+                  const excludedRace = getStageRaceWithPoints(stage.races, true);
+                  const includedLink = getStageResultsLink({
+                    urlSlug,
+                    stageOrder: stage.stageOrder,
+                    race: includedRace,
+                    fallbackCategory,
+                  });
+                  const excludedLink = getStageResultsLink({
+                    urlSlug,
+                    stageOrder: stage.stageOrder,
+                    race: excludedRace,
+                    fallbackCategory,
+                  });
                   // Определение ранка на этапе (1, 2, 3) или null если вне топ-3
                   const top3RankRace = [1, 2, 3].includes(stage.raceRank?.category)
                     ? stage.raceRank?.category
@@ -163,31 +180,43 @@ function TableGCTour({
                         'column--striped': index % 2 === 0,
                       })}
                     >
-                      <Link
-                        className={cx('link', 'timeWithRank')}
-                        title={racesTitle}
-                        to={`/series/${urlSlug}/results/stage/${stage.stageOrder}/${encodeURIComponent(
-                          filterCategory.name
-                        )}`}
-                      >
-                        {isPoints ? (
-                          isStageStarted ? (
-                            <span className={styles.pointsCell}>
-                              {stagePoints > 0 || excludedPoints === 0
-                                ? stagePoints
-                                : null}
-                              {excludedPoints > 0 ? (
-                                <MyTooltip tooltip={excludedFromGCTooltip}>
-                                  <span className={styles.pointsExcluded}>
-                                    {excludedPoints}
-                                  </span>
-                                </MyTooltip>
-                              ) : null}
-                            </span>
-                          ) : (
-                            ''
-                          )
+                      {isPoints ? (
+                        isStageStarted ? (
+                          <span className={styles.pointsCell}>
+                            {stagePoints > 0 || excludedPoints === 0 ? (
+                              <Link
+                                className={cx('link')}
+                                title={racesTitle}
+                                to={includedLink}
+                              >
+                                {stagePoints}
+                              </Link>
+                            ) : null}
+                            {excludedPoints > 0 ? (
+                              <MyTooltip tooltip={excludedFromGCTooltip}>
+                                <Link
+                                  className={cx('link', styles.pointsExcluded)}
+                                  title={racesTitle}
+                                  to={excludedLink}
+                                >
+                                  {excludedPoints}
+                                </Link>
+                              </MyTooltip>
+                            ) : null}
+                          </span>
                         ) : (
+                          ''
+                        )
+                      ) : (
+                        <Link
+                          className={cx('link', 'timeWithRank')}
+                          title={racesTitle}
+                          to={getStageResultsLink({
+                            urlSlug,
+                            stageOrder: stage.stageOrder,
+                            fallbackCategory: filterCategory.name,
+                          })}
+                        >
                           <>
                             <FinishTime
                               time={secondesToTimeThousandths(stage.durationInMilliseconds)}
@@ -203,8 +232,8 @@ function TableGCTour({
                               />
                             )}
                           </>
-                        )}
-                      </Link>
+                        </Link>
+                      )}
                     </td>
                   );
                 })}

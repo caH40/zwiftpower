@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -21,11 +21,14 @@ import SkeletonTable from '../../components/SkeletonLoading/SkeletonTable/Skelet
 import AdSeriesSolo from '../../components/AdSeries/AdSeriesSolo';
 import SkeletonSeriesAd from '../../components/SkeletonLoading/SkeletonSeriesAd/SkeletonSeriesAd';
 import ButtonDraw from '../../components/UI/ButtonDraw/ButtonDraw';
+import Pagination from '../../components/UI/Pagination/Pagination';
+import { lsPrefixSignedRiders } from '../../constants/localstorage';
 
 import styles from './SignedRiders.module.css';
 
 // Уникальный ключ для идентификации сортировки таблицы в данном компоненте.
 const COMPONENT_ID = 'SignedRiders';
+const localStoragePageSizeKey = `${lsPrefixSignedRiders}pageSize`;
 
 /**
  * Страница с описанием Эвента и таблицей зарегистрированных райдеров.
@@ -41,6 +44,28 @@ function SignedRiders() {
   const dispatch = useDispatch();
   useTitle('Зарегистрированные участники');
   const { eventId } = useParams();
+  const [page, setPage] = useState(1);
+  const [docsOnPage, setDocsOnPage] = useState(
+    () => localStorage.getItem(localStoragePageSizeKey) || 20
+  );
+  const [filteredCount, setFilteredCount] = useState(0);
+
+  const limit = Number(docsOnPage) || 20;
+  const quantityPages = Math.max(1, Math.ceil(filteredCount / limit));
+
+  useEffect(() => {
+    localStorage.setItem(localStoragePageSizeKey, docsOnPage);
+  }, [docsOnPage]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [eventId]);
+
+  useEffect(() => {
+    if (page > quantityPages) {
+      setPage(quantityPages);
+    }
+  }, [page, quantityPages]);
 
   useEffect(() => {
     dispatch(
@@ -101,7 +126,11 @@ function SignedRiders() {
               </div>
             )}
 
-            <NavBarSignedRiders />
+            <NavBarSignedRiders
+              docsOnPage={docsOnPage}
+              setDocsOnPage={setDocsOnPage}
+              setPage={setPage}
+            />
           </>
         )}
 
@@ -111,10 +140,24 @@ function SignedRiders() {
         {event?.id && !event.started && statusFetchEventPreview === 'resolved' && (
           <>
             <section className={styles.wrapper__wide}>
-              <TableSignedRiders riders={event.signedRiders} event={event} />
+              <TableSignedRiders
+                riders={event.signedRiders}
+                event={event}
+                page={page}
+                docsOnPage={docsOnPage}
+                onFilteredCount={setFilteredCount}
+              />
             </section>
 
             <ServiceBox updated={event.updated} />
+
+            {quantityPages > 1 && (
+              <Pagination
+                quantityPages={quantityPages}
+                page={page}
+                setPage={setPage}
+              />
+            )}
           </>
         )}
       </div>

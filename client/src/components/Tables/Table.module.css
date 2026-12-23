@@ -81,6 +81,15 @@
   font-weight: 600;
   cursor: help;
 }
+
+a.pointsExcluded {
+  cursor: pointer;
+}
+
+a.pointsExcluded:hover {
+  text-decoration: line-through;
+  color: var(--error-hover);
+}
 tr:nth-child(odd) {
   background-color: rgba(0, 0, 0, 0.05);
 }

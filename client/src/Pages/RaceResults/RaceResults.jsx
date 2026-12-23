@@ -22,11 +22,13 @@ import { fetchPrizesByEvent } from '../../redux/features/api/prizes/fetchPrizesB
 import { resetEventPrizes } from '../../redux/features/api/prizes/prizesSlice';
 import { resetPowerSource } from '../../redux/features/filterPowerSourceSlice';
 import Pagination from '../../components/UI/Pagination/Pagination';
+import { lsPrefixRaceResults } from '../../constants/localstorage';
 
 import styles from './RaceResults.module.css';
 
 // Уникальный ключ для идентификации сортировки таблицы в данном компоненте.
 const COMPONENT_ID = 'RaceResults';
+const localStoragePageSizeKey = `${lsPrefixRaceResults}pageSize`;
 
 /**
  * Страница заезда: результаты, сегменты или сход. Страница определяется URL
@@ -55,6 +57,9 @@ function RaceResults({ page = 'results', gender = 'all' }) {
 
   // Номер страницы пагинации результатов заезда (по 50 результатов).
   const [pageNumber, setPageNumber] = useState(1);
+  const [docsOnPage, setDocsOnPage] = useState(
+    () => localStorage.getItem(localStoragePageSizeKey) || 50
+  );
 
   // При переходе на другой заезд пагинация начинается с первой страницы.
   const [eventIdCurrent, setEventIdCurrent] = useState(eventId);
@@ -64,6 +69,10 @@ function RaceResults({ page = 'results', gender = 'all' }) {
   }
 
   useTitle('Результаты заезда');
+
+  useEffect(() => {
+    localStorage.setItem(localStoragePageSizeKey, docsOnPage);
+  }, [docsOnPage]);
 
   // Данные уже загружены именно для этого заезда.
   const isEventDataActual =
@@ -106,8 +115,8 @@ function RaceResults({ page = 'results', gender = 'all' }) {
       }
     }
 
-    dispatch(fetchResultEvent({ eventId, page: pageNumber, category }));
-  }, [eventId, pageNumber, category, dispatch]);
+    dispatch(fetchResultEvent({ eventId, page: pageNumber, category, docsOnPage }));
+  }, [eventId, pageNumber, category, docsOnPage, dispatch]);
 
   useEffect(() => {
     if (['classicGroup', 'newbies'].includes(eventData.typeRaceCustom)) {
@@ -161,7 +170,10 @@ function RaceResults({ page = 'results', gender = 'all' }) {
             <NavBarResultsRaceTable
               results={resultsPrepared}
               categoriesButton={categories}
-              hideDocsOnPage={true}
+              docsOnPage={docsOnPage}
+              setDocsOnPage={setDocsOnPage}
+              setPage={setPageNumber}
+              hideDocsOnPage={pageCurrent !== 'results'}
               showPowerSource={true}
               fullColumnSettings={true}
             />
@@ -170,7 +182,7 @@ function RaceResults({ page = 'results', gender = 'all' }) {
 
         {/* Скелетон загрузки для Таблицы */}
         {pageCurrent !== 'segments' && (
-          <SkeletonTable status={statusForSkeletons} rows={20} height={40} />
+          <SkeletonTable status={statusForSkeletons} rows={+docsOnPage} height={40} />
         )}
 
         {pageCurrent === 'results' && isEventDataActual && !!resultsPrepared.length && (

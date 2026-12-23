@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import classnames from 'classnames/bind';
 
@@ -19,7 +19,13 @@ import Thead from './Thead';
 
 const cx = classnames.bind(styles);
 
-function TableSignedRiders({ riders = [], event }) {
+function TableSignedRiders({
+  riders = [],
+  event,
+  page = 1,
+  docsOnPage = null,
+  onFilteredCount,
+}) {
   const [getLeaders, getSweepers] = useLeader(event);
   const columnsVisibility = useSelector((state) => state.columnsSignedRiders.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
@@ -34,6 +40,18 @@ function TableSignedRiders({ riders = [], event }) {
 
   // Сортировка и фильтрация таблицы.
   const ridersSortedAndFiltered = useSortSignedRiders(riders);
+  const filteredCount = ridersSortedAndFiltered.length;
+
+  useEffect(() => {
+    onFilteredCount?.(filteredCount);
+  }, [filteredCount, onFilteredCount]);
+
+  const isPaginated = docsOnPage !== null && docsOnPage !== undefined;
+  const limit = Number(docsOnPage) || 20;
+  const startIndex = isPaginated ? (page - 1) * limit : 0;
+  const paginatedRiders = isPaginated
+    ? ridersSortedAndFiltered.slice(startIndex, startIndex + limit)
+    : ridersSortedAndFiltered;
 
   // id ячеек столбца на который наведен курсор мышки.
   const [columnActive, setColumnActive] = useState(false);
@@ -42,9 +60,9 @@ function TableSignedRiders({ riders = [], event }) {
     <table className={cx('table')}>
       <Thead columnsCP={cpColumns} />
       <tbody>
-        {ridersSortedAndFiltered.map((rider, index) => (
+        {paginatedRiders.map((rider, index) => (
           <tr className={cx('hover', { current: zwiftId === rider.id })} key={rider._id}>
-            <td>{index + 1}</td>
+            <td>{startIndex + index + 1}</td>
             {isColumnVisible('category') && (
               <td>
                 <CategoryBox showLabel={true} label={rider.subgroupLabel} circle={true} />

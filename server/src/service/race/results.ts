@@ -19,6 +19,7 @@ const RESULTS_ON_PAGE = 50;
 type TResultsPagination = {
   page?: number; // номер страницы (1...), без номера отдаются все результаты
   category?: string; // категория (подгруппа) для фильтрации протокола
+  docsOnPage?: number; // количество результатов на странице
 };
 
 /**
@@ -26,7 +27,7 @@ type TResultsPagination = {
  */
 export async function getResultsService(
   eventId: number,
-  { page, category }: TResultsPagination = {}
+  { page, category, docsOnPage = RESULTS_ON_PAGE }: TResultsPagination = {}
 ) {
   const eventDB = await ZwiftEvent.findOne({ id: eventId })
     .populate('eventSubgroups')
@@ -96,7 +97,11 @@ export async function getResultsService(
     (result) => result.disqualification !== 'DNF'
   );
 
-  const pagination = getCurrentDocsOnPage(results, page, RESULTS_ON_PAGE);
+  const pageSize =
+    Number.isFinite(docsOnPage) && docsOnPage > 0
+      ? Math.trunc(docsOnPage)
+      : RESULTS_ON_PAGE;
+  const pagination = getCurrentDocsOnPage(results, page, pageSize);
 
   return eventResultsDto({
     event: { ...eventPrepared, results: pagination.currentDocs, resultsDnf },

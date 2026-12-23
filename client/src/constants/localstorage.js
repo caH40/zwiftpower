@@ -35,6 +35,16 @@ export const lsPrefixScheduleList = `${prefixSite}scheduleList-`;
 export const lsPrefixResultList = `${prefixSite}resultsList-`;
 
 /**
+ * Суффикс для localStorage для страницы результатов заезда.
+ */
+export const lsPrefixRaceResults = `${prefixSite}raceResults-`;
+
+/**
+ * Суффикс для localStorage для страницы зарегистрированных участников.
+ */
+export const lsPrefixSignedRiders = `${prefixSite}signedRiders-`;
+
+/**
  * Суффикс для localStorage для страницы сегмента (/race/statistics/segments/:segmentId).
  */
 export const lsPrefixSegment = `${prefixSite}segment-`;

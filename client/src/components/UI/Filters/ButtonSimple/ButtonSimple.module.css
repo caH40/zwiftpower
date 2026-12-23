@@ -1,5 +1,6 @@
 .button {
   position: relative;
+  height: 30px;
   font-family: 'Roboto';
   font-weight: 700;
   font-size: 14px;
@@ -23,6 +24,7 @@
 
 @media screen and (max-width: 992px) {
   .button {
+    height: 24px;
     padding: 0.2em 0.6em;
     min-width: 115px;
     text-align: left;
