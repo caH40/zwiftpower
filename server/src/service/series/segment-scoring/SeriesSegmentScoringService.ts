@@ -374,7 +374,13 @@ export class SeriesSegmentScoringService {
       // Колонки этапа: для КАЖДОГО проезда сегмента свой столбец, в порядке проездов
       // (сегменты в порядке настроек, проезды — по возрастанию номера попытки).
       // Для генерального зачёта колонки — номера этапов.
-      let columns: { key: string; name: string; subName?: string; fullName?: string }[] = [];
+      let columns: {
+        key: string;
+        name: string;
+        subName?: string;
+        fullName?: string;
+        segmentId?: string;
+      }[] = [];
 
       if (isGeneral) {
         columns = stageOrders.map((order) => ({
@@ -403,6 +409,7 @@ export class SeriesSegmentScoringService {
           name: string;
           subName?: string;
           fullName?: string;
+          segmentId: string;
           startKm: number | null;
           order: number;
         }[] = [];
@@ -437,6 +444,7 @@ export class SeriesSegmentScoringService {
               name: segmentName,
               subName: [startText, attemptText].filter(Boolean).join(', '),
               fullName: `${segmentName} — проезд ${attempt}`,
+              segmentId: segment.segmentId,
               startKm,
               order: columnOrder++,
             });
@@ -456,11 +464,12 @@ export class SeriesSegmentScoringService {
           }
           return a.order - b.order;
         });
-        columns = columnEntries.map(({ key, name, subName, fullName }) => ({
+        columns = columnEntries.map(({ key, name, subName, fullName, segmentId }) => ({
           key,
           name,
           subName,
           fullName,
+          segmentId,
         }));
       }
 

@@ -223,11 +223,24 @@ export default function SeriesResultsSegmentScoring() {
                         .join(' · ')}
                     >
                       <div>
-                        <span className={styles.thLine}>
-                          {column.fullName
-                            ? getShortSegmentColumnName(column.name)
-                            : column.name}
-                        </span>
+                        {column.segmentId ? (
+                          <Link
+                            className={`link ${styles.thLine}`}
+                            to={`/race/statistics/segments/${encodeURIComponent(
+                              column.segmentId
+                            )}?gender=${gender}`}
+                          >
+                            {column.fullName
+                              ? getShortSegmentColumnName(column.name)
+                              : column.name}
+                          </Link>
+                        ) : (
+                          <span className={styles.thLine}>
+                            {column.fullName
+                              ? getShortSegmentColumnName(column.name)
+                              : column.name}
+                          </span>
+                        )}
                         {column.subName ? (
                           <span className={styles.thSubLine}>{column.subName}</span>
                         ) : null}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 
 import { myAxios } from '../../api/axios';
 import { serverExpress } from '../../config/environment';
@@ -449,11 +450,24 @@ export default function SeriesSegmentScoring({ seriesId, stages, setTrigger }) {
                           .join(' · ')}
                       >
                         <div>
-                          <span className={styles.thLine}>
-                            {column.fullName
-                              ? getShortSegmentColumnName(column.name)
-                              : column.name}
-                          </span>
+                          {column.segmentId ? (
+                            <Link
+                              className={`link ${styles.thLine}`}
+                              to={`/race/statistics/segments/${encodeURIComponent(
+                                column.segmentId
+                              )}?gender=${standingsGender}`}
+                            >
+                              {column.fullName
+                                ? getShortSegmentColumnName(column.name)
+                                : column.name}
+                            </Link>
+                          ) : (
+                            <span className={styles.thLine}>
+                              {column.fullName
+                                ? getShortSegmentColumnName(column.name)
+                                : column.name}
+                            </span>
+                          )}
                           {column.subName ? (
                             <span className={styles.thSubLine}>{column.subName}</span>
                           ) : null}
