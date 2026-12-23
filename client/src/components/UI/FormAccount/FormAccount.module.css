@@ -1,6 +1,29 @@
 .button__right {
   margin-top: 10px;
-  text-align: right;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.infoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+.infoLabel {
+  color: var(--color-text-minor);
+  font-size: 14px;
+}
+.infoValue {
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .box__user {
   display: flex;

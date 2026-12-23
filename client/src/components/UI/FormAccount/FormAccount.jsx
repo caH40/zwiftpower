@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useForm } from 'react-hook-form';
 
 import CommonInput from '../SimpleInput/CommonInput';
+import IconEdit from '../../icons/IconEdit';
 import { validateUsername } from '../../../utils/validatorService';
 import Button from '../Button/Button';
 import { putUsername } from '../../../redux/features/api/user-settings/putUsername';
@@ -16,14 +18,26 @@ import styles from './FormAccount.module.css';
 /**
  * Форма для изменения данных аккаунта.
  */
-function FormAccount({ role, username }) {
+function FormAccount({ role, username, email }) {
   const dispatch = useDispatch();
+  const [isEditing, setIsEditing] = useState(false);
 
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm({ defaultValues: { username }, mode: 'all' });
+
+  const handleStartEditing = () => {
+    reset({ username });
+    setIsEditing(true);
+  };
+
+  const handleCancelEditing = () => {
+    reset({ username });
+    setIsEditing(false);
+  };
 
   // отправка запроса создания Эвента на сервер
   const onSubmit = (dataForm) => {
@@ -40,6 +54,7 @@ function FormAccount({ role, username }) {
 
           // Обновление accessToken в локальном хранилище.
           localStorage.setItem(lsAccessToken, response.data.accessToken);
+          setIsEditing(false);
           dispatch(
             getAlert({
               message: dataUpdatedUsername.payload.message,
@@ -53,20 +68,42 @@ function FormAccount({ role, username }) {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <InputAuth
-        label={'Логин'}
-        register={validateUsername(register)}
-        validationText={errors.username?.message || ''}
-        input={{ id: 'username', type: 'text' }}
-      />
+    <div className={styles.wrapper}>
+      {isEditing ? (
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <InputAuth
+            label={'Логин'}
+            register={validateUsername(register)}
+            validationText={errors.username?.message || ''}
+            input={{ id: 'username', type: 'text' }}
+          />
 
-      <div className={styles.button__right}>
-        <Button type={'submit'} disabled={Boolean(errors.username)}>
-          Сохранить
-        </Button>
+          <div className={styles.button__right}>
+            <Button type={'button'} addCls="back" getClick={handleCancelEditing}>
+              Отменить
+            </Button>
+            <Button type={'submit'} disabled={Boolean(errors.username)}>
+              Сохранить
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <div className={styles.infoRow}>
+          <span className={styles.infoLabel}>Логин:</span>
+          <span className={styles.infoValue}>{username}</span>
+          <IconEdit
+            squareSize={18}
+            getClick={handleStartEditing}
+            tooltip="Изменить логин"
+          />
+        </div>
+      )}
+
+      <div className={styles.infoRow}>
+        <span className={styles.infoLabel}>Основной email:</span>
+        <span className={styles.infoValue}>{email || '—'}</span>
       </div>
-    </form>
+    </div>
   );
 }
 

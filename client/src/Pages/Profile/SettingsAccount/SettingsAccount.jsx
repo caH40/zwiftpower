@@ -36,7 +36,12 @@ export default function SettingsAccount() {
     <div className={styles.wrapper}>
       <h3 className={styles.title}>Данные аккаунта</h3>
       <div className={styles.wrapper__block}>
-        <FormAccount role={user.role} username={user.username} userId={user.id} />
+        <FormAccount
+          role={user.role}
+          username={user.username}
+          email={user.email}
+          userId={user.id}
+        />
       </div>
 
       {/* Используемые сервисы аутентификации */}
