@@ -94,7 +94,13 @@ type TStageClient = {
  */
 export type TOrganizerSeriesOneDto = Omit<
   TSeries,
-  '_id' | 'dateStart' | 'dateEnd' | 'logoUrls' | 'posterUrls' | 'stages'
+  | '_id'
+  | 'dateStart'
+  | 'dateEnd'
+  | 'logoUrls'
+  | 'posterUrls'
+  | 'stages'
+  | 'racePointsTable'
 > & {
   _id: string;
   stages: TStageClient[];
@@ -102,6 +108,9 @@ export type TOrganizerSeriesOneDto = Omit<
   dateEnd: string;
   logoUrls: Record<string, string> | undefined;
   posterUrls: Record<string, string> | undefined;
+  racePointsTable: string | null;
+  racePointsTableName: string | null;
+  requiredForGeneralRuleName: string | null;
 };
 
 /**
@@ -144,7 +153,14 @@ export type TGroupedSeriesForClient = {
  */
 export type TSeriesOnePublicDto = Omit<
   TSeriesOnePublicResponseDB,
-  '_id' | 'organizer' | 'stages' | 'dateStart' | 'dateEnd' | 'logoUrls' | 'posterUrls'
+  | '_id'
+  | 'organizer'
+  | 'stages'
+  | 'dateStart'
+  | 'dateEnd'
+  | 'logoUrls'
+  | 'posterUrls'
+  | 'racePointsTable'
 > & {
   _id: string;
   organizer: {
@@ -168,6 +184,9 @@ export type TSeriesOnePublicDto = Omit<
   dateEnd: string;
   logoUrls: Record<string, string> | undefined;
   posterUrls: Record<string, string> | undefined;
+  racePointsTable: string | null;
+  racePointsTableName: string | null;
+  requiredForGeneralRuleName: string | null;
   seriesResults: unknown;
   orderedStages: number[]; // Отсортированный список номеров этапов.
 };

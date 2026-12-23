@@ -5,6 +5,7 @@ import { createHtml } from '../../../utils/html';
 import { getTimerLocal } from '../../../utils/date-local';
 import useTitle from '../../../hook/useTitle';
 import TitleWithUnderline from '../../../components/TitleWithUnderline/TitleWithUnderline';
+import SeriesSettings from '../../../components/SeriesSettings/SeriesSettings';
 
 import styles from './SeriesOneRegulations.module.css';
 
@@ -71,6 +72,13 @@ export default function SeriesOneRegulations() {
               />
             </section>
           )}
+
+          <section className={styles.content}>
+            <TitleWithUnderline tag="h3" size="xl">
+              Параметры серии
+            </TitleWithUnderline>
+            <SeriesSettings series={seriesPublicOne} />
+          </section>
         </div>
       </>
     )

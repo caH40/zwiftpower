@@ -103,6 +103,7 @@ export class SeriesOrganizerService {
       _id: seriesId,
       organizer: organizerId,
     })
+      .populate({ path: 'racePointsTable', select: ['name'] })
       .populate({ path: 'stages.event', select: ['name', 'eventStart'] })
       .lean<TOrganizerSeriesOneResponseDB>();
 

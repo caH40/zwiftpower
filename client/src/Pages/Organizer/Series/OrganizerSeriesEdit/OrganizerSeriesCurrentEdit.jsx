@@ -8,9 +8,9 @@ import {
 } from '../../../../redux/features/api/eventsSlice';
 import { fetchGetOneSeriesOrganizer } from '../../../../redux/features/api/series/fetchSeries';
 import MenuOrganizerSeries from '../../../../components/UI/Filters/MenuOrganizerSeries/MenuOrganizerSeries';
+import SeriesSettings from '../../../../components/SeriesSettings/SeriesSettings';
 import { getTimerLocal } from '../../../../utils/date-local';
 import { getEventStatus } from '../../../../utils/status';
-import { seriesTypes } from '../../../../assets/options';
 
 import styles from './OrganizerSeriesCurrentEdit.module.css';
 
@@ -41,15 +41,11 @@ export default function OrganizerSeriesCurrentEdit() {
     };
   }, [dispatch, seriesId, trigger]);
 
-  const typeLabel = seriesTypes.find(({ value }) => value === seriesOne?.type)?.name;
   const status = seriesOne?.isFinished
     ? 'completed'
     : seriesOne
       ? getEventStatus(seriesOne.dateStart, seriesOne.dateEnd)
       : null;
-  const stagesCount = seriesOne?.stages
-    ? new Set(seriesOne.stages.map(({ order }) => order)).size
-    : 0;
   const logoUrl = seriesOne?.logoUrls?.original || seriesOne?.logoUrls?.small;
   const posterUrl = seriesOne?.posterUrls?.small || seriesOne?.posterUrls?.original;
 
@@ -95,17 +91,11 @@ export default function OrganizerSeriesCurrentEdit() {
                     seriesOne.dateEnd
                   )}`}
                 </span>
-                {typeLabel && <span className={styles.chip}>{typeLabel}</span>}
-                {stagesCount > 0 && (
-                  <span className={styles.chip}>{`Этапов: ${stagesCount}`}</span>
-                )}
-                {seriesOne.hasGeneral && (
-                  <span className={styles.chip}>Генеральная классификация</span>
-                )}
-                {seriesOne.hasTeams && <span className={styles.chip}>Командный зачёт</span>}
               </div>
             </div>
           </div>
+
+          <SeriesSettings series={seriesOne} variant="header" />
         </header>
       )}
 

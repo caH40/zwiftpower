@@ -123,6 +123,7 @@ export class SeriesRepository {
   getForPublicGC = async (urlSlug: string): Promise<TSeriesOnePublicResponseDB | null> => {
     return NSeriesModel.findOne({ urlSlug })
       .populate({ path: 'organizer', select: ['logoFileInfo', '_id', 'name', 'shortName'] })
+      .populate({ path: 'racePointsTable', select: ['name'] })
       .populate({
         path: 'stages.event',
         select: ['id', 'name', 'eventStart', 'started'],

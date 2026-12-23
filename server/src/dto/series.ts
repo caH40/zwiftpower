@@ -17,6 +17,33 @@ import {
   GetStageResultDB,
 } from '../types/mongodb-response.types.js';
 import { createUrlsToFileCloud } from '../utils/url.js';
+import { REQUIRED_FOR_GENERAL_RULES } from '../assets/requiredForGeneralRules.js';
+
+/**
+ * Идентификатор и название таблицы очков из populated-поля.
+ */
+const getRacePointsTableData = (racePointsTable: unknown) => {
+  if (!racePointsTable) {
+    return { id: null, name: null };
+  }
+
+  if (typeof racePointsTable === 'object') {
+    const table = racePointsTable as { _id?: unknown; name?: string };
+
+    return {
+      id: table._id == null ? null : String(table._id),
+      name: table.name ?? null,
+    };
+  }
+
+  return { id: String(racePointsTable), name: null };
+};
+
+/**
+ * Название алгоритма выбора обязательных этапов.
+ */
+const getRequiredForGeneralRuleName = (rule?: string | null) =>
+  REQUIRED_FOR_GENERAL_RULES.find(({ id }) => id === rule)?.name ?? null;
 
 /**
  * DTO получения всех серий организатора для клиента.
@@ -74,8 +101,21 @@ export function organizerSeriesOneDto(
   // Создание ссылки для всех доступных размеров файла на основе предоставленных метаданных.
   const logoUrls = createUrlsToFileCloud(series.logoFileInfo);
   const posterUrls = createUrlsToFileCloud(series.posterFileInfo);
+  const racePointsTable = getRacePointsTableData(series.racePointsTable);
 
-  return { ...series, description, _id, dateStart, dateEnd, stages, logoUrls, posterUrls };
+  return {
+    ...series,
+    description,
+    _id,
+    dateStart,
+    dateEnd,
+    stages,
+    logoUrls,
+    posterUrls,
+    racePointsTable: racePointsTable.id,
+    racePointsTableName: racePointsTable.name,
+    requiredForGeneralRuleName: getRequiredForGeneralRuleName(series.requiredForGeneralRule),
+  };
 }
 
 /**
@@ -147,6 +187,7 @@ export function seriesOnePublicDto(
   // Создание ссылки для всех доступных размеров файла на основе предоставленных метаданных.
   const logoUrls = createUrlsToFileCloud(series.logoFileInfo);
   const posterUrls = createUrlsToFileCloud(series.posterFileInfo);
+  const racePointsTable = getRacePointsTableData(series.racePointsTable);
 
   const orderedStages = stages.map((stage) => stage.order);
 
@@ -159,6 +200,9 @@ export function seriesOnePublicDto(
     dateEnd,
     logoUrls,
     posterUrls,
+    racePointsTable: racePointsTable.id,
+    racePointsTableName: racePointsTable.name,
+    requiredForGeneralRuleName: getRequiredForGeneralRuleName(series.requiredForGeneralRule),
     seriesResults,
     orderedStages,
   };
