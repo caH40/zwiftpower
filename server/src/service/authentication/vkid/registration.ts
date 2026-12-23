@@ -1,4 +1,3 @@
-import { Types } from 'mongoose';
 import { User as UserModel } from '../../../Model/User.js';
 import { getUserProfileVkService } from './profile.js';
 import { generateTemporaryValue } from '../../../utils/temporaryValue.js';
@@ -9,6 +8,7 @@ import { TResponseService, VkAuthResponse } from '../../../types/http.interface.
 import { TDeviceInfo, TLocationInfo } from '../../../types/model.interface.js';
 import { generateToken, saveAuthToken } from '../token.js';
 import { GenerateToken } from '../../../types/auth.interface.js';
+import { findUserByVkId, normalizeVkUserId } from './vk-id.js';
 
 type ResponseRegistrationVKIDService = {
   user: GenerateToken;
@@ -36,9 +36,10 @@ export async function registrationVKIDService({
   const { data: candidate } = await getUserProfileVkService({
     accessToken: tokens.access_token,
   });
+  const vkId = normalizeVkUserId(candidate.user_id);
 
   // Проверяем, существует ли пользователь с указанным VK ID в БД.
-  await checkUserExistsByVkId(candidate.user_id);
+  await checkUserExistsByVkId(vkId);
 
   // Создаем нового пользователя в БД.
   const userDB = await UserModel.create({
@@ -49,7 +50,7 @@ export async function registrationVKIDService({
     date: Date.now(),
     externalAccounts: {
       vk: {
-        id: candidate.user_id,
+        id: vkId,
         firstName: candidate.first_name,
         lastName: candidate.last_name,
         avatarSrc: candidate.avatar,
@@ -87,11 +88,8 @@ export async function registrationVKIDService({
 /**
  *  Проверка, существует ли пользователь с указанным VK ID в БД.
  */
-export async function checkUserExistsByVkId(userVkId: number) {
-  const userDBForCheck = await UserModel.findOne(
-    { 'externalAccounts.vk.id': userVkId },
-    { _id: true }
-  ).lean<{ _id: Types.ObjectId }>();
+export async function checkUserExistsByVkId(userVkId: number | string) {
+  const userDBForCheck = await findUserByVkId(userVkId);
 
   if (userDBForCheck) {
     throw new Error(`Пользователь с таким VK ID уже существует vkId:${userVkId}`);

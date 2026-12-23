@@ -2,6 +2,7 @@ import { User as UserModel } from '../../../Model/User.js';
 import { getUserProfileVkService } from './profile.js';
 import { createDataForClient } from '../auth-response.js';
 import { checkUserExistsByVkId } from './registration.js';
+import { normalizeVkUserId } from './vk-id.js';
 
 // types
 import { TResponseService, VkAuthResponse } from '../../../types/http.interface.js';
@@ -21,9 +22,10 @@ export async function linkVKIDService({
   const { data: userDataFromVK } = await getUserProfileVkService({
     accessToken: tokens.access_token,
   });
+  const vkId = normalizeVkUserId(userDataFromVK.user_id);
 
   // Проверяем, существует ли пользователь с указанным VK ID в БД.
-  await checkUserExistsByVkId(userDataFromVK.user_id);
+  await checkUserExistsByVkId(vkId);
 
   // Проверяем, существует ли пользователь с указанным userId в БД.
   const userDB = await UserModel.findOne({ _id: userId });
@@ -34,7 +36,7 @@ export async function linkVKIDService({
 
   // Обновляем данные пользователя в БД, сохраняя другие привязанные сервисы.
   userDB.set('externalAccounts.vk', {
-    id: userDataFromVK.user_id,
+    id: vkId,
     firstName: userDataFromVK.first_name,
     lastName: userDataFromVK.last_name,
     avatarSrc: userDataFromVK.avatar,

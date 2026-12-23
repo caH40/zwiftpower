@@ -198,7 +198,7 @@ export type VkAuthResponse = {
  * Ответ на запрос данных об пользователе /user_info.
  */
 export type VkUserInfoResponse = {
-  user_id: number; // Идентификатор пользователя.
+  user_id: number | string; // Идентификатор пользователя.
   first_name: string; // Имя пользователя.
   last_name: string; // Фамилия пользователя.
   avatar: string; // Ссылка на аватар пользователя.
