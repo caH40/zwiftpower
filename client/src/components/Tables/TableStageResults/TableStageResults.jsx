@@ -22,7 +22,7 @@ import TimeLimitBox from '../../TimeLimitBox/TimeLimitBox';
 import IconAddByModerator from '../../icons/IconAddByModerator';
 import IconTimePenalty from '../../icons/IconTimePenalty';
 import { timePenaltyDescription } from '../../../utils/timePenalty';
-import { excludedFromGCTooltip } from '../../../utils/series-points';
+import { getExcludedFromGCTooltip } from '../../../utils/series-points';
 import MyTooltip from '../../../HOC/MyTooltip';
 
 import styles from '../Table.module.css';
@@ -148,7 +148,12 @@ function TableStageResults({
                   result.points?.personalPoints === null ? (
                     '—'
                   ) : result.excludedFromGC ? (
-                    <MyTooltip tooltip={excludedFromGCTooltip}>
+                    <MyTooltip
+                      tooltip={getExcludedFromGCTooltip({
+                        previousCategory: category,
+                        currentCategory: modifiedCategory?.value,
+                      })}
+                    >
                       <span className={styles.pointsExcluded}>
                         {result.points.personalPoints}
                       </span>

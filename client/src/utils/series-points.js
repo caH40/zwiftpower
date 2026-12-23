@@ -1,8 +1,31 @@
+import { plusCategories } from '../assets/rule-category';
+
 /**
  * Подсказка для очков, исключённых из личной генеральной классификации.
  */
 export const excludedFromGCTooltip =
-  'Личные очки не учитываются в генеральной классификации.';
+  'Очки не учитываются в ГК: этап пройден до смены категории.';
+
+/**
+ * Подсказка для очков, исключённых из ГК из-за перевода в другую категорию.
+ * @param {Object} params - Параметры подсказки.
+ * @param {string|null} [params.previousCategory] - Прежняя категория райдера.
+ * @param {string|null} [params.currentCategory] - Категория после перевода.
+ * @returns {string} Текст подсказки.
+ */
+export const getExcludedFromGCTooltip = ({
+  previousCategory = null,
+  currentCategory = null,
+} = {}) => {
+  const previous = plusCategories[previousCategory] ?? previousCategory;
+  const current = plusCategories[currentCategory] ?? currentCategory;
+
+  if (previous && current && previous !== current) {
+    return `Очки не учитываются в ГК из-за перевода из ${previous} в ${current}.`;
+  }
+
+  return excludedFromGCTooltip;
+};
 
 /**
  * Сумма личных очков этапа, которые исключены из генеральной классификации.

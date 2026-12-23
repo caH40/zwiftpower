@@ -14,8 +14,8 @@ import FinishTime from '../../FinishTime/FinishTime';
 import TeamLogoBox from '../../TeamLogoBox/TeamLogoBox';
 import MyTooltip from '../../../HOC/MyTooltip';
 import {
-  excludedFromGCTooltip,
   getExcludedStagePoints,
+  getExcludedFromGCTooltip,
   getStageRaceWithPoints,
   getStageResultsLink,
 } from '../../../utils/series-points';
@@ -147,6 +147,10 @@ function TableGCTour({
                   const fallbackCategory = stage.category || filterCategory.name;
                   const includedRace = getStageRaceWithPoints(stage.races, false);
                   const excludedRace = getStageRaceWithPoints(stage.races, true);
+                  const excludedTooltip = getExcludedFromGCTooltip({
+                    previousCategory: excludedRace?.category || stage.category,
+                    currentCategory: result.finalCategory,
+                  });
                   const includedLink = getStageResultsLink({
                     urlSlug,
                     stageOrder: stage.stageOrder,
@@ -193,7 +197,7 @@ function TableGCTour({
                               </Link>
                             ) : null}
                             {excludedPoints > 0 ? (
-                              <MyTooltip tooltip={excludedFromGCTooltip}>
+                              <MyTooltip tooltip={excludedTooltip}>
                                 <Link
                                   className={cx('link', styles.pointsExcluded)}
                                   title={racesTitle}
