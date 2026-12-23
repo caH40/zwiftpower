@@ -1,6 +1,7 @@
 import { serverFront } from '../../../config/environment.js';
 import { getTimerLocal } from '../../../utils/date-local.js';
 import { content } from '../../../utils/text.js';
+import { createUnsubscribeToken } from '../../notifications/unsubscribe-token.js';
 
 type TLetterParams = {
   text: string;
@@ -18,6 +19,8 @@ export function createNotificationLetter({
   userId,
 }: TLetterParams) {
   const date = getTimerLocal(Date.now(), 'DDMMYYHm');
+  const unsubscribeToken = encodeURIComponent(createUnsubscribeToken(userId));
+  const unsubscribeUrl = `${serverFront}/notifications/unsubscribe?token=${unsubscribeToken}`;
 
   return `
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -126,18 +129,16 @@ export function createNotificationLetter({
                                                         </p>
                         
                                                         <p style="margin: 0; text-align: center;">
+                                                          <a href="${unsubscribeUrl}" style="color: #667eea; text-decoration: none; font-size: 12px; margin: 0; font-family: Arial, sans-serif;">
+                                                            Управление рассылками
+                                                          </a>
                                                           ${
                                                             zwiftId
-                                                              ? `<a href="${serverFront}/profile/${zwiftId}/settings/notifications" style="color: #667eea; text-decoration: none; font-size: 12px; margin: 0; font-family: Arial, sans-serif;">
-                                                                Управление оповещением
-                                                              </a>
-                                                            `
-                                                              : `<a href="${serverFront}/notifications/unsubscribe/${userId}" style="color: #667eea; text-decoration: none; font-size: 12px; margin: 0; font-family: Arial, sans-serif;">
-                                                                Отменить все оповещения
-                                                              </a>
-                                                            `
+                                                              ? `&nbsp;·&nbsp;<a href="${serverFront}/profile/${zwiftId}/settings/notifications" style="color: #667eea; text-decoration: none; font-size: 12px; margin: 0; font-family: Arial, sans-serif;">
+                                                                Настройки в личном кабинете
+                                                              </a>`
+                                                              : ''
                                                           }
-                                                          
                                                         </p>
                         
                                                         <p style="color: #666666; font-size: 12px; margin: 5px 0 0; font-family: Arial, sans-serif;">

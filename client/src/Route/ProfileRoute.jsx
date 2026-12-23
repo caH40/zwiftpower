@@ -59,7 +59,11 @@ export function ProfileRoute({ hasAuth, user }) {
       </Route>
 
       <Route
-        path={'/notifications/unsubscribe/:userId'}
+        path={'/notifications/unsubscribe'}
+        element={<UnsubscribeNotifications />}
+      />
+      <Route
+        path={'/notifications/unsubscribe/:token'}
         element={<UnsubscribeNotifications />}
       />
     </>

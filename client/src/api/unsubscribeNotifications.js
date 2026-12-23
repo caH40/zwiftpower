@@ -2,12 +2,17 @@ import axios from 'axios';
 
 import { serverExpress } from '../config/environment';
 
-export async function unsubscribeNotifications(userId) {
-  try {
-    const res = await axios.patch(`${serverExpress}/api/notifications/unsubscribe/${userId}`);
+const getUrl = (token) =>
+  `${serverExpress}/api/notifications/unsubscribe/${encodeURIComponent(token)}`;
 
-    return res.data;
-  } catch (error) {
-    throw error;
-  }
+export async function getUnsubscribeNotifications(token) {
+  const res = await axios.get(getUrl(token));
+
+  return res.data;
+}
+
+export async function updateUnsubscribeNotifications(token, notifications) {
+  const res = await axios.patch(getUrl(token), { notifications });
+
+  return res.data;
 }

@@ -7,12 +7,17 @@ import {
   getNotificationRecipientsService,
   postEventsPreviewService,
   postNotificationService,
-  unsubscribeNotifications,
 } from '../service/notifications/notofocations.js';
+import {
+  getUnsubscribeInfo,
+  UnsubscribeTokenError,
+  updateUnsubscribeInfo,
+} from '../service/notifications/unsubscribe.js';
 import { saveNotificationImageService } from '../service/notifications/notification-images.js';
 import { TQueryParamsNotifications } from '../types/http.interface.js';
 import { TEventForMailingPreviewDto } from '../types/dto.interface.js';
 import { ObjectIdStrZSchema } from '../utils/deserialization/objectId.js';
+import { UnsubscribeNotificationsZSchema } from '../utils/deserialization/notifications.js';
 
 /**
  * Контроллер отправки письма-оповещения пользователям сайта.
@@ -177,19 +182,46 @@ export async function postEventsPreviewController(req: Request, res: Response) {
 }
 
 /**
- * Контроллер отписка от всех оповещений для пользователя у которого не привязан zwiftId.
+ * Получение настроек рассылок по токену из письма (без аутентификации).
  */
-export async function unsubscribeNotificationsController(req: Request, res: Response) {
+export async function getUnsubscribeNotificationsController(req: Request, res: Response) {
   try {
-    const result = ObjectIdStrZSchema.safeParse(req.params.userId);
-    if (!result.success) {
-      return res.status(400).json({ message: result.error.format()._errors.join(', ') });
-    }
-
-    const response = await unsubscribeNotifications(result.data);
+    const response = await getUnsubscribeInfo(req.params.token);
 
     return res.status(200).json(response);
   } catch (error) {
+    if (error instanceof UnsubscribeTokenError) {
+      return res.status(400).json({ message: error.message });
+    }
+
+    handleAndLogError(error);
+    const message = error instanceof Error ? error.message : 'Неизвестная ошибка';
+    return res.status(400).json({ message });
+  }
+}
+
+/**
+ * Сохранение выбранных рассылок по токену из письма (без аутентификации).
+ */
+export async function updateUnsubscribeNotificationsController(req: Request, res: Response) {
+  try {
+    const parsed = UnsubscribeNotificationsZSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({ message: 'Некорректные настройки рассылок.' });
+    }
+
+    const response = await updateUnsubscribeInfo({
+      token: req.params.token,
+      notifications: parsed.data.notifications,
+    });
+
+    return res.status(200).json(response);
+  } catch (error) {
+    if (error instanceof UnsubscribeTokenError) {
+      return res.status(400).json({ message: error.message });
+    }
+
     handleAndLogError(error);
     const message = error instanceof Error ? error.message : 'Неизвестная ошибка';
     return res.status(400).json({ message });

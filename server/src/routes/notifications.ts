@@ -1,7 +1,12 @@
 import { Router } from 'express';
 
-import { unsubscribeNotificationsController } from '../controllers/notification.js';
+import {
+  getUnsubscribeNotificationsController,
+  updateUnsubscribeNotificationsController,
+} from '../controllers/notification.js';
 
 export const notificationsRouter = Router();
 
-notificationsRouter.patch('/unsubscribe/:userId', unsubscribeNotificationsController);
+// Публичное управление рассылками по временному токену из письма.
+notificationsRouter.get('/unsubscribe/:token', getUnsubscribeNotificationsController);
+notificationsRouter.patch('/unsubscribe/:token', updateUnsubscribeNotificationsController);
