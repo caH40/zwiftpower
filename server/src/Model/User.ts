@@ -2,6 +2,7 @@ import mongoose, { Schema, model } from 'mongoose';
 
 import {
   TExternalAccountVk,
+  TExternalAccountYandex,
   TNotifications,
   TUserStreams,
   UserSchema,
@@ -35,13 +36,25 @@ const streamsSchema = new Schema<TUserStreams>(
 );
 
 // Внешние аккаунты: VK, Yandex и т.д
-const externalAccountsSchema = new Schema<{ vk?: TExternalAccountVk }>({
+const externalAccountsSchema = new Schema<{
+  vk?: TExternalAccountVk;
+  yandex?: TExternalAccountYandex;
+}>({
   vk: {
     id: { type: Number, require: true },
     firstName: String,
     lastName: String,
     avatarSrc: String,
     verified: Boolean,
+    gender: { type: String, enum: ['male', 'female'] },
+    birthday: String,
+    email: String,
+  },
+  yandex: {
+    id: { type: String },
+    firstName: String,
+    lastName: String,
+    avatarSrc: String,
     gender: { type: String, enum: ['male', 'female'] },
     birthday: String,
     email: String,

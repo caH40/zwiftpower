@@ -7,6 +7,7 @@ import OAuth from '../../../components/UI/OAuth/OAuth';
 
 import styles from './SettingsAccount.module.css';
 import VkIdAuthInfoBlock from './AuthInfoBlocks/Vk';
+import YandexIdAuthInfoBlock from './AuthInfoBlocks/Yandex';
 import CredentialAuthInfoBlock from './AuthInfoBlocks/Credential';
 import ExternalAccounts from './ExternalAccounts/ExternalAccounts';
 
@@ -17,13 +18,18 @@ export default function SettingsAccount() {
   const { user } = useSelector((state) => state.checkAuth.value);
 
   // Если username или email начинается с temp_ значит они созданы автоматически
-  // при регистрации через сторонние сервисы аутентификации (VK ID и т.д.)
+  // при регистрации через сторонние сервисы аутентификации (VK ID, Yandex ID и т.д.)
   const hasCredentialAuth =
     !user?.username?.startsWith('temp_') && !user?.email?.startsWith('temp_');
 
   const hasVkAuth = user?.externalAccounts?.vk;
+  const hasYandexAuth = user?.externalAccounts?.yandex;
 
-  const noAvailableAuthServices = hasVkAuth;
+  const linkedProviders = [
+    ...(hasVkAuth ? ['vk'] : []),
+    ...(hasYandexAuth ? ['yandex'] : []),
+  ];
+  const noAvailableAuthServices = Boolean(hasVkAuth && hasYandexAuth);
 
   useTitle('Настройка аккаунта');
   return (
@@ -49,12 +55,19 @@ export default function SettingsAccount() {
         </div>
       )}
 
+      {/* Блок аутентификации через Yandex ID */}
+      {hasYandexAuth && (
+        <div className={styles.wrapper__block}>
+          <YandexIdAuthInfoBlock user={user} />
+        </div>
+      )}
+
       <h3 className={styles.title}>Привязать дополнительные сервисы для входа в аккаунт</h3>
       <div className={styles.wrapper__block}>
         {noAvailableAuthServices ? (
           'Нет доступных сервисов аутентификации'
         ) : (
-          <OAuth mode="link" />
+          <OAuth mode="link" hiddenProviders={linkedProviders} />
         )}
       </div>
 

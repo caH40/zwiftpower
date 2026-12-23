@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 
 import { authenticateWithVk } from '../../../services/vkAuthService';
+import { startYandexAuthentication } from '../../../services/yandexAuthService';
 import { getAuth } from '../../../redux/features/authSlice';
 import { getAlert } from '../../../redux/features/alertMessageSlice';
 import { lsAccessToken } from '../../../constants/localstorage';
@@ -21,15 +22,16 @@ import styles from './OAuth.module.css';
  * - `link`: Привязка аккаунта.
  * @param {string} props.device - Информация об устройстве пользователя.
  * @param {string} props.location - Местоположение пользователя.
+ * @param {string[]} props.hiddenProviders - Сервисы, которые не нужно показывать.
  */
-export default function OAuth({ mode, device, location }) {
+export default function OAuth({ mode, device, location, hiddenProviders = [] }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
   /**
    * Выполнение действия в зависимости от режима.
    *
-   * @param {Object} tokens - Токены VK ID.
+   * @param {Object} tokens - Токены сервиса аутентификации.
    * @returns {Promise<Object>} Ответ от API.
    */
   const performAction = async (tokens) => {
@@ -49,11 +51,16 @@ export default function OAuth({ mode, device, location }) {
   };
 
   /**
-   * Обработчик клика по иконке VK ID.
+   * Обработчик клика по иконке сервиса аутентификации.
    */
-  const handlerOnClickVk = async () => {
+  const handlerOnClickOAuth = async (provider) => {
+    if (provider === 'yandex') {
+      startYandexAuthentication({ mode, device, location });
+      return;
+    }
+
     try {
-      // Аутентификация через VK ID.
+      // Аутентификация через выбранный сервис.
       const tokens = await authenticateWithVk();
 
       // Выполнение действия в зависимости от режима.
@@ -76,13 +83,24 @@ export default function OAuth({ mode, device, location }) {
 
   return (
     <section className={styles.wrapper}>
-      <img
-        className={styles.icon}
-        src="/images/vk.svg"
-        onClick={handlerOnClickVk}
-        alt="OAuth icon"
-        role="button"
-      />
+      {!hiddenProviders.includes('vk') && (
+        <img
+          className={styles.icon}
+          src="/images/vk.svg"
+          onClick={() => handlerOnClickOAuth('vk')}
+          alt="VK ID"
+          role="button"
+        />
+      )}
+      {!hiddenProviders.includes('yandex') && (
+        <img
+          className={styles.icon}
+          src="/images/yandex.svg"
+          onClick={() => handlerOnClickOAuth('yandex')}
+          alt="Yandex ID"
+          role="button"
+        />
+      )}
     </section>
   );
 }

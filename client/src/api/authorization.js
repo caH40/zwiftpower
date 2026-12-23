@@ -35,3 +35,21 @@ export async function postAuthorizationVk({ tokens, device, location }) {
     throw error;
   }
 }
+
+/**
+ * Аутентификация пользователя через сервис Yandex ID.
+ */
+export async function postAuthorizationYandex({ tokens, device, location }) {
+  try {
+    const response = await myAxios({
+      method: 'post',
+      url: '/api/auth/authorization/yandex',
+      data: { tokens, device, location },
+    });
+
+    return response.data;
+  } catch (error) {
+    console.error(error); // eslint-disable-line
+    throw error;
+  }
+}

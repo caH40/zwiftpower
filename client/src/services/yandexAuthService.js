@@ -1,48 +1,46 @@
-export const authenticateWithYandex = async () => {
-  const yandexID = await loadYandexIDSDK();
+import { serverFront } from '../config/environment';
 
-  // Инициализация yandex Id
-  await yandexID
-    .init(
-      {
-        client_id: '25754f72455a42bc859e05dfc722c1de',
-        response_type: 'token',
-        redirect_uri: 'http://localhost/api/auth/callback/yandex',
-      },
-      'http://localhost/auth/authorization',
-      {
-        view: 'button',
-        parentId: 'buttonContainerId',
-        buttonView: 'main',
-        buttonTheme: 'light',
-        buttonSize: 'm',
-        buttonBorderRadius: 0,
-      }
-    )
-    .then(({ handler }) => handler())
-    .then((data) => console.log('Сообщение с токеном', data)) // eslint-disable-line
-    .catch((error) => console.log('Обработка ошибки', error)); // eslint-disable-line
+const YANDEX_CLIENT_ID = '25754f72455a42bc859e05dfc722c1de';
+const YANDEX_OAUTH_URL = 'https://oauth.yandex.ru/authorize';
+
+export const YANDEX_OAUTH_CONTEXT_KEY = '__zp_yandex-oauth-context';
+
+/**
+ * Получение пути возврата после OAuth в текущем окне.
+ */
+const getReturnPath = () => {
+  try {
+    const referrer = document.referrer ? new URL(document.referrer) : null;
+
+    if (referrer && referrer.origin === window.location.origin) {
+      return `${referrer.pathname}${referrer.search}${referrer.hash}`;
+    }
+  } catch (error) {
+    return '/';
+  }
+
+  return '/';
 };
 
 /**
- * Загружает YandexID SDK динамически после нажатия кнопки с иконкой Yandex OAuth.
- * @returns {Promise<Object>} Возвращает Promise с VKID SDK после загрузки.
+ * Запуск стандартной OAuth-авторизации Yandex ID в текущем окне.
+ * Перед переходом сохраняет режим и данные для обработки callback-страницей.
  */
-function loadYandexIDSDK() {
-  return new Promise((resolve, reject) => {
-    if (window.YaAuthSuggest) {
-      resolve(window.YaAuthSuggest);
-      return;
-    }
+export const startYandexAuthentication = ({ mode, device, location }) => {
+  const returnPath =
+    mode === 'link'
+      ? `${window.location.pathname}${window.location.search}${window.location.hash}`
+      : getReturnPath();
 
-    const script = document.createElement('script');
-    script.src =
-      'https://yastatic.net/s3/passport-sdk/autofill/v1/sdk-suggest-with-polyfills-latest.js';
-    script.async = true;
+  sessionStorage.setItem(
+    YANDEX_OAUTH_CONTEXT_KEY,
+    JSON.stringify({ mode, device, location, returnPath })
+  );
 
-    script.onload = () => resolve(window.YaAuthSuggest);
-    script.onerror = () => reject(new Error('Не удалось загрузить yandexID SDK'));
+  const redirectUri = `${serverFront}/api/auth/callback/yandex`;
+  const oauthUrl = `${YANDEX_OAUTH_URL}?response_type=token&client_id=${encodeURIComponent(
+    YANDEX_CLIENT_ID
+  )}&redirect_uri=${encodeURIComponent(redirectUri)}&force_confirm=yes`;
 
-    document.body.appendChild(script);
-  });
-}
+  window.location.assign(oauthUrl);
+};

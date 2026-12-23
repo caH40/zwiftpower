@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { TExternalAccountVk } from './model.interface.js';
+import { TExternalAccountVk, TExternalAccountYandex } from './model.interface.js';
 import { TExternalAccountService } from './types.interface.js';
 
 export interface GenerateToken {
@@ -18,6 +18,7 @@ export interface GenerateToken {
   };
   externalAccounts?: {
     vk?: Pick<TExternalAccountVk, 'firstName' | 'lastName' | 'avatarSrc'>;
+    yandex?: Pick<TExternalAccountYandex, 'firstName' | 'lastName' | 'avatarSrc'>;
   };
   externalAccountServices?: TExternalAccountService[];
   organizer?: string;

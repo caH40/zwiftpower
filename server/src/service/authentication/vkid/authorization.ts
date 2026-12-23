@@ -39,19 +39,17 @@ export async function authorizationVKIDService({
     );
   }
 
-  // Обновляем данные пользователя в БД.
-  userDB.externalAccounts = {
-    vk: {
-      id: userDataFromVK.user_id,
-      firstName: userDataFromVK.first_name,
-      lastName: userDataFromVK.last_name,
-      avatarSrc: userDataFromVK.avatar,
-      verified: userDataFromVK.verified,
-      gender: userDataFromVK.sex === 1 ? 'female' : 'male', // 1 - женский, 2 - мужской.
-      birthday: userDataFromVK.birthday,
-      email: userDataFromVK.email,
-    },
-  };
+  // Обновляем данные пользователя в БД, сохраняя другие привязанные сервисы.
+  userDB.set('externalAccounts.vk', {
+    id: userDataFromVK.user_id,
+    firstName: userDataFromVK.first_name,
+    lastName: userDataFromVK.last_name,
+    avatarSrc: userDataFromVK.avatar,
+    verified: userDataFromVK.verified,
+    gender: userDataFromVK.sex === 1 ? 'female' : 'male', // 1 - женский, 2 - мужской.
+    birthday: userDataFromVK.birthday,
+    email: userDataFromVK.email,
+  });
   userDB.emailConfirm = true; // Пропускаем подтверждение email для регистрации через VK.
 
   await userDB.save();

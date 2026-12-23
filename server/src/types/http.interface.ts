@@ -209,6 +209,36 @@ export type VkUserInfoResponse = {
 };
 
 /**
+ * Токены, полученные в результате аутентификации через Yandex ID.
+ */
+export type YandexAuthResponse = {
+  access_token: string;
+  token_type?: string;
+  expires_in?: number;
+  refresh_token?: string;
+  scope?: string;
+};
+
+/**
+ * Ответ на запрос данных об пользователе Yandex ID.
+ */
+export type YandexUserInfoResponse = {
+  id: string;
+  login: string;
+  client_id: string;
+  first_name?: string;
+  last_name?: string;
+  display_name?: string;
+  real_name?: string;
+  sex?: 'male' | 'female' | null;
+  default_email?: string;
+  emails?: string[];
+  default_avatar_id?: string;
+  is_avatar_empty?: boolean;
+  birthday?: string | null;
+};
+
+/**
  * данные получаемые с фронтэнда для обновления данных Организатора.
  */
 export interface TPutOrganizerMain {

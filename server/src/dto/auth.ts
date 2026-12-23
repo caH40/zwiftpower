@@ -26,6 +26,12 @@ export function dtoProfileDataForClient({
     lastName: vkProfile.lastName,
     avatarSrc: vkProfile.avatarSrc,
   };
+  const yandexProfile = user.externalAccounts?.yandex;
+  const yandex = yandexProfile && {
+    firstName: yandexProfile.firstName,
+    lastName: yandexProfile.lastName,
+    avatarSrc: yandexProfile.avatarSrc,
+  };
   return {
     username: user.username,
     email: user.email,
@@ -37,6 +43,7 @@ export function dtoProfileDataForClient({
     team,
     externalAccounts: {
       vk,
+      yandex,
     },
     externalAccountServices: user.externalAccountServices,
     emailConfirm: user.emailConfirm,
@@ -54,6 +61,12 @@ export function dtoProfileDataForClientAfterReg({ user }: { user: UserSchema }):
     lastName: vkProfile.lastName,
     avatarSrc: vkProfile.avatarSrc,
   };
+  const yandexProfile = user.externalAccounts?.yandex;
+  const yandex = yandexProfile && {
+    firstName: yandexProfile.firstName,
+    lastName: yandexProfile.lastName,
+    avatarSrc: yandexProfile.avatarSrc,
+  };
   return {
     username: user.username,
     email: user.email,
@@ -61,6 +74,7 @@ export function dtoProfileDataForClientAfterReg({ user }: { user: UserSchema }):
     role: user.role,
     externalAccounts: {
       vk,
+      yandex,
     },
     emailConfirm: user.emailConfirm,
   };

@@ -329,7 +329,7 @@ export type UserSchema = {
   streams: TUserStreams;
 
   // Внешние аккаунты: VK, Yandex и т.д.
-  externalAccounts?: { vk?: TExternalAccountVk };
+  externalAccounts?: { vk?: TExternalAccountVk; yandex?: TExternalAccountYandex };
   externalAccountServices?: TExternalAccountService[];
 };
 
@@ -341,6 +341,16 @@ export type TExternalAccountVk = {
   verified: boolean;
   gender: 'male' | 'female';
   birthday?: string; // 'DD.MM.YYYY'
+  email?: string;
+};
+
+export type TExternalAccountYandex = {
+  id: string;
+  firstName: string; // Имя пользователя.
+  lastName: string; // Фамилия пользователя.
+  avatarSrc: string;
+  gender?: 'male' | 'female';
+  birthday?: string; // 'YYYY-MM-DD'
   email?: string;
 };
 

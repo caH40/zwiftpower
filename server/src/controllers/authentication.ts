@@ -13,11 +13,14 @@ import { handleAndLogError, handleErrorInController } from '../errors/error.js';
 import { registrationVKIDService } from '../service/authentication/vkid/registration.js';
 import { setRefreshTokenCookie } from '../utils/cookie.js';
 import { authorizationVKIDService } from '../service/authentication/vkid/authorization.js';
+import { registrationYandexIDService } from '../service/authentication/yandexid/registration.js';
+import { authorizationYandexIDService } from '../service/authentication/yandexid/authorization.js';
+import { linkYandexIDService } from '../service/authentication/yandexid/link.js';
 import { currentNameRefreshToken } from '../assets/constants.js';
 import { millisecondsInWeekDays } from '../assets/date.js';
 
 // types
-import { VkAuthResponse } from '../types/http.interface.js';
+import { VkAuthResponse, YandexAuthResponse } from '../types/http.interface.js';
 import { TDeviceInfo, TLocationInfo } from '../types/model.interface.js';
 import { linkVKIDService } from '../service/authentication/vkid/link.js';
 
@@ -312,6 +315,109 @@ export async function linkVKID(req: Request, res: Response) {
       data: { user },
       message,
     } = await linkVKIDService({ tokens, userId });
+
+    res.status(201).json({ message, data: { user } });
+  } catch (error) {
+    handleErrorInController(res, error);
+  }
+}
+
+/**
+ * Контроллер для регистрации нового пользователя через Yandex ID.
+ */
+export async function registrationYandexID(req: Request, res: Response) {
+  try {
+    const {
+      tokens,
+      device,
+      location,
+    }: {
+      tokens: YandexAuthResponse;
+      device: TDeviceInfo;
+      location?: TLocationInfo;
+    } = req.body;
+
+    if (!tokens?.access_token) {
+      return res.status(400).json({ message: 'Не получен токен доступа Yandex ID' });
+    }
+    if (!device?.deviceId) {
+      return res.status(400).json({ message: 'Не получен deviceId' });
+    }
+
+    const {
+      data: { user, tokens: tokensGenerated },
+      message,
+    } = await registrationYandexIDService({ tokens, device, location });
+
+    // Установка токена доступа в куки.
+    setRefreshTokenCookie({
+      res,
+      refreshToken: tokensGenerated.refreshToken,
+      maxAge: millisecondsInWeekDays,
+    });
+
+    res.status(201).json({ message, data: { user, accessToken: tokensGenerated.accessToken } });
+  } catch (error) {
+    handleErrorInController(res, error);
+  }
+}
+
+/**
+ * Контроллер для авторизации пользователя, прошедшего аутентификацию через Yandex ID.
+ */
+export async function authorizationYandexID(req: Request, res: Response) {
+  try {
+    const {
+      tokens,
+      device,
+      location,
+    }: {
+      tokens: YandexAuthResponse;
+      device: TDeviceInfo;
+      location?: TLocationInfo;
+    } = req.body;
+
+    if (!tokens?.access_token) {
+      return res.status(400).json({ message: 'Не получен токен доступа Yandex ID' });
+    }
+    if (!device?.deviceId) {
+      return res.status(400).json({ message: 'Не получен deviceId' });
+    }
+
+    const {
+      data: { user, tokens: tokensGenerated },
+      message,
+    } = await authorizationYandexIDService({ tokens, device, location });
+
+    // Установка токена доступа в куки.
+    setRefreshTokenCookie({
+      res,
+      refreshToken: tokensGenerated.refreshToken,
+      maxAge: millisecondsInWeekDays,
+    });
+
+    res.status(201).json({ message, data: { user, accessToken: tokensGenerated.accessToken } });
+  } catch (error) {
+    handleErrorInController(res, error);
+  }
+}
+
+/**
+ * Привязка аккаунта Yandex ID к текущему пользователю.
+ */
+export async function linkYandexID(req: Request, res: Response) {
+  try {
+    const { tokens }: { tokens: YandexAuthResponse } = req.body;
+    const { userId } = req.params;
+
+    if (!tokens?.access_token) {
+      return res.status(400).json({ message: 'Не получен токен доступа Yandex ID' });
+    }
+
+    const {
+      data: { user },
+      message,
+    } = await linkYandexIDService({ tokens, userId });
 
     res.status(201).json({ message, data: { user } });
   } catch (error) {

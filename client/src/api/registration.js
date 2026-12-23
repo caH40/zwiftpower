@@ -42,3 +42,21 @@ export async function postRegistrationVk({ tokens, device, location }) {
     throw error;
   }
 }
+
+/**
+ * Регистрация пользователя через сервис Yandex ID.
+ */
+export async function postRegistrationYandex({ tokens, device, location }) {
+  try {
+    const response = await myAxios({
+      method: 'post',
+      url: '/api/auth/registration/yandex',
+      data: { tokens, device, location },
+    });
+
+    return response.data;
+  } catch (error) {
+    console.error(error); // eslint-disable-line
+    throw error;
+  }
+}
