@@ -241,7 +241,6 @@ function ProfileBlock({
       }
     });
   };
-  console.log(profile);
 
   return (
     <div className={styles.wrapper}>
