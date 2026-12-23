@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 
 import { User as UserModel } from '../../../Model/User.js';
 import { getUserProfileYandexService, mapYandexUserProfile } from './profile.js';
+import { getYandexRegistrationEmail } from './email.js';
 import { generateTemporaryValue } from '../../../utils/temporaryValue.js';
 import { dtoProfileDataForClientAfterReg } from '../../../dto/auth.js';
 import { generateToken, saveAuthToken } from '../token.js';
@@ -42,10 +43,13 @@ export async function registrationYandexIDService({
   // Проверяем, существует ли пользователь с указанным Yandex ID в БД.
   await checkUserExistsByYandexId(yandexProfile.id);
 
+  // Используем email из Yandex ID, если он передан приложению.
+  const email = await getYandexRegistrationEmail(yandexProfile.email);
+
   // Создаем нового пользователя в БД.
   const userDB = await UserModel.create({
     username: generateTemporaryValue(`temp_${candidate.login || 'yandex'}`),
-    email: `${generateTemporaryValue('temp_email')}@example.com`,
+    email,
     password: generateTemporaryValue('temp_password'),
     role: 'user',
     date: Date.now(),

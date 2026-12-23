@@ -48,6 +48,7 @@ export default function CallbackYandexID() {
     const returnPath = context?.returnPath || '/';
 
     const finishWithError = (message) => {
+      console.error('Ошибка аутентификации Yandex ID:', message); // eslint-disable-line no-console
       dispatch(
         getAlert({
           message: message || 'Не удалось выполнить вход через Yandex ID',

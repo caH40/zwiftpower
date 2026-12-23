@@ -1,5 +1,6 @@
 import { User as UserModel } from '../../../Model/User.js';
 import { getUserProfileYandexService, mapYandexUserProfile } from './profile.js';
+import { applyYandexEmail } from './email.js';
 import { generateAuthResponse } from '../auth-response.js';
 
 // types
@@ -43,6 +44,7 @@ export async function authorizationYandexIDService({
 
   // Обновляем данные Yandex ID в БД, сохраняя другие привязанные сервисы.
   userDB.set('externalAccounts.yandex', yandexProfile);
+  await applyYandexEmail(userDB, yandexProfile.email);
   userDB.emailConfirm = true; // Пропускаем подтверждение email для входа через Yandex ID.
 
   await userDB.save();

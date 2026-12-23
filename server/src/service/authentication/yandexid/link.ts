@@ -1,5 +1,6 @@
 import { User as UserModel } from '../../../Model/User.js';
 import { getUserProfileYandexService, mapYandexUserProfile } from './profile.js';
+import { applyYandexEmail } from './email.js';
 import { createDataForClient } from '../auth-response.js';
 import { checkUserExistsByYandexId } from './registration.js';
 
@@ -35,6 +36,7 @@ export async function linkYandexIDService({
 
   // Привязываем Yandex ID, сохраняя другие привязанные сервисы.
   userDB.set('externalAccounts.yandex', yandexProfile);
+  await applyYandexEmail(userDB, yandexProfile.email);
   userDB.emailConfirm = true; // Пропускаем подтверждение email для входа через Yandex ID.
 
   const userLinked = await userDB.save();
