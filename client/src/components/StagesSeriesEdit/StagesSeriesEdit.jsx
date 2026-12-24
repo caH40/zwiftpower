@@ -80,6 +80,7 @@ export default function StagesSeriesEdit({
         label: '',
         includeResults: true,
         raceMode: 'separate',
+        checkCategoryInName: true,
       };
       const res = await dispatch(fetchUpdateSeriesStages({ action, stage, seriesId })).unwrap();
 
@@ -150,6 +151,7 @@ export default function StagesSeriesEdit({
               raceNumber={raceNumber}
               raceCount={sameOrderStages.length}
               raceMode={stage.raceMode ?? 'combined'}
+              checkCategoryInName={stage.checkCategoryInName ?? true}
               isStageGroupStart={isStageGroupStart}
             />
           );

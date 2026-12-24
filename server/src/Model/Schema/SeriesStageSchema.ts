@@ -21,6 +21,7 @@ export const seriesStageSchema = new Schema<TSeriesStage>(
     disableTimeGapRule: { type: Boolean, default: false },
     requiredForGeneral: { type: Boolean, default: true },
     raceMode: { type: String, enum: STAGE_RACE_MODES, default: 'separate' },
+    checkCategoryInName: { type: Boolean, default: true },
   },
   { _id: false }
 );

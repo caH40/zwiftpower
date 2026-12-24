@@ -87,6 +87,7 @@ type TStageClient = {
   name: string;
   order: number;
   raceMode?: 'combined' | 'separate';
+  checkCategoryInName?: boolean;
 };
 
 /**
@@ -179,6 +180,7 @@ export type TSeriesOnePublicDto = Omit<
     hasResults?: boolean;
     includeResults: boolean;
     raceMode?: 'combined' | 'separate';
+    checkCategoryInName?: boolean;
   }[];
   dateStart: string;
   dateEnd: string;

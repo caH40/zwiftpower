@@ -85,3 +85,12 @@
     height: 22px;
   }
 }
+.category.small {
+  font-size: 9px;
+}
+.category.small.circle {
+  max-width: 18px;
+  min-width: 18px;
+  width: 18px;
+  height: 18px;
+}

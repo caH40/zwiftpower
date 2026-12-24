@@ -95,6 +95,7 @@ export function organizerSeriesOneDto(
       label: stage.label,
       includeResults: stage.includeResults,
       raceMode: stage.raceMode ?? 'combined',
+      checkCategoryInName: stage.checkCategoryInName ?? true,
     }));
   const description = series.description;
 
@@ -179,6 +180,7 @@ export function seriesOnePublicDto(
     hasResults: stage.hasResults,
     includeResults: stage.includeResults,
     raceMode: stage.raceMode ?? 'combined',
+    checkCategoryInName: stage.checkCategoryInName ?? true,
   }));
 
   const dateStart = series.dateStart.toISOString();

@@ -263,6 +263,7 @@ export default function StageResults() {
               urlSlug={urlSlug}
               hiddenColumns={hiddenColumns}
               finishTimeLimitOnStage={seriesPublicOne?.finishTimeLimitOnStage}
+              checkCategoryInName={selectedRace.checkCategoryInName ?? true}
               page={page}
               docsOnPage={docsOnPage}
               onFilteredCount={setFilteredCount}

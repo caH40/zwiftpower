@@ -13,6 +13,7 @@ function CategoryBox({
   quantityRiders = '',
   circle,
   full,
+  small,
   tooltipPrefix = 'Категория',
 }) {
   // Изменение названия для группы А+
@@ -31,7 +32,7 @@ function CategoryBox({
 
   return (
     <MyTooltip tooltip={tooltip}>
-      <div className={cx('category', String(label), { circle, full })}>{value}</div>
+      <div className={cx('category', String(label), { circle, full, small })}>{value}</div>
     </MyTooltip>
   );
 }

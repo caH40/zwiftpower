@@ -297,6 +297,7 @@ export class SeriesOrganizerController {
           requiredForGeneral: stage.requiredForGeneral,
           disableTimeGapRule: stage.disableTimeGapRule,
           raceMode: stage.raceMode,
+          checkCategoryInName: stage.checkCategoryInName,
           hasResults: stage.hasResults,
         },
       });
@@ -350,6 +351,7 @@ export class SeriesOrganizerController {
           requiredForGeneral: stage.requiredForGeneral,
           disableTimeGapRule: stage.disableTimeGapRule,
           raceMode: stage.raceMode,
+          checkCategoryInName: stage.checkCategoryInName,
           hasResults: stage.hasResults,
         },
       });
@@ -491,6 +493,14 @@ export class SeriesOrganizerController {
     // Проверка stage.includeResults (boolean)
     if (typeof stage.includeResults !== 'boolean') {
       throw new Error('Параметр stage.includeResults отсутствует или не является boolean');
+    }
+
+    // Проверка stage.checkCategoryInName (если передан, то должен быть boolean)
+    if (
+      stage.checkCategoryInName !== undefined &&
+      typeof stage.checkCategoryInName !== 'boolean'
+    ) {
+      throw new Error('Параметр stage.checkCategoryInName должен быть boolean, если указан');
     }
   }
 

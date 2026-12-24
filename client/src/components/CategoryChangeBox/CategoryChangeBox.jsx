@@ -9,9 +9,10 @@ export default function CategoryChangeBox({
   PreviousStageCategory,
   Category,
   modifiedCategory,
+  small,
 }) {
   return (
-    <div className={styles.wrapper}>
+    <div className={`${styles.wrapper} ${small ? styles.small : ''}`}>
       <div className={styles.prev}>{PreviousStageCategory}</div>
 
       <MyTooltip tooltip={modifiedCategory?.reason}>

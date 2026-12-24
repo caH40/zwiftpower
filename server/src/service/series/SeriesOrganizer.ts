@@ -449,9 +449,12 @@ export class SeriesOrganizerService {
       includeResults: targetStage?.includeResults ?? stage.includeResults,
       disableTimeGapRule: targetStage?.disableTimeGapRule ?? stage.disableTimeGapRule,
       raceMode: targetStage ? targetStage.raceMode ?? 'combined' : stage.raceMode ?? 'combined',
+      checkCategoryInName: targetStage
+        ? targetStage.checkCategoryInName ?? true
+        : stage.checkCategoryInName ?? true,
     };
 
-    const stageToSave = { ...stage, ...stageSettings };
+    const stageToSave = { ...(oldStage ?? {}), ...stage, ...stageSettings };
 
     // Заезды с одинаковым номером этапа (кроме 0 — без номера) образуют группу с общими
     // настройками: изменение настроек одного заезда применяется ко всем заездам группы.
@@ -477,26 +480,39 @@ export class SeriesOrganizerService {
       throw new Error(`Не найдена изменяемая Серия с _id: "${seriesId}"`);
     }
 
-    await this.deleteOutdatedStageResults(seriesId, stage.order);
+    // Изменение только настройки проверки категории в имени не влияет на результаты.
+    const isOnlyCheckCategoryInNameChanged =
+      oldStage !== undefined &&
+      stage.order === oldStage.order &&
+      (stage.label ?? '') === (oldStage.label ?? '') &&
+      stage.includeResults === oldStage.includeResults &&
+      Boolean(stage.disableTimeGapRule) === Boolean(oldStage.disableTimeGapRule) &&
+      stage.requiredForGeneral === oldStage.requiredForGeneral &&
+      (stage.raceMode ?? 'combined') === (oldStage.raceMode ?? 'combined') &&
+      (stage.checkCategoryInName ?? true) !== (oldStage.checkCategoryInName ?? true);
 
-    // Создание новых результатов для этапа в котором изменились параметры.
-    const seriesStageProtocolManager = new SeriesStageProtocolManager(seriesId);
-    await seriesStageProtocolManager.buildStageProtocol(stage.order);
+    if (!isOnlyCheckCategoryInNameChanged) {
+      await this.deleteOutdatedStageResults(seriesId, stage.order);
 
-    // Если было изменение stageOrder, то удалять результаты прошлого и нового stageOrder
-    const oldStageOrder = oldStage?.order;
+      // Создание новых результатов для этапа в котором изменились параметры.
+      const seriesStageProtocolManager = new SeriesStageProtocolManager(seriesId);
+      await seriesStageProtocolManager.buildStageProtocol(stage.order);
 
-    if (isOrderChanged && oldStageOrder !== undefined) {
-      await this.deleteOutdatedStageResults(seriesId, oldStageOrder);
+      // Если было изменение stageOrder, то удалять результаты прошлого и нового stageOrder
+      const oldStageOrder = oldStage?.order;
+
+      if (isOrderChanged && oldStageOrder !== undefined) {
+        await this.deleteOutdatedStageResults(seriesId, oldStageOrder);
+      }
+
+      // Перечтет генеральной классификации.
+      const gcProvider = new GCProviderFactory(seriesId);
+      const gcHandler = gcProvider.getHandler(seriesDB.type);
+      await gcHandler.update();
+
+      // Пересчёт сегментных зачётов: этап/маршруты могли измениться.
+      await seriesStageProtocolManager.recalculateSegmentScoring();
     }
-
-    // Перечтет генеральной классификации.
-    const gcProvider = new GCProviderFactory(seriesId);
-    const gcHandler = gcProvider.getHandler(seriesDB.type);
-    await gcHandler.update();
-
-    // Пересчёт сегментных зачётов: этап/маршруты могли измениться.
-    await seriesStageProtocolManager.recalculateSegmentScoring();
 
     // Возвращаем успешный ответ.
     return {
@@ -543,6 +559,9 @@ export class SeriesOrganizerService {
       raceMode: targetStage
         ? targetStage.raceMode ?? 'combined'
         : stage.raceMode ?? 'separate',
+      checkCategoryInName: targetStage
+        ? targetStage.checkCategoryInName ?? true
+        : stage.checkCategoryInName ?? true,
       ...(targetStage
         ? {
             label: targetStage.label,

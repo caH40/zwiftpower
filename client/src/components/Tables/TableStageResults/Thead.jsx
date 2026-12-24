@@ -29,7 +29,7 @@ function Thead({ isSeriesCreator, isAdmin, hiddenColumns }) {
           </th>
         ))}
         {raceResultsColumnsEnd.map((column) => (
-          <th key={column.id}>
+          <th key={column.id} className={column.name === 'Разное' ? styles.onlyContent : undefined}>
             <ColumnName columnName={column.name} tooltip={column.tooltip} />
           </th>
         ))}

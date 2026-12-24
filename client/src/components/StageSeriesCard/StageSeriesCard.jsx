@@ -39,6 +39,7 @@ export default function StageSeriesCard({
   raceNumber,
   raceCount,
   raceMode,
+  checkCategoryInName,
   isStageGroupStart,
 }) {
   // Размер иконки совпадения номера этапа: на узких экранах меньше, чтобы не наезжать на чекбоксы.
@@ -56,6 +57,7 @@ export default function StageSeriesCard({
     disableTimeGapRule,
     requiredForGeneral,
     raceMode,
+    checkCategoryInName,
   };
 
   return (
@@ -96,6 +98,9 @@ export default function StageSeriesCard({
 
         <span>Отключено правило одинакового времени для группового финиша:</span>
         <CheckboxSimple loading={loading} checked={disableTimeGapRule} disabled={true} />
+
+        <span>Проверка категории в имени райдера:</span>
+        <CheckboxSimple loading={loading} checked={checkCategoryInName} disabled={true} />
       </div>
 
       {stageLabel && (

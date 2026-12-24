@@ -49,6 +49,7 @@ function TableStageResults({
   seriesCategories,
   urlSlug,
   finishTimeLimitOnStage,
+  checkCategoryInName = true,
   seriesId,
   page = 1,
   docsOnPage = null,
@@ -97,12 +98,14 @@ function TableStageResults({
         {paginatedResults.map(
           ({ category, categoryInRace, modifiedCategory, ...result }) => {
             const profile = result.profileData;
-            const categoryMismatch = getCategoryMismatch({
-              firstName: profile.firstName,
-              lastName: profile.lastName,
-              category,
-              categoryInRace,
-            });
+            const categoryMismatch = checkCategoryInName
+              ? getCategoryMismatch({
+                  firstName: profile.firstName,
+                  lastName: profile.lastName,
+                  category,
+                  categoryInRace,
+                })
+              : null;
 
             const isAbsolute = filterCategory.name === 'All';
             const hasPreviousStageCategory =
@@ -237,7 +240,7 @@ function TableStageResults({
                 <td>{result.points?.zpruFinishPoints || null}</td>
 
                 {/* Столбец Разное */}
-                <td>
+                <td className={styles.onlyContent}>
                   <div className={styles.othersContainer}>
                     {/* Изменение категории райдера */}
                     {hasCategoryChange ? (
@@ -247,6 +250,7 @@ function TableStageResults({
                             showLabel={true}
                             label={previousCategory}
                             circle={true}
+                            small={true}
                             tooltipPrefix="Прошлый этап"
                           />
                         }
@@ -255,17 +259,19 @@ function TableStageResults({
                             showLabel={true}
                             label={category}
                             circle={true}
+                            small={true}
                             tooltipPrefix="Установленная категория"
                           />
                         }
                         modifiedCategory={modifiedCategory}
+                        small={true}
                       />
                     ) : null}
 
                     {/* Результат добавлен модератором */}
                     {result.addedByModerator ? (
                       <IconAddByModerator
-                        squareSize={26}
+                        squareSize={18}
                         tooltip="Результат добавлен модератором"
                       />
                     ) : null}
@@ -273,14 +279,14 @@ function TableStageResults({
                     {/* Пенальти по времени Time Penalty */}
                     {result.timePenalty ? (
                       <IconTimePenalty
-                        squareSize={26}
+                        squareSize={18}
                         tooltip={timePenaltyDescription(result.timePenalty)}
                       />
                     ) : null}
 
                     {result.finishTimeCorrection ? (
                       <IconFinishTimeCorrection
-                        squareSize={26}
+                        squareSize={18}
                         tooltip={finishTimeCorrectionDescription(result.finishTimeCorrection)}
                       />
                     ) : null}
@@ -288,6 +294,7 @@ function TableStageResults({
                     {categoryMismatch?.kind === 'missing' ? (
                       <IconCategoryMismatch
                         category="?"
+                        squareSize={18}
                         tooltip={`Категория не указана в имени. Категория заезда: ${categoryMismatch.group}.`}
                       />
                     ) : null}
@@ -295,13 +302,14 @@ function TableStageResults({
                     {categoryMismatch?.kind === 'mismatch' ? (
                       <IconCategoryMismatch
                         category={categoryMismatch.marker}
+                        squareSize={18}
                         tooltip={`Несовпадение категории: в имени ${categoryMismatch.marker}, категория заезда ${categoryMismatch.group}.`}
                       />
                     ) : null}
 
                     {categoryMismatch?.kind === 'movedAfterRace' ? (
                       <IconQuestion
-                        squareSize={26}
+                        squareSize={18}
                         tooltip={`Категория в имени ${categoryMismatch.marker} совпадает с категорией заезда ${categoryMismatch.group}. После заезда категория изменена на ${categoryMismatch.newGroup}.`}
                       />
                     ) : null}

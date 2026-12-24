@@ -40,13 +40,18 @@ const FormStageSeries = forwardRef(
       formState: { errors, isDirty },
     } = useForm({
       mode: 'all',
-      values: { ...stage, raceMode: stage.raceMode ?? 'combined' },
+      values: {
+        ...stage,
+        raceMode: stage.raceMode ?? 'combined',
+        checkCategoryInName: stage.checkCategoryInName ?? true,
+      },
       defaultValues: {
         logoFile: null,
         posterFile: null,
         ...stage,
         requiredForGeneral: stage.requiredForGeneral ?? true,
         raceMode: stage.raceMode ?? 'combined',
+        checkCategoryInName: stage.checkCategoryInName ?? true,
       },
     });
 
@@ -78,6 +83,7 @@ const FormStageSeries = forwardRef(
       disableTimeGapRule,
       requiredForGeneral,
       raceMode,
+      checkCategoryInName,
     }) => {
       // При переносе этапа на существующий номер настройки заменяются настройками этапа,
       // к которому добавляется заезд.
@@ -103,12 +109,14 @@ const FormStageSeries = forwardRef(
             disableTimeGapRule:
               targetStage.disableTimeGapRule ?? disableTimeGapRule,
             raceMode: targetStage.raceMode ?? 'combined',
+            checkCategoryInName: targetStage.checkCategoryInName ?? true,
           }
         : {
             requiredForGeneral: requiredForGeneralValue,
             includeResults,
             disableTimeGapRule,
             raceMode: raceMode ?? 'combined',
+            checkCategoryInName: checkCategoryInName ?? true,
           };
 
       if (targetStage) {
@@ -130,7 +138,10 @@ const FormStageSeries = forwardRef(
               (targetStage.raceMode ?? 'combined') === 'combined'
                 ? 'общая таблица'
                 : 'отдельные протоколы'
-            }\n\n` +
+            }\n` +
+            `• Проверка категории в имени райдера: ${boolLabel(
+              targetStage.checkCategoryInName ?? true
+            )}\n\n` +
             'Продолжить?'
         );
 
@@ -150,6 +161,7 @@ const FormStageSeries = forwardRef(
           disableTimeGapRule: settings.disableTimeGapRule,
           requiredForGeneral: settings.requiredForGeneral,
           raceMode: settings.raceMode,
+          checkCategoryInName: settings.checkCategoryInName,
         };
         const res = await dispatch(fetchUpdateSeriesStage({ stage, seriesId })).unwrap();
 
@@ -239,6 +251,16 @@ const FormStageSeries = forwardRef(
             register={register('disableTimeGapRule')}
             loading={loading}
             tooltip="Отключить применение правила одинакового времени для группового финиша на этапе"
+          />
+
+          <span className={styles.checkbox__text}>
+            Проверка категории в имени райдера:
+          </span>
+          <CheckboxRFH
+            id="checkCategoryInName-StageSeriesCard"
+            register={register('checkCategoryInName')}
+            loading={loading}
+            tooltip="Проверять соответствие категории в имени райдера категории заезда"
           />
         </div>
 

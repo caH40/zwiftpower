@@ -14,7 +14,11 @@ function IconCategoryMismatch({
     <MyTooltip tooltip={tooltip}>
       <span
         className={styles.icon}
-        style={{ width: squareSize, height: squareSize }}
+        style={{
+          width: squareSize,
+          height: squareSize,
+          fontSize: Math.max(9, Math.round(squareSize * 0.46)),
+        }}
       >
         {category}
       </span>

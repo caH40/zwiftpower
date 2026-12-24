@@ -779,6 +779,7 @@ export type TSeriesStage = {
   requiredForGeneral: boolean; // Обязателен для попадания в генеральную классификацию.
   disableTimeGapRule?: boolean; // Отключено правило общего времени для финишировавших райдеров, попавших в разрешенный временной разрыв.
   raceMode?: TStageRaceMode; // Режим расчёта заездов этапа: combined — общая таблица, separate — отдельные протоколы.
+  checkCategoryInName?: boolean; // Проверять категорию в имени райдера на соответствие категории заезда.
 };
 
 export type TStageRaceMode = (typeof STAGE_RACE_MODES)[number];
