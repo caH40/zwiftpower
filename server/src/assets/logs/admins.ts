@@ -28,6 +28,8 @@ export const descriptionLogsAdmins: Description = {
   modifySeriesResultCategory: 'Изменение категории райдера в результате этапа Серии',
   modifySeriesResultTimePenalty:
     'Изменение временного штрафа в результате этапа Серии',
+  modifySeriesResultFinishTimeCorrection:
+    'Корректировка финишного времени в результате этапа Серии',
   addSeriesResult: 'Добавление результата этапа Серии',
   deleteSeriesResult: 'Удаление результата этапа Серии',
   setSeriesDisqualification: 'Установка дисквалификации в результате этапа Серии',

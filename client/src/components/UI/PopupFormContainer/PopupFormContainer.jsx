@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { closePopupFormContainer } from '../../../redux/features/popupFormContainerSlice';
 import FormCategory from '../FormCategory/FormCategory';
 import FormPenalty from '../FormTimePenalty/FormTimePenalty';
+import FormFinishTimeCorrection from '../FormFinishTimeCorrection/FormFinishTimeCorrection';
 import FormAddStageResult from '../FormAddStageResult/FormAddStageResult';
 import PollResultsPopup from '../../PollResultsPopup/PollResultsPopup';
 import TeamParticipantRatingModal from '../../TeamParticipantRatingModal/TeamParticipantRatingModal';
@@ -67,6 +68,7 @@ export default function PopupFormContainer() {
     addResult: <FormAddStageResult {...formProps} />,
     setCategory: <FormCategory {...formProps} />,
     setPenalty: <FormPenalty {...formProps} />,
+    setFinishTimeCorrection: <FormFinishTimeCorrection {...formProps} />,
     setDisqualification: <FormDisqualification {...formProps} />,
     viewPollResults: <PollResultsPopup {...formProps} />,
     teamParticipantRatingModal: <TeamParticipantRatingModal {...formProps} />,

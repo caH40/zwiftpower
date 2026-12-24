@@ -21,7 +21,9 @@ import TeamLogoBox from '../../TeamLogoBox/TeamLogoBox';
 import TimeLimitBox from '../../TimeLimitBox/TimeLimitBox';
 import IconAddByModerator from '../../icons/IconAddByModerator';
 import IconTimePenalty from '../../icons/IconTimePenalty';
+import IconFinishTimeCorrection from '../../icons/IconFinishTimeCorrection';
 import { timePenaltyDescription } from '../../../utils/timePenalty';
+import { finishTimeCorrectionDescription } from '../../../utils/finishTimeCorrection';
 import { getExcludedFromGCTooltip } from '../../../utils/series-points';
 import MyTooltip from '../../../HOC/MyTooltip';
 
@@ -266,6 +268,13 @@ function TableStageResults({
                         tooltip={timePenaltyDescription(result.timePenalty)}
                       />
                     ) : null}
+
+                    {result.finishTimeCorrection ? (
+                      <IconFinishTimeCorrection
+                        squareSize={26}
+                        tooltip={finishTimeCorrectionDescription(result.finishTimeCorrection)}
+                      />
+                    ) : null}
                   </div>
                 </td>
 
@@ -279,6 +288,8 @@ function TableStageResults({
                       modifiedCategory={modifiedCategory}
                       disqualification={result.disqualification}
                       timePenalty={result.timePenalty}
+                      finishTimeCorrection={result.finishTimeCorrection}
+                      currentTime={result.finalDurationInMilliseconds}
                       profile={profile}
                       seriesId={result.series}
                       stageResultId={result._id}

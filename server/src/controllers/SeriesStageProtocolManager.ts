@@ -14,6 +14,8 @@ import { SeriesSegmentScoringService } from '../service/series/segment-scoring/S
 import { SeriesCategoryService } from '../service/series/category/SeriesCategory.js';
 import { TimePenaltyZSchema } from '../utils/deserialization/series/timePenalty.js';
 import { SeriesTimePenalty } from '../service/series/edit-result/SeriesTimePenalty.js';
+import { FinishTimeCorrectionZSchema } from '../utils/deserialization/series/finishTimeCorrection.js';
+import { SeriesFinishTimeCorrection } from '../service/series/edit-result/SeriesFinishTimeCorrection.js';
 import { AddStageResultZSchema } from '../utils/deserialization/series/addStageResult.js';
 import { SeriesAddStageResult } from '../service/series/edit-result/SeriesAddStageResult.js';
 import { handleSafeParseErrors } from '../utils/zod.js';
@@ -36,6 +38,7 @@ async function getStageResultLogInfo(stageResultId: string) {
     category: true,
     profileData: true,
     timePenalty: true,
+    finishTimeCorrection: true,
     disqualification: true,
   }).lean<{
     series?: unknown;
@@ -45,6 +48,7 @@ async function getStageResultLogInfo(stageResultId: string) {
     category?: string | null;
     profileData?: { firstName?: string; lastName?: string };
     timePenalty?: unknown;
+    finishTimeCorrection?: unknown;
     disqualification?: unknown;
   }>();
 }
@@ -235,6 +239,67 @@ export class SeriesStageProtocolManagerController {
       });
 
       // Возврат успешного ответа.
+      return res.status(200).json(response);
+    } catch (error) {
+      handleErrorInController(res, error);
+    }
+  };
+
+  /**
+   * Корректировка финишного времени райдера в заезде.
+   */
+  public modifyFinishTimeCorrection = async (
+    req: Request,
+    res: Response
+  ): Promise<Response | void> => {
+    try {
+      // id авторизованного пользователя, который делает запрос.
+      const userId = req.user?.id;
+
+      const result = FinishTimeCorrectionZSchema.safeParse({ ...req.body, userId });
+
+      if (!result.success) {
+        return res.status(400).json({ message: handleSafeParseErrors(result.error) });
+      }
+
+      const {
+        userId: moderator,
+        seriesId,
+        stageResultId,
+        timeInMilliseconds,
+        reason,
+      } = result.data;
+
+      // Проверка, что запрос происходит от Организатора.
+      const seriesController = new SeriesOrganizerController();
+      await seriesController.checkOrganizer(moderator, getRequestedOrganizerId(req));
+
+      const stageResultInfo = await getStageResultLogInfo(stageResultId);
+      const service = new SeriesFinishTimeCorrection();
+      const response = await service.modify({
+        seriesId,
+        stageResultId,
+        timeInMilliseconds,
+        reason,
+        moderatorId: moderator,
+      });
+
+      await loggingSeriesAction({
+        seriesId,
+        actor: getLogActor(req),
+        description: 'modifySeriesResultFinishTimeCorrection',
+        details: {
+          stageOrder: stageResultInfo?.order,
+          stageEventId: stageResultInfo?.eventId,
+          stageResultId,
+          profileId: stageResultInfo?.profileId,
+          riderName: getStageResultRiderName(stageResultInfo),
+          oldFinishTimeCorrection: stageResultInfo?.finishTimeCorrection ?? null,
+          timeInMilliseconds,
+          reason,
+        },
+      });
+
       return res.status(200).json(response);
     } catch (error) {
       handleErrorInController(res, error);

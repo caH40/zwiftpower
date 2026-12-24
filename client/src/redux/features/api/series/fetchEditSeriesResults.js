@@ -45,6 +45,26 @@ export const fetchPatchTimePenaltyInSeriesResult = createAsyncThunk(
 );
 
 /**
+ * Корректировка финишного времени райдера в результате этапа серии.
+ */
+export const fetchPatchFinishTimeCorrectionInSeriesResult = createAsyncThunk(
+  'finishTimeCorrectionInSeriesResult/patch',
+  async (data, thunkAPI) => {
+    try {
+      const response = await myAxios({
+        url: `${serverExpress}/api/series/stage/results/finish-time-correction`,
+        method: 'patch',
+        data,
+      });
+
+      return response.data;
+    } catch (error) {
+      return handlerErrorAsyncThunk({ error, thunkAPI });
+    }
+  }
+);
+
+/**
  * Ручное добавление результата райдера на этапа серии, который из-за бага не сохранился в протоколе api zwift.
  */
 export const fetchPostStageResultInSeries = createAsyncThunk(

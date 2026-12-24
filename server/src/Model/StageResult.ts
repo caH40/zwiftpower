@@ -7,6 +7,7 @@ import { profileDataSchema } from './Schema/ProfileDataSchema.js';
 import { disqualificationSchema } from './Schema/DisqualificationSchema.js';
 import { sensorDataSchema } from './Schema/sensorDataSchema.js';
 import { timePenaltySchema } from './Schema/TimePenaltySchema.js';
+import { finishTimeCorrectionSchema } from './Schema/FinishTimeCorrectionSchema.js';
 import { gapsInCategoriesSchema } from './Schema/GapsInCategoriesSchema.js';
 import { cpBestEffortsSchema } from './Schema/CpBestEffortsSchema.js';
 
@@ -64,6 +65,7 @@ const stageResultSchema = new Schema<IStageResult>(
     points: { type: pointsStageResultSchema, default: null },
     disqualification: { type: disqualificationSchema, default: null },
     timePenalty: { type: [timePenaltySchema], default: null },
+    finishTimeCorrection: { type: finishTimeCorrectionSchema, default: null },
     teamSquadAtRace: { type: mongoose.Schema.Types.ObjectId, ref: 'TeamSquad', default: null },
     finishersCount: { type: finishersCountSchema },
     finishTimeLimit: {

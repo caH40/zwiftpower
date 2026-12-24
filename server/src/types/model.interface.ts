@@ -885,6 +885,7 @@ export type TStageResult = {
   points: TStageResultPoints | null;
   disqualification: TDisqualification | null;
   timePenalty: TStageTimePenalty[] | null;
+  finishTimeCorrection?: TStageFinishTimeCorrection | null;
   teamSquadAtRace: Types.ObjectId | null; // Опционально: состав команды в рамках серии.
   sensorData: {
     avgWatts: number;
@@ -942,6 +943,17 @@ export type TStageTimePenalty = {
   timeInMilliseconds: number; // Время штрафа.
   moderator?: Types.ObjectId; // Если нет _id, значит автоматически, согласно правилам
   modifiedAt?: Date;
+};
+
+/**
+ * Корректировка финишного времени результата этапа.
+ * Знаковая дельта: положительная увеличивает время, отрицательная уменьшает.
+ */
+export type TStageFinishTimeCorrection = {
+  timeInMilliseconds: number;
+  reason: string;
+  moderator?: Types.ObjectId;
+  modifiedAt: Date;
 };
 
 /**

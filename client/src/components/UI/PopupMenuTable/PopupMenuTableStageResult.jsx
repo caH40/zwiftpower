@@ -6,6 +6,7 @@ import { useDeleteAddStageResult } from '../../../hook/useDeleteAddStageResult';
 import IconCategory from '../../icons/IconCategory';
 import DSQBox from '../../DSQBox/DSQBox';
 import IconDelete from '../../icons/IconDelete';
+import IconFinishTimeCorrection from '../../icons/IconFinishTimeCorrection';
 
 import styles from './PopupMenuTable.module.css';
 
@@ -20,6 +21,8 @@ function PopupMenuTableStageResult({
   modifiedCategory,
   disqualification,
   timePenalty,
+  finishTimeCorrection,
+  currentTime,
   profile,
   seriesId,
   stageResultId,
@@ -111,6 +114,30 @@ function PopupMenuTableStageResult({
             >
               <DSQBox>Pen</DSQBox>
               <span className={styles.label}>Установка штрафа</span>
+            </li>
+
+            <li
+              className={styles.item}
+              onClick={() =>
+                dispatch(
+                  openPopupFormContainer({
+                    formType: 'setFinishTimeCorrection',
+                    formProps: {
+                      profile,
+                      seriesId,
+                      stageResultId,
+                      urlSlug,
+                      stageOrder,
+                      eventId,
+                      finishTimeCorrection,
+                      currentTime,
+                    },
+                  })
+                )
+              }
+            >
+              <IconFinishTimeCorrection />
+              <span className={styles.label}>Корректировка финишного времени</span>
             </li>
 
             {/* Удаление результата возможно только результата, добавленного модератором */}

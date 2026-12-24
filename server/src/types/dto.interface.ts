@@ -251,6 +251,7 @@ export type StageResultDto = Omit<
   | 'updatedAt'
   | 'modifiedCategory'
   | 'timePenalty'
+  | 'finishTimeCorrection'
 > & {
   _id: string;
   series: string;
@@ -270,7 +271,15 @@ export type StageResultDto = Omit<
         timeInMilliseconds: number;
         moderator?: { username: string };
         modifiedAt: Date;
-      }[]
+    }[]
+    | null;
+  finishTimeCorrection?:
+    | {
+        timeInMilliseconds: number;
+        reason: string;
+        moderator?: { username: string };
+        modifiedAt: Date;
+      }
     | null;
 };
 

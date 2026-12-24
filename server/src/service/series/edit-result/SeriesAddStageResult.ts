@@ -205,6 +205,7 @@ export class SeriesAddStageResult {
       points: null,
       disqualification: null,
       timePenalty: null,
+      finishTimeCorrection: null,
       teamSquadAtRace: null,
       finishTimeClassification: null,
       finishTimeLimit: { isOutside: false, exceededMilliseconds: 0 },

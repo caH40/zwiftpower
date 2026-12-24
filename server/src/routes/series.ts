@@ -56,6 +56,11 @@ routerSeries.patch(
   checkAuth,
   protocolManagersController.modifyTimePenalty
 );
+routerSeries.patch(
+  '/stage/results/finish-time-correction',
+  checkAuth,
+  protocolManagersController.modifyFinishTimeCorrection
+);
 
 routerSeries.post(
   '/stage/results/result',

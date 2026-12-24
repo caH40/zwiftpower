@@ -1,3 +1,8 @@
+.wrapper {
+  width: 560px;
+  max-width: 100%;
+}
+
 .wrapper__fields {
   display: flex;
   flex-direction: column;
@@ -39,10 +44,14 @@
   font-size: 1rem;
 }
 .description {
+  min-width: 0;
+  max-width: 100%;
   margin-top: 5px;
 }
 .description p {
   font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .categoriesContainer {
   display: flex;
@@ -50,6 +59,9 @@
   align-items: start;
   gap: 10px;
   margin-bottom: 1.5em;
+}
+.catCurrentContainer {
+  min-width: 0;
 }
 .box__btn {
   text-align: right;

@@ -1,0 +1,60 @@
+.wrapper {
+  width: 520px;
+  max-width: 100%;
+}
+
+.wrapper__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 1rem;
+}
+
+.title {
+  margin-bottom: 0.5rem;
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.riderContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 1rem;
+  font-size: 1.2rem;
+}
+
+.logoContainer {
+  display: block;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.currentTime {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 1rem;
+}
+
+.existing {
+  margin-bottom: 1rem;
+  color: var(--color-text-minor);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  margin-bottom: 1rem;
+  color: var(--color-text-minor);
+  font-size: 0.8rem;
+}
+
+.box__btn {
+  text-align: right;
+}

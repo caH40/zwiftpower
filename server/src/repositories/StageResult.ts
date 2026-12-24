@@ -1,7 +1,11 @@
 import { Types, UpdateQuery } from 'mongoose';
 import { StageResultModel } from '../Model/StageResult.js';
 import { FilterQuery } from 'mongoose';
-import { TDisqualification, TStageResult } from '../types/model.interface.js';
+import {
+  TDisqualification,
+  TStageFinishTimeCorrection,
+  TStageResult,
+} from '../types/model.interface.js';
 import { TRaceSeriesCategories } from '../types/types.interface.js';
 import { GetStageResultDB, TStagesResultsForGC } from '../types/mongodb-response.types.js';
 
@@ -232,6 +236,30 @@ export class StageResultRepository {
   }
 
   /**
+   * Сохранение корректировки финишного времени и изменение времени результата.
+   */
+  async changeFinishTimeCorrection(
+    stageResultId: string,
+    finishTimeCorrection:
+      | (Omit<TStageFinishTimeCorrection, 'moderator'> & {
+          moderator?: string | Types.ObjectId;
+        })
+      | null,
+    durationInMilliseconds: number
+  ) {
+    return StageResultModel.findOneAndUpdate(
+      { _id: stageResultId },
+      {
+        $set: {
+          finishTimeCorrection,
+          'activityData.durationInMilliseconds': durationInMilliseconds,
+        },
+      },
+      { new: true }
+    );
+  }
+
+  /**
    * Получение результата райдера на этапе серии по _id.
    */
   async getStageResultById(_id: string): Promise<TStageResult | null> {
@@ -308,6 +336,10 @@ export class StageResultRepository {
       .populate({
         path: 'timePenalty.moderator',
         select: ['_id', 'username', 'timeInMilliseconds'],
+      })
+      .populate({
+        path: 'finishTimeCorrection.moderator',
+        select: ['_id', 'username'],
       })
       .lean<GetStageResultDB[]>();
   }

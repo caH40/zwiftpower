@@ -222,7 +222,10 @@ export type TEventForMailingPreviewDB = Pick<
   organizerId: Pick<TOrganizer, 'logoFileInfo' | 'name' | 'urlSlug' | '_id'>;
 };
 
-export type GetStageResultDB = Omit<TStageResult, 'modifiedCategory' | 'timePenalty'> & {
+export type GetStageResultDB = Omit<
+  TStageResult,
+  'modifiedCategory' | 'timePenalty' | 'finishTimeCorrection'
+> & {
   modifiedCategory: {
     value: TRaceSeriesCategories | null;
     previousCategory?: TRaceSeriesCategories | null;
@@ -238,6 +241,14 @@ export type GetStageResultDB = Omit<TStageResult, 'modifiedCategory' | 'timePena
         timeInMilliseconds: number;
         moderator?: { username: string; _id: Types.ObjectId };
         modifiedAt: Date;
-      }[]
+    }[]
+    | null;
+  finishTimeCorrection?:
+    | {
+        timeInMilliseconds: number;
+        reason: string;
+        moderator?: { username: string; _id: Types.ObjectId };
+        modifiedAt: Date;
+      }
     | null;
 };
