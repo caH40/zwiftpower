@@ -22,8 +22,11 @@ import TimeLimitBox from '../../TimeLimitBox/TimeLimitBox';
 import IconAddByModerator from '../../icons/IconAddByModerator';
 import IconTimePenalty from '../../icons/IconTimePenalty';
 import IconFinishTimeCorrection from '../../icons/IconFinishTimeCorrection';
+import IconCategoryMismatch from '../../icons/IconCategoryMismatch';
+import IconQuestion from '../../icons/IconQuestion';
 import { timePenaltyDescription } from '../../../utils/timePenalty';
 import { finishTimeCorrectionDescription } from '../../../utils/finishTimeCorrection';
+import { getCategoryMismatch } from '../../../utils/categoryMismatch';
 import { getExcludedFromGCTooltip } from '../../../utils/series-points';
 import MyTooltip from '../../../HOC/MyTooltip';
 
@@ -94,6 +97,12 @@ function TableStageResults({
         {paginatedResults.map(
           ({ category, categoryInRace, modifiedCategory, ...result }) => {
             const profile = result.profileData;
+            const categoryMismatch = getCategoryMismatch({
+              firstName: profile.firstName,
+              lastName: profile.lastName,
+              category,
+              categoryInRace,
+            });
 
             const isAbsolute = filterCategory.name === 'All';
             const hasPreviousStageCategory =
@@ -273,6 +282,27 @@ function TableStageResults({
                       <IconFinishTimeCorrection
                         squareSize={26}
                         tooltip={finishTimeCorrectionDescription(result.finishTimeCorrection)}
+                      />
+                    ) : null}
+
+                    {categoryMismatch?.kind === 'missing' ? (
+                      <IconCategoryMismatch
+                        category="?"
+                        tooltip={`Категория не указана в имени. Категория заезда: ${categoryMismatch.group}.`}
+                      />
+                    ) : null}
+
+                    {categoryMismatch?.kind === 'mismatch' ? (
+                      <IconCategoryMismatch
+                        category={categoryMismatch.marker}
+                        tooltip={`Несовпадение категории: в имени ${categoryMismatch.marker}, категория заезда ${categoryMismatch.group}.`}
+                      />
+                    ) : null}
+
+                    {categoryMismatch?.kind === 'movedAfterRace' ? (
+                      <IconQuestion
+                        squareSize={26}
+                        tooltip={`Категория в имени ${categoryMismatch.marker} совпадает с категорией заезда ${categoryMismatch.group}. После заезда категория изменена на ${categoryMismatch.newGroup}.`}
                       />
                     ) : null}
                   </div>
