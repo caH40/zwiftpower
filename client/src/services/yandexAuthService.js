@@ -1,6 +1,5 @@
-import { serverFront } from '../config/environment';
+import { serverFront, yandexClientId } from '../config/environment';
 
-const YANDEX_CLIENT_ID = '25754f72455a42bc859e05dfc722c1de';
 const YANDEX_OAUTH_URL = 'https://oauth.yandex.ru/authorize';
 
 export const YANDEX_OAUTH_CONTEXT_KEY = '__zp_yandex-oauth-context';
@@ -27,6 +26,10 @@ const getReturnPath = () => {
  * Перед переходом сохраняет режим и данные для обработки callback-страницей.
  */
 export const startYandexAuthentication = ({ mode, device, location }) => {
+  if (!yandexClientId) {
+    throw new Error('Не задан VITE_YANDEX_CLIENT_ID для аутентификации через Yandex ID');
+  }
+
   const returnPath =
     mode === 'link'
       ? `${window.location.pathname}${window.location.search}${window.location.hash}`
@@ -39,7 +42,7 @@ export const startYandexAuthentication = ({ mode, device, location }) => {
 
   const redirectUri = `${serverFront}/api/auth/callback/yandex`;
   const oauthUrl = `${YANDEX_OAUTH_URL}?response_type=token&client_id=${encodeURIComponent(
-    YANDEX_CLIENT_ID
+    yandexClientId
   )}&redirect_uri=${encodeURIComponent(redirectUri)}&force_confirm=yes`;
 
   window.location.assign(oauthUrl);

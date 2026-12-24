@@ -1,11 +1,15 @@
-import { serverFront } from '../config/environment';
+import { serverFront, vkClientId } from '../config/environment';
 
 export const authenticateWithVk = async () => {
+  if (!vkClientId) {
+    throw new Error('Не задан VITE_VK_CLIENT_ID для аутентификации через VK ID');
+  }
+
   const VKID = await loadVKIDSDK();
 
   // Инициализация VKID
   VKID.Config.init({
-    app: 52861345, // ID вашего приложения VK
+    app: vkClientId, // ID приложения VK для текущего окружения
     redirectUrl: `${serverFront}/api/auth/callback/vk`,
     responseMode: VKID.ConfigResponseMode.Callback,
     source: VKID.ConfigSource.LOWCODE,
