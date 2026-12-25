@@ -26,7 +26,7 @@ export default function NavBarSeriesPublicResults({
     : allButtons.filter((buttonLink) => buttonLink.page !== '');
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const filterCategory = useSelector((state) => state.filterCategory.value);
+  const filterCategory = useSelector((state) => state.seriesFilterCategory.value);
   const resultsBase = `/series/${urlSlug}/results`;
   const storedCategory = getStoredSeriesCategory();
   const category =

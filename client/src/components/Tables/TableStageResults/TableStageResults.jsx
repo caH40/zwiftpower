@@ -60,7 +60,7 @@ function TableStageResults({
 
   const columnsCP = useSelector((state) => state.columnsCP.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
-  const filterCategory = useSelector((state) => state.filterCategory.value);
+  const filterCategory = useSelector((state) => state.seriesFilterCategory.value);
 
   // Сортировка и фильтрация таблицы в зависимости от включенных фильтров.
   const resultSortedAndFiltered = useSortStageResults(results, 'classicGroup');

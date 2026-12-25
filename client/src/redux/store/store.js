@@ -7,6 +7,7 @@ import titleSlice from '../features/titleSlice';
 import zwiftEventParamsSlice from '../features/api/zwift_event_params/zwiftEventParamsSlice';
 import backgroundSlice from '../features/backgroundSlice';
 import filterCategorySlice from '../features/filterCategorySlice';
+import seriesFilterCategorySlice from '../features/seriesFilterCategorySlice';
 import filterGenderSlice from '../features/filterGenderSlice';
 import filterWattsSlice from '../features/filterWattsSlice';
 import filterPowerSourceSlice from '../features/filterPowerSourceSlice';
@@ -74,6 +75,7 @@ export default configureStore({
     eventParams: zwiftEventParamsSlice,
     background: backgroundSlice,
     filterCategory: filterCategorySlice,
+    seriesFilterCategory: seriesFilterCategorySlice,
     filterGender: filterGenderSlice,
     filterWatts: filterWattsSlice,
     filterPowerSource: filterPowerSourceSlice,

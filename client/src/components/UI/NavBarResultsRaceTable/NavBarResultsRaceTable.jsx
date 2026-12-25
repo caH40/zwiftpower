@@ -18,6 +18,7 @@ function NavBarResultsRace({
   categoriesButton,
   showPowerSource,
   getCategoryUrl,
+  isSeriesCategory,
 }) {
   return (
     <div className={styles.box}>
@@ -26,6 +27,7 @@ function NavBarResultsRace({
           results={results}
           categoriesFromFilters={categoriesButton}
           getCategoryUrl={getCategoryUrl}
+          isSeriesCategory={isSeriesCategory}
         />
       )}
       <FilterWatts showPowerSource={showPowerSource} />

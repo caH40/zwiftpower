@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import ButtonForFilter from '../ButtonForFilter/ButtonForFilter';
 import NavBarButtons from '../../NavBarButtons/NavBarButtons';
 import { setFilterCategory } from '../../../../redux/features/filterCategorySlice';
+import { setSeriesFilterCategory } from '../../../../redux/features/seriesFilterCategorySlice';
 import { plusCategories } from '../../../../assets/rule-category';
 import { getButtonPositionClassName } from '../../../../utils/buttonClasses';
 
@@ -15,8 +16,16 @@ function FilterCategory({
   categoriesFromFilters,
   showAll = true,
   getCategoryUrl,
+  isSeriesCategory = false,
 }) {
-  const categoryState = useSelector((state) => state.filterCategory.value);
+  const categoryState = useSelector((state) =>
+    isSeriesCategory
+      ? state.seriesFilterCategory.value
+      : state.filterCategory.value
+  );
+  const categoryReducer = isSeriesCategory
+    ? setSeriesFilterCategory
+    : setFilterCategory;
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
@@ -40,7 +49,7 @@ function FilterCategory({
       return;
     }
 
-    dispatch(setFilterCategory({ name: category, isActive: true }));
+    dispatch(categoryReducer({ name: category, isActive: true }));
   };
 
   return (
@@ -54,7 +63,7 @@ function FilterCategory({
               quantityBtn: quantityCategories,
             })}
             active={categoryState.name === category}
-            reducer={setFilterCategory}
+            reducer={categoryReducer}
             getClick={
               getCategoryUrl
                 ? () => navigate(getCategoryUrl(category))

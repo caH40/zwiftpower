@@ -60,7 +60,7 @@ export const useSortResults = (results, typeRaceCustom) => {
  * @returns
  */
 export const useSortStageResults = (results) => {
-  const filterCategory = useSelector((state) => state.filterCategory.value);
+  const filterCategory = useSelector((state) => state.seriesFilterCategory.value);
   const filterWatts = useSelector((state) => state.filterWatts.value);
   const activeSorting = useSelector((state) => state.sortTable.activeSorting);
 
@@ -88,7 +88,7 @@ export const useSortStageResults = (results) => {
  * @returns
  */
 export const useFilterGC = (results) => {
-  const filterCategory = useSelector((state) => state.filterCategory.value);
+  const filterCategory = useSelector((state) => state.seriesFilterCategory.value);
 
   const resultSortedAndFiltered = useMemo(() => {
     let filteredResults = [...results];

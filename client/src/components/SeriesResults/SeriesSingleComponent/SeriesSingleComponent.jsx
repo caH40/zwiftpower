@@ -13,7 +13,7 @@ import TableGCTour from '../../Tables/TableGCTour/TableGCTour';
 import Pagination from '../../UI/Pagination/Pagination';
 import PaginationSelect from '../../UI/PaginationSelect/PaginationSelect';
 import { records } from '../../../assets/constants';
-import { setFilterCategory } from '../../../redux/features/filterCategorySlice';
+import { setSeriesFilterCategory } from '../../../redux/features/seriesFilterCategorySlice';
 import { getGCStageOrders, getStageLabels } from '../../../utils/stage-label';
 import { useSeriesResultsPageSize } from '../../../hook/useSeriesResultsPageSize';
 import {
@@ -48,7 +48,7 @@ export default function SeriesSingleComponent() {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const filterCategory = useSelector((state) => state.filterCategory.value);
+  const filterCategory = useSelector((state) => state.seriesFilterCategory.value);
 
   const [page, setPage] = useState(1);
   const { docsOnPage, setDocsOnPage } = useSeriesResultsPageSize();
@@ -98,7 +98,7 @@ export default function SeriesSingleComponent() {
 
   useEffect(() => {
     if (isParentPath) {
-      dispatch(setFilterCategory({ name: categoryName, isActive: true }));
+      dispatch(setSeriesFilterCategory({ name: categoryName, isActive: true }));
     }
 
     if (category) {

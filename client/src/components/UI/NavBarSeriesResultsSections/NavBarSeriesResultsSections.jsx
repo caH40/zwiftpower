@@ -13,7 +13,7 @@ import styles from './NavBarSeriesResultsSections.module.css';
  */
 export default function NavBarSeriesResultsSections({ urlSlug, firstStageOrder }) {
   const { pathname } = useLocation();
-  const filterCategory = useSelector((state) => state.filterCategory.value);
+  const filterCategory = useSelector((state) => state.seriesFilterCategory.value);
   const basePath = `/series/${urlSlug}/results`;
   const storedCategory = getStoredSeriesCategory();
   const category =

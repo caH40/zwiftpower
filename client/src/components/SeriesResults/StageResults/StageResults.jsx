@@ -13,7 +13,7 @@ import { useUserRole } from '../../../hook/useUserRole';
 import { openPopupFormContainer } from '../../../redux/features/popupFormContainerSlice';
 import Pagination from '../../UI/Pagination/Pagination';
 import NavBarButtons from '../../UI/NavBarButtons/NavBarButtons';
-import { setFilterCategory } from '../../../redux/features/filterCategorySlice';
+import { setSeriesFilterCategory } from '../../../redux/features/seriesFilterCategorySlice';
 import { getStageLabels } from '../../../utils/stage-label';
 import { getTimerLocal } from '../../../utils/date-local';
 import { useSeriesResultsPageSize } from '../../../hook/useSeriesResultsPageSize';
@@ -34,7 +34,7 @@ export default function StageResults() {
   const { isAdmin } = useUserRole();
   const { stageResults, seriesPublicOne } = useSelector((state) => state.seriesPublic);
   const { organizer } = useSelector((state) => state.checkAuth.value.user);
-  const filterCategory = useSelector((state) => state.filterCategory.value);
+  const filterCategory = useSelector((state) => state.seriesFilterCategory.value);
   const currentCategory = filterCategory.isActive ? filterCategory.name : null;
   const stageCategory = category ? decodeURIComponent(category) : 'All';
   const [searchParams] = useSearchParams();
@@ -129,7 +129,7 @@ export default function StageResults() {
   }, [urlSlug, stageOrder, selectedRace?.id, isSeparateRaces, seriesPublicOne, dispatch]);
 
   useEffect(() => {
-    dispatch(setFilterCategory({ name: stageCategory, isActive: true }));
+    dispatch(setSeriesFilterCategory({ name: stageCategory, isActive: true }));
 
     if (category) {
       setStoredSeriesCategory(stageCategory);
@@ -232,6 +232,7 @@ export default function StageResults() {
               setPage={setPage}
               hideFilterColumn={true}
               categoriesButton={categories}
+              isSeriesCategory={true}
               getCategoryUrl={(categoryValue) =>
                 `/series/${urlSlug}/results/stage/${stageOrder}/${encodeURIComponent(
                   categoryValue

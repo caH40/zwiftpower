@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { setFilterCategory } from '../redux/features/filterCategorySlice';
+import { setSeriesFilterCategory } from '../redux/features/seriesFilterCategorySlice';
 import {
   getStoredSeriesCategory,
   setStoredSeriesCategory,
@@ -13,7 +13,7 @@ import {
  */
 export const useSeriesCategoryPreference = ({ categories, isActive, urlSlug }) => {
   const dispatch = useDispatch();
-  const filterCategory = useSelector((state) => state.filterCategory.value);
+  const filterCategory = useSelector((state) => state.seriesFilterCategory.value);
   const hydratedUrlSlug = useRef(null);
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export const useSeriesCategoryPreference = ({ categories, isActive, urlSlug }) =
         categories.includes(storedCategory) &&
         storedCategory !== filterCategory.name
       ) {
-        dispatch(setFilterCategory({ name: storedCategory, isActive: true }));
+        dispatch(setSeriesFilterCategory({ name: storedCategory, isActive: true }));
         return;
       }
     }

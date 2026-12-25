@@ -10,6 +10,7 @@ function NavBarGCTable({ results, categoriesButton, showAll = true, getCategoryU
         categoriesFromFilters={categoriesButton}
         showAll={showAll}
         getCategoryUrl={getCategoryUrl}
+        isSeriesCategory={true}
       />
     </div>
   );

@@ -31,7 +31,7 @@ function TableGCEndurance({
 }) {
   const columnsCP = useSelector((state) => state.columnsCP.value);
   const { zwiftId } = useSelector((state) => state.checkAuth.value.user);
-  const filterCategory = useSelector((state) => state.filterCategory.value);
+  const filterCategory = useSelector((state) => state.seriesFilterCategory.value);
   const displayedStageOrders = new Set(orderedStages);
 
   // Сортировка и фильтрация таблицы в зависимости от включенных фильтров.
