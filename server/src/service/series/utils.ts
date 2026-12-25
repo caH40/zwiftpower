@@ -36,13 +36,17 @@ export async function createRidersResults(seriesId: string): Promise<TRidersResu
  * @param {Object} param0 - Входящий параметр.
  * @param {TStagesResultsForGC[]} param0.results - Результаты текущего райдера в серии заездов.
  * @param {TStagesResultsForGC[]} param0.allStageOrders - Номера всех этапов в серии заездов.
+ * @param {number[]} [param0.excludedStageOrders] - Номера этапов, не учитываемых в ГК
+ * как худший результат из обязательной пары.
  */
 export function createStagesForRider({
   allStageOrders,
   results,
+  excludedStageOrders = [],
 }: {
   allStageOrders: number[];
   results: TStagesResultsForGC[];
+  excludedStageOrders?: number[];
 }): (TGCRiderStage | TEmptyGCRiderStage)[] {
   return allStageOrders.map((stageOrder) => {
     const stageResults = results
@@ -51,7 +55,10 @@ export function createStagesForRider({
 
     if (stageResults.length) {
       const stage = stageResults[0];
-      const includedResults = stageResults.filter((result) => !result.excludedFromGC);
+      const excludedByBestResult = excludedStageOrders.includes(stageOrder);
+      const includedResults = stageResults.filter(
+        (result) => !result.excludedFromGC && !excludedByBestResult
+      );
       const sum = (getValue: (result: TStagesResultsForGC) => number) =>
         includedResults.reduce((acc, result) => acc + getValue(result), 0);
 
@@ -74,7 +81,12 @@ export function createStagesForRider({
           durationInMilliseconds: result.activityData.durationInMilliseconds || 0,
           finishPoints: result.points?.personalPoints ?? result.points?.finishPoints ?? 0,
           raceRank: result.rank,
-          excludedFromGC: result.excludedFromGC ?? false,
+          excludedFromGC: Boolean(result.excludedFromGC) || excludedByBestResult,
+          ...(result.excludedFromGC
+            ? { excludedFromGCReason: 'categoryChange' as const }
+            : excludedByBestResult
+              ? { excludedFromGCReason: 'bestOfPair' as const }
+              : {}),
         })),
       };
     } else {

@@ -150,6 +150,7 @@ function TableGCTour({
                   const excludedTooltip = getExcludedFromGCTooltip({
                     previousCategory: excludedRace?.category || stage.category,
                     currentCategory: result.finalCategory,
+                    reason: excludedRace?.excludedFromGCReason,
                   });
                   const includedLink = getStageResultsLink({
                     urlSlug,

@@ -31,6 +31,11 @@ export const stageSchema = new Schema<TGCRiderStage>(
             finishPoints: { type: Number, default: 0 },
             raceRank: { type: raceRankSchema, default: null },
             excludedFromGC: { type: Boolean, default: false },
+            excludedFromGCReason: {
+              type: String,
+              enum: ['categoryChange', 'bestOfPair'],
+              default: null,
+            },
           },
           { _id: false }
         ),

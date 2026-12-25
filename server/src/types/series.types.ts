@@ -93,6 +93,7 @@ export type TGCRiderStageRace = {
   finishPoints: number;
   raceRank: TRaceRank | null;
   excludedFromGC?: boolean;
+  excludedFromGCReason?: 'categoryChange' | 'bestOfPair'; // Причина исключения результата из ГК.
 };
 export type TEmptyGCRiderStage = {
   category: null;

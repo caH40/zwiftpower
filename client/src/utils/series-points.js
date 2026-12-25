@@ -7,16 +7,28 @@ export const excludedFromGCTooltip =
   'Очки не учитываются в ГК: этап пройден до смены категории.';
 
 /**
+ * Подсказка для результата, не засчитанного как худший в обязательной паре этапов.
+ */
+export const excludedFromGCBestOfPairTooltip =
+  'Результат не учитывается в ГК: из пары обязательных этапов засчитан только лучший результат.';
+
+/**
  * Подсказка для очков, исключённых из ГК из-за перевода в другую категорию.
  * @param {Object} params - Параметры подсказки.
  * @param {string|null} [params.previousCategory] - Прежняя категория райдера.
  * @param {string|null} [params.currentCategory] - Категория после перевода.
+ * @param {string|null} [params.reason] - Причина исключения результата из ГК.
  * @returns {string} Текст подсказки.
  */
 export const getExcludedFromGCTooltip = ({
   previousCategory = null,
   currentCategory = null,
+  reason = null,
 } = {}) => {
+  if (reason === 'bestOfPair') {
+    return excludedFromGCBestOfPairTooltip;
+  }
+
   const previous = plusCategories[previousCategory] ?? previousCategory;
   const current = plusCategories[currentCategory] ?? currentCategory;
 

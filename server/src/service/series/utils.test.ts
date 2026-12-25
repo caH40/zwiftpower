@@ -69,6 +69,49 @@ describe('createStagesForRider', () => {
     expect('races' in stage ? stage.races?.[1].excludedFromGC : undefined).toBe(true);
   });
 
+  test('исключает из сумм этап, не засчитанный как худший результат из обязательной пары', () => {
+    const results = [
+      createResult({ order: 1, points: { personalPoints: 100 } }),
+      createResult({ order: 4, points: { personalPoints: 80 } }),
+    ];
+
+    const [stage1] = createStagesForRider({
+      allStageOrders: [1],
+      results,
+      excludedStageOrders: [1],
+    });
+    const [stage4] = createStagesForRider({
+      allStageOrders: [4],
+      results,
+      excludedStageOrders: [1],
+    });
+
+    expect(stage1.finishPoints).toBe(0);
+    expect('races' in stage1 ? stage1.races?.[0].excludedFromGC : undefined).toBe(true);
+    expect('races' in stage1 ? stage1.races?.[0].excludedFromGCReason : undefined).toBe(
+      'bestOfPair'
+    );
+    expect(stage4.finishPoints).toBe(80);
+    expect('races' in stage4 ? stage4.races?.[0].excludedFromGC : undefined).toBe(false);
+    expect('races' in stage4 ? stage4.races?.[0].excludedFromGCReason : undefined).toBeUndefined();
+  });
+
+  test('причина исключения из ГК по смене категории имеет приоритет над лучшим результатом пары', () => {
+    const results = [
+      createResult({ order: 1, excludedFromGC: true, points: { personalPoints: 100 } }),
+    ];
+
+    const [stage] = createStagesForRider({
+      allStageOrders: [1],
+      results,
+      excludedStageOrders: [1],
+    });
+
+    expect('races' in stage ? stage.races?.[0].excludedFromGCReason : undefined).toBe(
+      'categoryChange'
+    );
+  });
+
   test('возвращает пустой этап, если у райдера нет результатов', () => {
     const [stage] = createStagesForRider({
       allStageOrders: [2],
