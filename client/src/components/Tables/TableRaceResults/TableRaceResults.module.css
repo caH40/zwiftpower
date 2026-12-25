@@ -1,0 +1,11 @@
+.toggleBar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 10px;
+}
+
+.compareCell {
+  width: 1%;
+  text-align: center;
+  white-space: nowrap;
+}

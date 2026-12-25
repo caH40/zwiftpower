@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import classnames from 'classnames/bind';
 
@@ -8,6 +8,7 @@ import { useSortResults } from '../../../hook/useSortResults';
 import { getAgeCategory } from '../../../utils/age';
 import { tdHeartRate, tdHeight, tdTime, tdWatts } from '../utils/td';
 import IconEdit from '../../icons/IconEdit';
+import IconComparisonRow from '../../icons/IconComparisonRow';
 import useLeader from '../../../hook/useLeaders';
 import CategoryRSBox from '../../CategoryRSBox/CategoryRSBox';
 import TdCpWatts from '../Td/TdCpWatts';
@@ -22,15 +23,18 @@ import NPandVIBox from '../../NPandVIBox/NPandVIBox';
 import TdWeight from '../Td/TdWeight';
 import TeamLogoBox from '../../TeamLogoBox/TeamLogoBox';
 import { getCpBestEfforts, getPowerSource } from '../../../utils/power-source';
+import ButtonForFilter from '../../UI/Filters/ButtonForFilter/ButtonForFilter';
+import { getButtonPositionClassName } from '../../../utils/buttonClasses';
 
 import styles from '../Table.module.css';
 
 import Thead from './Thead';
 import { getCaption } from './utils';
+import tableStyles from './TableRaceResults.module.css';
 
 const cx = classnames.bind(styles);
 
-function TableRaceResults({ results, event }) {
+function TableRaceResults({ results, event, selectionKey, onComparisonChange }) {
   const { role } = useSelector((state) => state.checkAuth.value.user);
   const isAdmin = ['admin'].includes(role);
   // показывать сквозную нумерацию в таблице
@@ -38,6 +42,10 @@ function TableRaceResults({ results, event }) {
 
   // id ячеек столбца на который наведен курсор мышки.
   const [columnActive, setColumnActive] = useState(false);
+  // Выбранные строки и режим сравнения сохраняются при переходе между страницами
+  // таблицы, но сбрасываются при смене заезда, категории или количества строк.
+  const [selectedResults, setSelectedResults] = useState(() => new Map());
+  const [isComparing, setIsComparing] = useState(false);
 
   const columnsVisibility = useSelector((state) => state.columnsRaceResults.value);
   const powerSource = useSelector((state) => state.filterPowerSource.value);
@@ -55,11 +63,76 @@ function TableRaceResults({ results, event }) {
 
   useShowIndex(setShowIndex, event.typeRaceCustom);
 
+  useEffect(() => {
+    setSelectedResults(new Map());
+    setIsComparing(false);
+  }, [selectionKey]);
+
+  useEffect(() => {
+    onComparisonChange?.(isComparing);
+  }, [isComparing, onComparisonChange]);
+
+  const toggleResult = (result) => {
+    const resultKey = String(result.profileId);
+    const nextSelectedResults = new Map(selectedResults);
+
+    if (nextSelectedResults.has(resultKey)) {
+      nextSelectedResults.delete(resultKey);
+    } else {
+      nextSelectedResults.set(resultKey, result);
+    }
+
+    setSelectedResults(nextSelectedResults);
+
+    if (isComparing && nextSelectedResults.size === 0) {
+      setIsComparing(false);
+    }
+  };
+
+  const clearSelection = () => {
+    setSelectedResults(new Map());
+    setIsComparing(false);
+  };
+
+  // В режиме сравнения таблица показывает только выбранных райдеров, в том числе
+  // выбранных на других страницах протокола.
+  const sourceResults = isComparing ? [...selectedResults.values()] : results;
+
   // Сортировка и фильтрация таблицы в зависимости от включенных фильтров.
-  const resultSortedAndFiltered = useSortResults(results, event.typeRaceCustom);
+  const resultSortedAndFiltered = useSortResults(sourceResults, event.typeRaceCustom);
 
   return (
-    <table className={cx('table')}>
+    <>
+      {!!selectedResults.size && (
+        <div
+          className={tableStyles.toggleBar}
+          role="group"
+          aria-label="Отображение выбранных райдеров"
+        >
+          <ButtonForFilter
+            positionClassName={getButtonPositionClassName({ index: 0, quantityBtn: 3 })}
+            active={!isComparing}
+            getClick={() => setIsComparing(false)}
+          >
+            Все
+          </ButtonForFilter>
+          <ButtonForFilter
+            positionClassName={getButtonPositionClassName({ index: 1, quantityBtn: 3 })}
+            active={isComparing}
+            getClick={() => setIsComparing(true)}
+          >
+            Отмеченные
+          </ButtonForFilter>
+          <ButtonForFilter
+            positionClassName={getButtonPositionClassName({ index: 2, quantityBtn: 3 })}
+            getClick={clearSelection}
+          >
+            Сброс
+          </ButtonForFilter>
+        </div>
+      )}
+
+      <table className={cx('table')}>
       <caption className={cx('caption', 'hidden')}>{getCaption(event)}</caption>
       <Thead columnsCP={cpColumns} showIndex={showIndex} isAdmin={isAdmin} />
 
@@ -67,6 +140,8 @@ function TableRaceResults({ results, event }) {
         {resultSortedAndFiltered?.map((result, index) => {
           const profile = result.profileData;
           const isDsq = result.isDisqualification;
+          const resultKey = String(result.profileId);
+          const isSelected = selectedResults.has(resultKey);
           // CP и источник мощности, выбранные переключателем «фит / протокол».
           const cpBestEfforts = getCpBestEfforts(result, powerSource);
           const powerSourceCurrent = getPowerSource(result, powerSource);
@@ -183,6 +258,16 @@ function TableRaceResults({ results, event }) {
                 <TdDifferent isPairedSteeringDevice={result.sensorData.pairedSteeringDevice} />
               )}
 
+              <td className={tableStyles.compareCell}>
+                <IconComparisonRow
+                  isActive={isSelected}
+                  getClick={() => toggleResult(result)}
+                  ariaLabel={`${isSelected ? 'Убрать' : 'Добавить'} райдера ${
+                    profile.firstName ?? ''
+                  } ${profile.lastName ?? ''} ${isSelected ? 'из сравнения' : 'для сравнения'}`}
+                />
+              </td>
+
               {/* Модерация данных райдера */}
               {isAdmin && (
                 <td>
@@ -195,7 +280,8 @@ function TableRaceResults({ results, event }) {
           );
         })}
       </tbody>
-    </table>
+      </table>
+    </>
   );
 }
 

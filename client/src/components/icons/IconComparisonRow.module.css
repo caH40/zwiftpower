@@ -1,0 +1,29 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background-color: transparent;
+  color: var(--color-blue-main);
+  line-height: 0;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.button:hover {
+  border-color: var(--color-blue-4);
+  background-color: var(--color-yellow-5);
+}
+
+.active {
+  border-color: var(--color-orange-main);
+  background-color: var(--color-yellow-5);
+  color: var(--color-orange-main);
+}
+
+.active:hover {
+  border-color: var(--color-orange-3);
+  color: var(--color-orange-3);
+}

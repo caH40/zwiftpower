@@ -60,6 +60,8 @@ function RaceResults({ page = 'results', gender = 'all' }) {
   const [docsOnPage, setDocsOnPage] = useState(
     () => localStorage.getItem(localStoragePageSizeKey) || 50
   );
+  // В режиме сравнения таблица сама ограничивает набор строк выбранными райдерами.
+  const [isComparingResults, setIsComparingResults] = useState(false);
 
   // При переходе на другой заезд пагинация начинается с первой страницы.
   const [eventIdCurrent, setEventIdCurrent] = useState(eventId);
@@ -73,6 +75,10 @@ function RaceResults({ page = 'results', gender = 'all' }) {
   useEffect(() => {
     localStorage.setItem(localStoragePageSizeKey, docsOnPage);
   }, [docsOnPage]);
+
+  useEffect(() => {
+    setIsComparingResults(false);
+  }, [eventId, pageCurrent, categoryName, docsOnPage]);
 
   // Данные уже загружены именно для этого заезда.
   const isEventDataActual =
@@ -193,13 +199,15 @@ function RaceResults({ page = 'results', gender = 'all' }) {
                 event={eventData}
                 status={statusFetchResults}
                 docsOnPage={20}
+                selectionKey={`${eventId}:${categoryName ?? 'All'}:${pageCurrent}:${docsOnPage}`}
+                onComparisonChange={setIsComparingResults}
               />
             </section>
             <ServiceBox
               updated={eventData.updated}
               modifiedResults={eventData.modifiedResults}
             />
-            {quantityPages > 1 && (
+            {quantityPages > 1 && !isComparingResults && (
               <Pagination quantityPages={quantityPages} page={pageNumber} setPage={setPageNumber} />
             )}
           </>
@@ -218,7 +226,12 @@ function RaceResults({ page = 'results', gender = 'all' }) {
         {pageCurrent === 'dnf' && isEventDataActual && !!resultsDnf.length && (
           <>
             <section className={styles.wrapper__wide}>
-              <TableRaceResults results={resultsDnf} event={eventData} />
+              <TableRaceResults
+                results={resultsDnf}
+                event={eventData}
+                selectionKey={`${eventId}:${categoryName ?? 'All'}:${pageCurrent}:${docsOnPage}`}
+                onComparisonChange={setIsComparingResults}
+              />
             </section>
             <ServiceBox
               updated={eventData.updated}
