@@ -18,6 +18,102 @@
   margin-bottom: 10px;
 }
 
+.routeSlider {
+  width: 492px;
+  max-width: 100%;
+  margin: 0 0 15px;
+}
+
+.routeSliderViewport {
+  position: relative;
+  overflow: hidden;
+}
+
+.routeSliderTrack {
+  display: flex;
+  gap: 12px;
+  transition: transform 0.25s ease;
+}
+
+.routeMap {
+  flex: 0 0 calc((100% - 12px) / 2);
+  width: calc((100% - 12px) / 2);
+  max-width: calc((100% - 12px) / 2);
+  margin: 0;
+}
+
+.routeSliderArrow {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  z-index: 2;
+  transform: translateY(-50%);
+  background-color: var(--color-text-main);
+}
+
+.routeSliderArrowPrev {
+  left: 6px;
+}
+
+.routeSliderArrowNext {
+  right: 6px;
+}
+
+.routeMapCaptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.routeMapName {
+  margin: 0;
+  color: var(--color-text-minor);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.routeSliderDots {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.routeSliderDot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--color-border-minor);
+  cursor: pointer;
+}
+
+.routeSliderDot_active {
+  background-color: var(--color-blue-main);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .routeSliderTrack {
+    transition: none;
+  }
+}
+
+.routeMap img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 6 / 5;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+
 .top {
   display: flex;
   justify-content: space-between;

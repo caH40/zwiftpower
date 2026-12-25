@@ -1,4 +1,6 @@
 import { worlds } from '../../assets/zwift/lib/cjs/worlds.js';
+import { routes } from '../../assets/zwift/lib/cjs/routes.js';
+import { ROUTE_MAP_EXTRAS } from '../../assets/zwift/route-map-extras.js';
 
 import { handleAndLogError } from '../../errors/error.js';
 import { Rider } from '../../Model/Rider.js';
@@ -26,6 +28,26 @@ const MAX_RESULTS_ON_PAGE = 100;
 const PERIOD_DAYS = [7, 30, 90];
 // Период по умолчанию, если параметр не передан или некорректен.
 const DEFAULT_PERIOD_DAYS = 90;
+
+/** Маршруты, для которых доступна карта: из каталога и дополнительные новые. */
+const ROUTES_BY_ID = new Map<number, { id: number; name: string; imageUrl: string }>();
+
+for (const route of routes) {
+  const routeId = Number(route.id);
+  const routeName = typeof route.name === 'string' ? route.name : null;
+
+  if (Number.isFinite(routeId) && routeName && typeof route.imageUrl === 'string') {
+    ROUTES_BY_ID.set(routeId, {
+      id: routeId,
+      name: routeName,
+      imageUrl: route.imageUrl,
+    });
+  }
+}
+
+for (const route of ROUTE_MAP_EXTRAS) {
+  ROUTES_BY_ID.set(route.id, route);
+}
 
 /** Лучший результат райдера на сегменте (результат агрегации). */
 type TSegmentWinner = {
@@ -246,6 +268,11 @@ export class SegmentPageService {
         id: worldId,
         name: worldsMap.get(worldId) ?? `Мир ${worldId}`,
       })),
+      routes: (segmentDB.onRoutes ?? [])
+        .map((routeId) => ROUTES_BY_ID.get(routeId))
+        .filter(
+          (route): route is { id: number; name: string; imageUrl: string } => Boolean(route)
+        ),
       distanceInKilometers: segmentDB.distanceInKilometers ?? null,
       elevationGainInMeters: segmentDB.elevationGainInMeters ?? null,
       avgInclineInPercent: segmentDB.avgInclineInPercent ?? null,

@@ -22,9 +22,31 @@
   user-select: none;
 }
 
+.arrowItem {
+  flex: 0 0 28px;
+  display: flex;
+}
+
 .item:hover {
   background-color: var(--color-yellow-2);
   transition: ease-in-out 0.4s;
+}
+
+.arrow {
+  flex: 1 1 auto;
+  min-width: 0;
+  background-color: transparent;
+  color: inherit;
+  line-height: inherit;
+}
+
+.arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.arrow:disabled:hover {
+  background-color: transparent;
 }
 .item:active {
   background-color: var(--color-yellow-5);

@@ -168,6 +168,7 @@ export type TSegmentPageInfo = {
   name: string | null;
   direction: string | null;
   worlds: Array<{ id: number; name: string }>;
+  routes: Array<{ id: number; name: string; imageUrl: string }>;
   distanceInKilometers: number | null;
   elevationGainInMeters: number | null;
   avgInclineInPercent: number | null;

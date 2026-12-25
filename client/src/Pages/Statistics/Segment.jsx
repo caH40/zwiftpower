@@ -16,6 +16,7 @@ import SegmentParams from '../../components/SegmentParams/SegmentParams';
 import { GENDERS } from '../../assets/genders';
 import { records } from '../../assets/constants';
 import { lsPrefixSegment } from '../../constants/localstorage';
+import PaginationArrow from '../../components/UI/Pagination/PaginationArrow';
 
 import styles from './Segment.module.css';
 
@@ -29,6 +30,10 @@ const PERIODS = [
 ];
 // Ключ localStorage для выбранного количества строк на странице.
 const localStoragePageSizeKey = `${lsPrefixSegment}pageSize`;
+// Количество карт маршрутов, одновременно видимых в слайдере.
+const ROUTE_SLIDER_PAGE_SIZE = 2;
+// Горизонтальный промежуток между картами в слайдере, px.
+const ROUTE_SLIDER_GAP = 12;
 
 /**
  * Страница сегмента: лучшие результаты всех райдеров на сегменте
@@ -47,11 +52,25 @@ export default function Segment() {
   const initialDocsOnPage = localStorage.getItem(localStoragePageSizeKey) || 20;
   const [docsOnPage, setDocsOnPage] = useState(initialDocsOnPage);
   const [periodDays, setPeriodDays] = useState(90);
+  const [activeRoutePage, setActiveRoutePage] = useState(0);
 
   const dispatch = useDispatch();
   const { segmentPage, segmentPageStatus, error } = useSelector((state) => state.segments);
 
   const segment = segmentPage?.segment;
+  const routeSlides = segment?.routes ?? [];
+  const routePageCount = Math.ceil(routeSlides.length / ROUTE_SLIDER_PAGE_SIZE);
+  const activeRoutePageIndex = Math.min(activeRoutePage, Math.max(routePageCount - 1, 0));
+  const visibleRoutes = routeSlides.slice(
+    activeRoutePageIndex * ROUTE_SLIDER_PAGE_SIZE,
+    (activeRoutePageIndex + 1) * ROUTE_SLIDER_PAGE_SIZE
+  );
+  const routeSliderTransform =
+    activeRoutePageIndex === 0
+      ? 'translateX(0)'
+      : `translateX(calc(-${activeRoutePageIndex * 100}% - ${
+          activeRoutePageIndex * ROUTE_SLIDER_GAP
+        }px))`;
   const genderLabel = SEGMENT_GENDERS.find((item) => item.value === gender)?.label;
 
   useTitle(segment?.name ? `Сегмент ${segment.name}` : 'Сегмент');
@@ -72,6 +91,8 @@ export default function Segment() {
   }, [dispatch, segmentId, gender, page, docsOnPage, periodDays]);
 
   useEffect(() => {
+    setActiveRoutePage(0);
+
     return () => dispatch(resetSegmentPage());
   }, [dispatch, segmentId]);
 
@@ -112,6 +133,93 @@ export default function Segment() {
       )}
 
       {segment && <SegmentParams params={segment} className={styles.params} />}
+
+      {!!routeSlides.length && (
+        <div
+          className={styles.routeSlider}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Карты маршрутов сегмента"
+        >
+          <div className={styles.routeSliderViewport}>
+            <div
+              className={styles.routeSliderTrack}
+              style={{ transform: routeSliderTransform }}
+            >
+              {routeSlides.map((route, index) => (
+                <figure
+                  className={styles.routeMap}
+                  key={route.id}
+                  aria-hidden={
+                    index < activeRoutePageIndex * ROUTE_SLIDER_PAGE_SIZE ||
+                    index >= (activeRoutePageIndex + 1) * ROUTE_SLIDER_PAGE_SIZE
+                  }
+                >
+                  <img
+                    src={route.imageUrl}
+                    alt={`Карта маршрута ${route.name}`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
+              ))}
+            </div>
+
+            {routeSlides.length > 1 && (
+              <>
+                <PaginationArrow
+                  direction="prev"
+                  className={cn(
+                    styles.routeSliderArrow,
+                    styles.routeSliderArrowPrev
+                  )}
+                  ariaLabel="Предыдущие карты маршрутов"
+                  disabled={activeRoutePageIndex === 0}
+                  onClick={() => setActiveRoutePage(activeRoutePageIndex - 1)}
+                />
+                <PaginationArrow
+                  direction="next"
+                  className={cn(
+                    styles.routeSliderArrow,
+                    styles.routeSliderArrowNext
+                  )}
+                  ariaLabel="Следующие карты маршрутов"
+                  disabled={activeRoutePageIndex === routePageCount - 1}
+                  onClick={() => setActiveRoutePage(activeRoutePageIndex + 1)}
+                />
+              </>
+            )}
+          </div>
+
+          <div className={styles.routeMapCaptions}>
+            {visibleRoutes.map((route) => (
+              <p className={styles.routeMapName} key={route.id}>
+                {route.name}
+              </p>
+            ))}
+          </div>
+
+          {routePageCount > 1 && (
+            <div className={styles.routeSliderDots}>
+              {Array.from({ length: routePageCount }, (_, index) => (
+                <button
+                  type="button"
+                  className={cn(styles.routeSliderDot, {
+                    [styles.routeSliderDot_active]: index === activeRoutePageIndex,
+                  })}
+                  key={index}
+                  aria-label={`Показать маршруты ${index * ROUTE_SLIDER_PAGE_SIZE + 1}–${Math.min(
+                    (index + 1) * ROUTE_SLIDER_PAGE_SIZE,
+                    routeSlides.length
+                  )}`}
+                  aria-current={index === activeRoutePageIndex ? 'true' : undefined}
+                  onClick={() => setActiveRoutePage(index)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className={styles.top}>
         <div className={styles.switch}>

@@ -3,6 +3,7 @@ import cn from 'classnames';
 
 import styles from './Pagination.module.css';
 import PaginationManyPages from './PaginationManyPages';
+import PaginationArrow from './PaginationArrow';
 
 const Pagination = ({ quantityPages, page, setPage }) => {
   const pages = Array(quantityPages)
@@ -27,8 +28,12 @@ const Pagination = ({ quantityPages, page, setPage }) => {
   return (
     <nav className={styles.navigation}>
       <ul className={styles.list}>
-        <li className={styles.item} onClick={() => getClick('<<')}>
-          {'<<'}
+        <li className={styles.arrowItem}>
+          <PaginationArrow
+            direction="prev"
+            onClick={() => getClick('<<')}
+            disabled={page === 1}
+          />
         </li>
         {/* если страниц больше 7 то изменяется строка пагинации */}
         {pages.length > 7 ? (
@@ -45,8 +50,12 @@ const Pagination = ({ quantityPages, page, setPage }) => {
           ))
         )}
 
-        <li className={styles.item} onClick={() => getClick('>>')}>
-          {'>>'}
+        <li className={styles.arrowItem}>
+          <PaginationArrow
+            direction="next"
+            onClick={() => getClick('>>')}
+            disabled={page === quantityPages || quantityPages === 1}
+          />
         </li>
       </ul>
     </nav>
