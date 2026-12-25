@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import classnames from 'classnames/bind';
 
@@ -25,7 +25,6 @@ import TeamLogoBox from '../../TeamLogoBox/TeamLogoBox';
 import { getCpBestEfforts, getPowerSource } from '../../../utils/power-source';
 import ButtonForFilter from '../../UI/Filters/ButtonForFilter/ButtonForFilter';
 import { getButtonPositionClassName } from '../../../utils/buttonClasses';
-import RaceResultsPowerComparison from '../../Charts/RaceResultsPowerComparison/RaceResultsPowerComparison';
 
 import styles from '../Table.module.css';
 
@@ -34,6 +33,11 @@ import { getCaption } from './utils';
 import tableStyles from './TableRaceResults.module.css';
 
 const cx = classnames.bind(styles);
+
+// График с Chart.js загружается отдельным чанком только после первого выбора райдера.
+const RaceResultsPowerComparison = lazy(() =>
+  import('../../Charts/RaceResultsPowerComparison/RaceResultsPowerComparison')
+);
 
 function TableRaceResults({ results, event, selectionKey, onComparisonChange }) {
   const { role } = useSelector((state) => state.checkAuth.value.user);
@@ -105,7 +109,9 @@ function TableRaceResults({ results, event, selectionKey, onComparisonChange }) 
   return (
     <>
       {!!selectedResults.size && (
-        <RaceResultsPowerComparison selectedResults={selectedResults} />
+        <Suspense fallback={null}>
+          <RaceResultsPowerComparison selectedResults={selectedResults} />
+        </Suspense>
       )}
 
       {!!selectedResults.size && (
