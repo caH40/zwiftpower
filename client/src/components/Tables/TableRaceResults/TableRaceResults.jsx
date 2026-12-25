@@ -110,7 +110,7 @@ function TableRaceResults({ results, event, selectionKey, onComparisonChange }) 
     <>
       {!!selectedResults.size && (
         <Suspense fallback={null}>
-          <RaceResultsPowerComparison selectedResults={selectedResults} />
+          <RaceResultsPowerComparison selectedResults={selectedResults} eventId={event.id} />
         </Suspense>
       )}
 

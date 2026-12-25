@@ -8,6 +8,7 @@ import {
   getEventsService,
 } from '../service/race/events_list/events.js';
 import { getResultsService } from '../service/race/results.js';
+import { getResultsPowerCurveService } from '../service/race/results-power-curve.js';
 import { handleAndLogError, handleErrorInController } from '../errors/error.js';
 import { checkModeratorClub } from '../service/moderator-club.js';
 import { getRequestedOrganizerId } from '../service/organizer/access.js';
@@ -240,6 +241,56 @@ export async function getResults(req: Request, res: Response) {
     if (error instanceof Error) {
       res.status(400).json({ message: error.message });
     }
+  }
+}
+
+/**
+ * Получение полной кривой мощности заезда по FIT-файлам выбранных райдеров.
+ */
+export async function getResultsPowerCurve(req: Request, res: Response) {
+  try {
+    const eventId = Number(req.params.eventId);
+    const rawProfileIds = req.query.profileIds;
+    const profileIdsString = Array.isArray(rawProfileIds)
+      ? rawProfileIds.join(',')
+      : String(rawProfileIds ?? '');
+    const profileIds = [
+      ...new Set(
+        profileIdsString
+          .split(',')
+          .map((value) => Number(value.trim()))
+          .filter((value) => Number.isInteger(value) && value > 0)
+      ),
+    ];
+
+    if (!Number.isInteger(eventId) || eventId <= 0) {
+      return res.status(400).json({ message: 'Некорректный идентификатор заезда.' });
+    }
+
+    if (!profileIds.length) {
+      return res.status(400).json({ message: 'Не переданы идентификаторы райдеров.' });
+    }
+
+    if (profileIds.length > 50) {
+      return res
+        .status(400)
+        .json({ message: 'Для сравнения можно выбрать не более 50 райдеров.' });
+    }
+
+    const data = await getResultsPowerCurveService(eventId, profileIds);
+
+    return res.status(200).json({
+      data,
+      message: data.length
+        ? 'Получена полная кривая мощности из FIT-файлов.'
+        : 'Данные FIT-файлов для выбранных райдеров не найдены.',
+    });
+  } catch (error) {
+    handleAndLogError(error);
+    if (error instanceof Error) {
+      return res.status(400).json({ message: error.message });
+    }
+    return res.status(400).json({ message: 'Не удалось получить полную кривую мощности.' });
   }
 }
 

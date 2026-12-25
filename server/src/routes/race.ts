@@ -9,6 +9,7 @@ import {
   putResults,
   deleteEventAndResults,
   getResults,
+  getResultsPowerCurve,
   putRacePoints,
   getNextWeekRaces,
   getUpdateJobStatus,
@@ -29,6 +30,7 @@ routerRace.delete('/events', authModeratorClub, deleteEventAndResults); // ру�
 routerRace.put('/results', authModeratorClub, putResults); // ручное обновление результатов (задача в zp-worker)
 routerRace.get('/updates/:jobId', authModeratorClub, getUpdateJobStatus); // состояние задачи обновления
 routerRace.get('/results/:eventId', getResults);
+routerRace.get('/results/:eventId/power-curve', getResultsPowerCurve);
 routerRace.put('/points', authModeratorClub, putRacePoints); // ручной пересчёт очков ZPRU
 routerRace.put('/result', authModeratorClub, putResult);
 routerRace.get('/events-notification', getNextWeekRaces);

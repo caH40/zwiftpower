@@ -1,5 +1,6 @@
-import { memo, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
+import axios from 'axios';
 import { Line } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -11,6 +12,7 @@ import {
   Tooltip,
 } from 'chart.js';
 
+import { serverExpress } from '../../../config/environment';
 import { getCpBestEfforts } from '../../../utils/power-source';
 import useScreenOrientation from '../../../hook/useScreenOrientation';
 
@@ -33,8 +35,14 @@ const POWER_CURVE_COLORS = [
   '#ad1457',
 ];
 
-const formatDuration = (seconds) =>
-  seconds < 60 ? `${seconds} сек` : `${seconds / 60} мин`;
+const formatDuration = (seconds) => {
+  if (seconds < 60) return `${seconds} сек`;
+
+  const minutes = Math.floor(seconds / 60);
+  const rest = Math.round(seconds % 60);
+
+  return rest ? `${minutes} мин ${rest} сек` : `${minutes} мин`;
+};
 
 const getRiderName = (result) =>
   `${result.profileData?.firstName ?? ''} ${result.profileData?.lastName ?? ''}`.trim();
@@ -92,31 +100,99 @@ const hoverCrosshairPlugin = {
 /**
  * Кривые мощности выбранных райдеров по результатам текущего заезда.
  */
-function RaceResultsPowerComparison({ selectedResults }) {
+function RaceResultsPowerComparison({ selectedResults, eventId }) {
   const { isPortrait } = useScreenOrientation();
   const { column } = useSelector((state) => state.filterWatts.value);
   const powerSource = useSelector((state) => state.filterPowerSource.value);
   const tooltipRef = useRef(null);
+  const fullCurveCacheRef = useRef(new Map());
+  const [fullCurveState, setFullCurveState] = useState({
+    key: null,
+    items: [],
+    status: 'idle',
+  });
+
+  const selectedIdsKey = useMemo(
+    () =>
+      [...selectedResults.keys()]
+        .map(Number)
+        .filter(Number.isInteger)
+        .sort((a, b) => a - b)
+        .join(','),
+    [selectedResults]
+  );
+
+  useEffect(() => {
+    if (powerSource !== 'fit' || !selectedIdsKey || !eventId) {
+      return undefined;
+    }
+
+    const cachedItems = fullCurveCacheRef.current.get(selectedIdsKey);
+    if (cachedItems) {
+      setFullCurveState({ key: selectedIdsKey, items: cachedItems, status: 'resolved' });
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setFullCurveState({ key: selectedIdsKey, items: [], status: 'loading' });
+
+    axios
+      .get(`${serverExpress}/api/race/results/${eventId}/power-curve`, {
+        params: { profileIds: selectedIdsKey },
+        signal: controller.signal,
+      })
+      .then((response) => {
+        const items = Array.isArray(response.data?.data) ? response.data.data : [];
+        fullCurveCacheRef.current.set(selectedIdsKey, items);
+        setFullCurveState({ key: selectedIdsKey, items, status: 'resolved' });
+      })
+      .catch((error) => {
+        if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+          return;
+        }
+        setFullCurveState({ key: selectedIdsKey, items: [], status: 'rejected' });
+      });
+
+    return () => controller.abort();
+  }, [eventId, powerSource, selectedIdsKey]);
 
   const { data, options } = useMemo(() => {
-    const curves = [...selectedResults.values()]
-      .map((result) => ({
-        label: getRiderName(result),
-        points: getCpBestEfforts(result, powerSource)
-          .map((effort) => ({
-            duration: Number(effort.duration),
-            value: effort[column]?.value,
-          }))
-          .filter(
-            ({ duration, value }) =>
-              Number.isFinite(duration) &&
-              value !== null &&
-              value !== undefined &&
-              Number.isFinite(Number(value))
+    const fullCurveByProfileId =
+      powerSource === 'fit' && fullCurveState.key === selectedIdsKey
+        ? new Map(
+            fullCurveState.items.map((item) => [Number(item.profileId), item.cpBestEfforts])
           )
-          .map(({ duration, value }) => ({ duration, value: Number(value) }))
-          .sort((a, b) => a.duration - b.duration),
-      }))
+        : new Map();
+
+    const mapEffortsToPoints = (efforts) =>
+      efforts
+        .map((effort) => {
+          const rawValue = effort[column];
+          const value =
+            rawValue !== null && typeof rawValue === 'object' ? rawValue.value : rawValue;
+
+          return { duration: Number(effort.duration), value };
+        })
+        .filter(
+          ({ duration, value }) =>
+            Number.isFinite(duration) &&
+            value !== null &&
+            value !== undefined &&
+            Number.isFinite(Number(value))
+        )
+        .map(({ duration, value }) => ({ duration, value: Number(value) }))
+        .sort((a, b) => a.duration - b.duration);
+
+    const curves = [...selectedResults.values()]
+      .map((result) => {
+        const fullCurve = fullCurveByProfileId.get(Number(result.profileId));
+        const fullPoints = fullCurve?.length ? mapEffortsToPoints(fullCurve) : [];
+        const points = fullPoints.length
+          ? fullPoints
+          : mapEffortsToPoints(getCpBestEfforts(result, powerSource));
+
+        return { label: getRiderName(result), points };
+      })
       .filter((curve) => curve.points.length);
 
     if (!curves.length) {
@@ -243,6 +319,10 @@ function RaceResultsPowerComparison({ selectedResults }) {
               font: { weight: 400, size: 14 },
             },
             ticks: {
+              autoSkip: true,
+              maxTicksLimit: isPortrait ? 6 : 12,
+              maxRotation: 0,
+              minRotation: 0,
               font: { size: isPortrait ? 11 : 14 },
             },
           },
@@ -259,7 +339,15 @@ function RaceResultsPowerComparison({ selectedResults }) {
         },
       },
     };
-  }, [column, isPortrait, powerSource, selectedResults]);
+  }, [
+    column,
+    fullCurveState.items,
+    fullCurveState.key,
+    isPortrait,
+    powerSource,
+    selectedIdsKey,
+    selectedResults,
+  ]);
 
   if (!data) {
     return null;
