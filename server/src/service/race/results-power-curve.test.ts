@@ -47,6 +47,16 @@ describe('getBestEffortsForDurations', () => {
     ]);
   });
 
+  it('не допускает рост мощности с увеличением длительности интервала', () => {
+    // Среднее за 2 секунды здесь 5, а за 3 секунды — 6.67 из-за высоких
+    // значений на краях окна. Кривая должна быть невозрастающей.
+    expect(getBestEffortsForDurations([10, 0, 10], 10, [1, 2, 3])).toEqual([
+      { duration: 1, watts: 10, wattsKg: 1 },
+      { duration: 2, watts: 7, wattsKg: 0.67 },
+      { duration: 3, watts: 7, wattsKg: 0.67 },
+    ]);
+  });
+
   it('разбирает посекундный массив мощности и не падает на некорректном значении', () => {
     expect(parsePowerInWatts('[100,200,null]')).toEqual([100, 200, 0]);
     expect(parsePowerInWatts('not-json')).toEqual([]);

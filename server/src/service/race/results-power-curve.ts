@@ -124,9 +124,10 @@ export function getBestEffortsForDurations(
     prefixSum[index + 1] = prefixSum[index] + powerInWatts[index];
   }
 
-  const efforts: TResultPowerCurveEffort[] = [];
+  const efforts: { duration: number; averageWatts: number }[] = [];
+  const sortedDurations = [...new Set(durations)].sort((a, b) => a - b);
 
-  for (const duration of durations) {
+  for (const duration of sortedDurations) {
     if (!Number.isInteger(duration) || duration < 1 || duration > powerInWatts.length) {
       continue;
     }
@@ -144,17 +145,27 @@ export function getBestEffortsForDurations(
 
     const averageWatts = maxPowerSum / duration;
 
-    efforts.push({
-      duration,
-      watts: Math.round(averageWatts),
-      wattsKg:
-        weightInKilograms > 0
-          ? Math.round((averageWatts / weightInKilograms) * 100) / 100
-          : null,
-    });
+    efforts.push({ duration, averageWatts });
   }
 
-  return efforts;
+  // Максимум среднего на более длинном окне может оказаться выше, если
+  // высокие значения стоят на обоих его краях. Для кривой мощности требуется
+  // невозрастающая последовательность, поэтому переносим максимум от более
+  // длинных интервалов к более коротким.
+  for (let index = efforts.length - 2; index >= 0; index--) {
+    if (efforts[index].averageWatts < efforts[index + 1].averageWatts) {
+      efforts[index].averageWatts = efforts[index + 1].averageWatts;
+    }
+  }
+
+  return efforts.map(({ duration, averageWatts }) => ({
+    duration,
+    watts: Math.round(averageWatts),
+    wattsKg:
+      weightInKilograms > 0
+        ? Math.round((averageWatts / weightInKilograms) * 100) / 100
+        : null,
+  }));
 }
 
 /**
