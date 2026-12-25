@@ -38,6 +38,64 @@ const POWER_CURVE_COLORS = [
 // Основные интервалы, подписи которых всегда показываем, если они есть в данных.
 const MAIN_DURATION_TICKS = [5, 10, 15, 30, 60, 180, 300, 600, 1200, 2400, 3600];
 
+// Повторяет nice-шаг Chart.js, чтобы найти границы оси Y до её построения.
+const getNiceNumber = (range) => {
+  const roundedRange = Math.round(range);
+  const normalizedRange =
+    Math.abs(range - roundedRange) <= range / 1000 ? roundedRange : range;
+  const exponent = Math.floor(Math.log10(normalizedRange));
+  const fraction = normalizedRange / 10 ** exponent;
+  const niceFraction = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10;
+
+  return niceFraction * 10 ** exponent;
+};
+
+const getAutoYAxisBounds = (dataMin, dataMax) => {
+  const range = dataMax - dataMin;
+  if (!Number.isFinite(range) || range <= 0) {
+    return null;
+  }
+
+  const maxSpaces = 10;
+  let spacing = getNiceNumber(range / maxSpaces);
+  const spaces = Math.ceil(dataMax / spacing) - Math.floor(dataMin / spacing);
+
+  if (spaces > maxSpaces) {
+    spacing = getNiceNumber((spaces * spacing) / maxSpaces);
+  }
+
+  return {
+    min: Math.floor(dataMin / spacing) * spacing,
+    max: Math.ceil(dataMax / spacing) * spacing,
+  };
+};
+
+// Уменьшаем пустые поля сверху и снизу вдвое и пропорционально уменьшаем высоту
+// всей диаграммы за счёт этих полей.
+const getTrimmedYAxis = (dataMin, dataMax, baseAspectRatio) => {
+  const autoBounds = getAutoYAxisBounds(dataMin, dataMax);
+  if (!autoBounds) {
+    return { aspectRatio: baseAspectRatio };
+  }
+
+  const autoRange = autoBounds.max - autoBounds.min;
+  const digits = autoRange >= 30 ? 0 : 1;
+  const factor = 10 ** digits;
+  const min = Math.floor((dataMin - (dataMin - autoBounds.min) / 2) * factor) / factor;
+  const max = Math.ceil((dataMax + (autoBounds.max - dataMax) / 2) * factor) / factor;
+  const trimmedRange = max - min;
+
+  if (trimmedRange <= 0) {
+    return { aspectRatio: baseAspectRatio };
+  }
+
+  return {
+    min,
+    max,
+    aspectRatio: (baseAspectRatio * autoRange) / trimmedRange,
+  };
+};
+
 const formatDuration = (seconds) => {
   if (seconds < 60) return `${seconds} сек`;
 
@@ -229,6 +287,13 @@ function RaceResultsPowerComparison({ selectedResults, eventId }) {
     const isWatts = column === 'watts';
     const unit = isWatts ? 'Вт' : 'Вт/кг';
     const yAxisTitle = isWatts ? 'Мощность, ватты' : 'Удельная мощность, вт/кг';
+    const baseAspectRatio = isPortrait ? 1 / 1.45 : 2.5;
+    const values = curves.flatMap((curve) => curve.points.map((point) => point.value));
+    const yAxis = getTrimmedYAxis(
+      Math.min(...values),
+      Math.max(...values),
+      baseAspectRatio
+    );
 
     return {
       data: {
@@ -238,7 +303,7 @@ function RaceResultsPowerComparison({ selectedResults, eventId }) {
       options: {
         responsive: true,
         maintainAspectRatio: true,
-        aspectRatio: isPortrait ? 1 / 1.45 : 2.5,
+        aspectRatio: yAxis.aspectRatio,
         interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: {
@@ -316,6 +381,7 @@ function RaceResultsPowerComparison({ selectedResults, eventId }) {
         },
         scales: {
           x: {
+            grid: { display: false },
             title: {
               display: !isPortrait,
               text: 'Длительность',
@@ -334,6 +400,7 @@ function RaceResultsPowerComparison({ selectedResults, eventId }) {
             },
           },
           y: {
+            ...(yAxis.min !== undefined ? { min: yAxis.min, max: yAxis.max } : {}),
             title: {
               display: !isPortrait,
               text: yAxisTitle,
