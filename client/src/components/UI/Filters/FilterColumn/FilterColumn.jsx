@@ -49,7 +49,9 @@ function FilterColumn({ config = 'cp' }) {
         )}
         <IconOpenClose isOpened={isOpened} />
       </ButtonForFilterCheckbox>
-      {isOpened && <PopupMenuCP setIsOpened={setIsOpened} config={config} />}
+      {isOpened && (
+        <PopupMenuCP setIsOpened={setIsOpened} config={config} anchorRef={boxRef} />
+      )}
     </div>
   );
 }
