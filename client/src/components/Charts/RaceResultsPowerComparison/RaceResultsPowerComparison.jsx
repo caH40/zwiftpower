@@ -40,6 +40,56 @@ const getRiderName = (result) =>
   `${result.profileData?.firstName ?? ''} ${result.profileData?.lastName ?? ''}`.trim();
 
 /**
+ * Горизонтальная и вертикальная линии на уровне курсора в области построения графика.
+ */
+const hoverCrosshairPlugin = {
+  id: 'powerComparisonHoverCrosshair',
+  afterEvent(chart, args) {
+    const { event } = args;
+    const { chartArea } = chart;
+    const isInside =
+      event.type === 'mousemove' &&
+      event.x >= chartArea.left &&
+      event.x <= chartArea.right &&
+      event.y >= chartArea.top &&
+      event.y <= chartArea.bottom;
+    const nextPoint = isInside ? { x: event.x, y: event.y } : null;
+    const previousPoint = chart.$powerComparisonHoverPoint;
+    const changed =
+      previousPoint?.x !== nextPoint?.x || previousPoint?.y !== nextPoint?.y;
+    chart.$powerComparisonHoverPoint = nextPoint;
+
+    if (changed) {
+      args.changed = true;
+      chart.draw();
+    }
+
+    return changed;
+  },
+  afterDraw(chart) {
+    const point = chart.$powerComparisonHoverPoint;
+
+    if (!point) {
+      return;
+    }
+
+    const { chartArea, ctx } = chart;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(chartArea.left, point.y);
+    ctx.lineTo(chartArea.right, point.y);
+    ctx.moveTo(point.x, chartArea.top);
+    ctx.lineTo(point.x, chartArea.bottom);
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 5]);
+    ctx.stroke();
+    ctx.restore();
+  },
+};
+
+/**
  * Кривые мощности выбранных райдеров по результатам текущего заезда.
  */
 function RaceResultsPowerComparison({ selectedResults }) {
@@ -220,7 +270,12 @@ function RaceResultsPowerComparison({ selectedResults }) {
       className={styles.wrapper}
       aria-label="Сравнение кривых мощности выбранных райдеров"
     >
-      <Line options={options} data={data} className={styles.chart} />
+      <Line
+        options={options}
+        data={data}
+        plugins={[hoverCrosshairPlugin]}
+        className={styles.chart}
+      />
       <div ref={tooltipRef} className={styles.tooltip} aria-hidden="true" />
     </section>
   );
