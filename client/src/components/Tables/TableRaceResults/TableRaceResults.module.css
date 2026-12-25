@@ -4,6 +4,11 @@
   margin: 0 0 10px;
 }
 
+.tableWrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
 .compareCell {
   width: 1%;
   text-align: center;

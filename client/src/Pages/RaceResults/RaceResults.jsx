@@ -193,16 +193,14 @@ function RaceResults({ page = 'results', gender = 'all' }) {
 
         {pageCurrent === 'results' && isEventDataActual && !!resultsPrepared.length && (
           <>
-            <section className={styles.wrapper__wide}>
-              <TableRaceResults
-                results={resultsPrepared.filter((result) => result.disqualification !== 'DNF')}
-                event={eventData}
-                status={statusFetchResults}
-                docsOnPage={20}
-                selectionKey={`${eventId}:${categoryName ?? 'All'}:${pageCurrent}:${docsOnPage}`}
-                onComparisonChange={setIsComparingResults}
-              />
-            </section>
+            <TableRaceResults
+              results={resultsPrepared.filter((result) => result.disqualification !== 'DNF')}
+              event={eventData}
+              status={statusFetchResults}
+              docsOnPage={20}
+              selectionKey={`${eventId}:${categoryName ?? 'All'}:${pageCurrent}:${docsOnPage}`}
+              onComparisonChange={setIsComparingResults}
+            />
             <ServiceBox
               updated={eventData.updated}
               modifiedResults={eventData.modifiedResults}
@@ -225,14 +223,12 @@ function RaceResults({ page = 'results', gender = 'all' }) {
 
         {pageCurrent === 'dnf' && isEventDataActual && !!resultsDnf.length && (
           <>
-            <section className={styles.wrapper__wide}>
-              <TableRaceResults
-                results={resultsDnf}
-                event={eventData}
-                selectionKey={`${eventId}:${categoryName ?? 'All'}:${pageCurrent}:${docsOnPage}`}
-                onComparisonChange={setIsComparingResults}
-              />
-            </section>
+            <TableRaceResults
+              results={resultsDnf}
+              event={eventData}
+              selectionKey={`${eventId}:${categoryName ?? 'All'}:${pageCurrent}:${docsOnPage}`}
+              onComparisonChange={setIsComparingResults}
+            />
             <ServiceBox
               updated={eventData.updated}
               modifiedResults={eventData.modifiedResults}

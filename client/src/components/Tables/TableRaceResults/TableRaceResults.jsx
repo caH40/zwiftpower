@@ -25,6 +25,7 @@ import TeamLogoBox from '../../TeamLogoBox/TeamLogoBox';
 import { getCpBestEfforts, getPowerSource } from '../../../utils/power-source';
 import ButtonForFilter from '../../UI/Filters/ButtonForFilter/ButtonForFilter';
 import { getButtonPositionClassName } from '../../../utils/buttonClasses';
+import RaceResultsPowerComparison from '../../Charts/RaceResultsPowerComparison/RaceResultsPowerComparison';
 
 import styles from '../Table.module.css';
 
@@ -104,6 +105,10 @@ function TableRaceResults({ results, event, selectionKey, onComparisonChange }) 
   return (
     <>
       {!!selectedResults.size && (
+        <RaceResultsPowerComparison selectedResults={selectedResults} />
+      )}
+
+      {!!selectedResults.size && (
         <div
           className={tableStyles.toggleBar}
           role="group"
@@ -132,6 +137,7 @@ function TableRaceResults({ results, event, selectionKey, onComparisonChange }) 
         </div>
       )}
 
+      <div className={tableStyles.tableWrap}>
       <table className={cx('table')}>
       <caption className={cx('caption', 'hidden')}>{getCaption(event)}</caption>
       <Thead columnsCP={cpColumns} showIndex={showIndex} isAdmin={isAdmin} />
@@ -281,6 +287,7 @@ function TableRaceResults({ results, event, selectionKey, onComparisonChange }) 
         })}
       </tbody>
       </table>
+      </div>
     </>
   );
 }
