@@ -35,6 +35,9 @@ const POWER_CURVE_COLORS = [
   '#ad1457',
 ];
 
+// Основные интервалы, подписи которых всегда показываем, если они есть в данных.
+const MAIN_DURATION_TICKS = [5, 10, 15, 30, 60, 180, 300, 600, 1200, 2400, 3600];
+
 const formatDuration = (seconds) => {
   if (seconds < 60) return `${seconds} сек`;
 
@@ -319,11 +322,15 @@ function RaceResultsPowerComparison({ selectedResults, eventId }) {
               font: { weight: 400, size: 14 },
             },
             ticks: {
-              autoSkip: true,
-              maxTicksLimit: isPortrait ? 6 : 12,
-              maxRotation: 0,
-              minRotation: 0,
-              font: { size: isPortrait ? 11 : 14 },
+              autoSkip: false,
+              maxRotation: isPortrait ? 90 : 0,
+              minRotation: isPortrait ? 90 : 0,
+              font: { size: isPortrait ? 10 : 13 },
+              callback: (_value, index) => {
+                const duration = durations[index];
+
+                return MAIN_DURATION_TICKS.includes(duration) ? formatDuration(duration) : '';
+              },
             },
           },
           y: {
