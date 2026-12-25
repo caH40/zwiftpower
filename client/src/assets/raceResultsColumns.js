@@ -54,6 +54,9 @@ export const RACE_RESULTS_COLUMN_GROUPS = [
   {
     id: 'other',
     title: 'Прочее',
-    columns: [{ key: 'different', name: 'Разное' }],
+    columns: [
+      { key: 'different', name: 'Разное' },
+      { key: 'comparison', name: 'Сравнение' },
+    ],
   },
 ];

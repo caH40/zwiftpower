@@ -270,15 +270,17 @@ function TableRaceResults({ results, event, selectionKey, onComparisonChange }) 
                 <TdDifferent isPairedSteeringDevice={result.sensorData.pairedSteeringDevice} />
               )}
 
-              <td className={tableStyles.compareCell}>
-                <IconComparisonRow
-                  isActive={isSelected}
-                  getClick={() => toggleResult(result)}
-                  ariaLabel={`${isSelected ? 'Убрать' : 'Добавить'} райдера ${
-                    profile.firstName ?? ''
-                  } ${profile.lastName ?? ''} ${isSelected ? 'из сравнения' : 'для сравнения'}`}
-                />
-              </td>
+              {isColumnVisible('comparison') && (
+                <td className={tableStyles.compareCell}>
+                  <IconComparisonRow
+                    isActive={isSelected}
+                    getClick={() => toggleResult(result)}
+                    ariaLabel={`${isSelected ? 'Убрать' : 'Добавить'} райдера ${
+                      profile.firstName ?? ''
+                    } ${profile.lastName ?? ''} ${isSelected ? 'из сравнения' : 'для сравнения'}`}
+                  />
+                </td>
+              )}
 
               {/* Модерация данных райдера */}
               {isAdmin && (

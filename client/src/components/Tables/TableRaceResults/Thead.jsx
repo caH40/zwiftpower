@@ -49,7 +49,7 @@ function Thead({ columnsCP, showIndex, isAdmin }) {
     { key: 'age', name: 'Возраст' },
     { key: 'zpruPoints', name: 'ZPRU Очки', tooltip: 'zpru рейтинговые очки' },
     { key: 'different', name: 'Разное' },
-    { key: 'comparison', name: 'Сравнение', always: true },
+    { key: 'comparison', name: 'Сравнение' },
   ];
 
   return (
